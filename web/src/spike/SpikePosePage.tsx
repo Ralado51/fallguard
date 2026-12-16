@@ -16,6 +16,7 @@ import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from 
 import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
 import { buildVisionEvidence, VisualFallDetector, type EvidenceV1, type InputMode } from "../pose/detector";
 import { ensureSession, postEvidence, type DemoSession } from "../api";
+import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
 
 type SourceMode = "none" | "replay" | "webcam";
 
@@ -23,14 +24,17 @@ type SourceMode = "none" | "replay" | "webcam";
 const NO_SESSION = "no-session";
 const NO_SUBJECT = "no-subject";
 
-/** FNV-1a de nome+tamanho: estável por arquivo, sem expor o nome. */
-function pseudonymousFileId(file: File): string {
-  let h = 0x811c9dc5;
-  for (const ch of `${file.name}|${file.size}`) {
-    h ^= ch.codePointAt(0)!;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return `local-file-${h.toString(16).padStart(8, "0")}`;
+/** RF04: motivo compreensível para falha da câmera. */
+export function cameraErrorMessage(err: unknown): string {
+  const name = (err as { name?: string })?.name ?? "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Permissão da câmera negada. Para usar a webcam, permita o acesso nas configurações do navegador.";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "Nenhuma câmera encontrada neste dispositivo.";
+  if (name === "NotReadableError") return "A câmera está em uso por outro aplicativo ou indisponível.";
+  if (name === "NotSupportedError") return "Acesso à câmera bloqueado ou não suportado neste navegador.";
+  if (!navigator.mediaDevices?.getUserMedia) return "Este navegador não oferece acesso à câmera (é necessário HTTPS ou localhost).";
+  return `Não foi possível acessar a câmera (${name || "erro desconhecido"}).`;
 }
 
 type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
@@ -55,12 +59,24 @@ export function SpikePosePage() {
   const detectorRef = useRef(new VisualFallDetector());
   const lastDetT = useRef<number | null>(null);
   const seqRef = useRef(0);
-  const sourceRef = useRef<{ inputMode: InputMode; sourceId: string }>({ inputMode: "REPLAY", sourceId: "" });
-  const [fileMode, setFileMode] = useState<"REPLAY" | "SYNTHETIC">("REPLAY");
+  const sourceRef = useRef<{ inputMode: InputMode; sourceId: string; provenanceRef: string }>({
+    inputMode: "REPLAY",
+    sourceId: "",
+    provenanceRef: "",
+  });
+  const manifestRef = useRef<SampleEntry[] | null>(null);
+  const [identity, setIdentity] = useState<SourceIdentity | null>(null);
   const [evidences, setEvidences] = useState<EvidenceV1[]>([]);
   const [delivery, setDelivery] = useState<Record<string, Delivery>>({});
   const sessionRef = useRef<DemoSession | null>(null);
   const [sessionInfo, setSessionInfo] = useState<string>("conectando…");
+
+  useEffect(() => {
+    // Manifesto de amostras autorizadas (RF02). Sem manifesto, todo arquivo é "não verificado".
+    loadManifest()
+      .then((m) => (manifestRef.current = m))
+      .catch(() => (manifestRef.current = []));
+  }, []);
 
   useEffect(() => {
     ensureSession()
@@ -202,7 +218,7 @@ export function SpikePosePage() {
             subjectRef: sessionRef.current?.subject_ref ?? NO_SUBJECT,
             inputMode: sourceRef.current.inputMode,
             sourceId: sourceRef.current.sourceId,
-            provenanceRef: sourceRef.current.inputMode === "LIVE" ? "live-webcam" : "local-file-unmanifested",
+            provenanceRef: sourceRef.current.provenanceRef,
             qualityRulesVersion: QUALITY_RULES_VERSION,
             mediaOffsetS: isLive ? null : Math.round(det.detectedAtT * 100) / 100,
             sequence: seqRef.current,
@@ -228,26 +244,30 @@ export function SpikePosePage() {
   }, [send]);
 
   const startReplay = useCallback(
-    (file: File) => {
+    async (file: File) => {
       teardown();
       const video = videoRef.current;
       if (!video) return;
+      // Rótulo e proveniência pelo hash do conteúdo contra o manifesto (RF02), não por escolha
+      // manual. O nome do arquivo (pode ser pessoal) nunca sai do navegador.
+      setStatus("Identificando a entrada pelo manifesto…");
+      const id = identify(await sha256Hex(await file.arrayBuffer()), manifestRef.current ?? []);
+      sourceRef.current = { inputMode: id.inputMode, sourceId: id.sourceId, provenanceRef: id.provenanceRef };
+      setIdentity(id);
       const url = URL.createObjectURL(file);
       objectUrlRef.current = url;
       video.srcObject = null;
       video.src = url;
       video.loop = true;
-      // Nome de arquivo pode conter dado pessoal: ao backend vai só um id pseudônimo.
-      sourceRef.current = { inputMode: fileMode, sourceId: pseudonymousFileId(file) };
       setMode("replay");
-      setSourceLabel(`${fileMode} · arquivo local: ${file.name}`);
+      setSourceLabel(`${id.inputMode} · ${id.sourceId}${id.verified ? "" : " (FONTE NÃO VERIFICADA)"}`);
       setStatus("Reproduzindo replay local. Nenhum frame é enviado a servidor algum.");
       video
         .play()
         .then(() => runLoop())
         .catch((e) => setStatus(`Não foi possível reproduzir: ${String(e)}`));
     },
-    [teardown, runLoop, fileMode],
+    [teardown, runLoop],
   );
 
   const startWebcam = useCallback(async () => {
@@ -260,7 +280,8 @@ export function SpikePosePage() {
         audio: false, // áudio nunca é solicitado (ADR-0003)
       });
       streamRef.current = stream;
-      sourceRef.current = { inputMode: "LIVE", sourceId: "webcam" };
+      sourceRef.current = { inputMode: "LIVE", sourceId: "webcam", provenanceRef: "live-webcam" };
+      setIdentity(null);
       video.src = "";
       video.srcObject = stream;
       setMode("webcam");
@@ -271,9 +292,7 @@ export function SpikePosePage() {
     } catch (err) {
       // Permissão negada ou câmera ausente: motivo compreensível + replay segue disponível (RF04).
       setMode("none");
-      setStatus(
-        `Câmera indisponível/permissão negada: ${String(err)}. Você ainda pode usar um vídeo local.`,
-      );
+      setStatus(`${cameraErrorMessage(err)} Você ainda pode usar um vídeo de replay.`);
     }
   }, [teardown, runLoop]);
 
@@ -318,17 +337,6 @@ export function SpikePosePage() {
             }}
           />
         </label>
-        <label>
-          Tipo do arquivo:{" "}
-          <select
-            data-testid="file-mode"
-            value={fileMode}
-            onChange={(e) => setFileMode(e.target.value as "REPLAY" | "SYNTHETIC")}
-          >
-            <option value="REPLAY">REPLAY (gravação autorizada)</option>
-            <option value="SYNTHETIC">SYNTHETIC (gerado)</option>
-          </select>
-        </label>
         <button onClick={startWebcam}>Habilitar webcam</button>
         <button onClick={teardown}>Parar / liberar câmera</button>
       </div>
@@ -345,6 +353,35 @@ export function SpikePosePage() {
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
         />
       </div>
+
+      {identity && (
+        <div
+          data-testid="source-identity"
+          role={identity.verified ? undefined : "alert"}
+          style={{
+            fontSize: 13,
+            padding: 8,
+            borderRadius: 6,
+            background: identity.verified ? "#eef6ee" : "#fdecea",
+            margin: "8px 0",
+          }}
+        >
+          <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
+          <code>{identity.provenanceRef}</code>
+          {identity.entry ? (
+            <>
+              <br />
+              {identity.entry.description} Licença: {identity.entry.license}.
+              {!identity.entry.valid_as_human_evidence && " Não serve como evidência em humanos."}
+            </>
+          ) : (
+            <>
+              <br />
+              Arquivo fora do manifesto de amostras autorizadas: rotulado como REPLAY de fonte não verificada.
+            </>
+          )}
+        </div>
+      )}
 
       <dl style={{ fontSize: 14 }}>
         <dt>

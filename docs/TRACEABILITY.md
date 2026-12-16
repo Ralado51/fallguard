@@ -22,9 +22,9 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF | Pri | Status | Arquivos | Testes | Pendente para aceite |
 |---|---|---|---|---|---|
 | RF01 | P0 | 2 | `backend/app/main.py`, `backend/app/store.py`, `web/src/api.ts`, `web/src/spike/SpikePosePage.tsx` | pytest `test_session_creation_*`; e2e `spike cria a sessão…` | Rota `/demo` (PRD §10); URL pública |
-| RF02 | P0 | 2 | `web/src/spike/SpikePosePage.tsx` | — | Manifesto de amostras autorizadas; rotulagem automática; ID da fonte na tela; replay humano (HV-01) |
-| RF03 | P0 | 3 | `SpikePosePage.tsx`; CSP em `web/index.html`, `web/spike.html` | e2e `privacy.spec` (replay) | Webcam fake: liberação da câmera e ausência de frames no corpo das requisições ao próprio backend; HV-02 |
-| RF04 | P0 | 3 | `SpikePosePage.tsx` | — | Teste de permissão negada / câmera ausente |
+| RF02 | P0 | 5 | `web/src/samples.ts`, `samples/catalog.json`, `web/scripts/build-sample-manifest.mjs`, `SpikePosePage.tsx` | `samples.test.ts`; e2e `replay com CSP…` (rótulo SYNTHETIC pelo manifesto), `arquivo fora do manifesto…` | Técnico ok: rótulo/ID/proveniência por hash do manifesto, sem escolha manual. Falta replay humano autorizado (HV-01) |
+| RF03 | P0 | 5 | `SpikePosePage.tsx`; CSP em `web/index.html`, `web/spike.html` | e2e `privacy.spec` (replay), `webcam.spec` (câmera fake): 0 requisições externas, 0 uploads com mídia/>16 KiB (corpo HTTP e WebSocket inspecionados), trilhas `ended` ao parar, sem áudio | Técnico ok (Chromium headless, câmera fake). Falta webcam real (HV-02); Firefox/Safari não testados |
+| RF04 | P0 | 4 | `SpikePosePage.tsx` (`cameraErrorMessage`) | e2e `camera-denied.spec` (permissão negada pela política do Chromium via CDP), `camera-absent.spec` (sem dispositivo) | Firefox/Safari não testados |
 | RF05 | P0 | 5 | `web/src/pose/quality.ts` | `quality.test.ts` (sintético) | HV-03, HV-04 |
 | RF06 | P0 | 1 | — | — | Replay IMU |
 | RF07 | P0 | 1 | — | — | — |

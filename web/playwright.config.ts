@@ -19,10 +19,12 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "npm run dev -- --port 5173 --strictPort",
+      // Fixtures sintéticas garantidas antes do dev server (falha alto se não der).
+      command: "npm run fixtures && npm run dev -- --port 5173 --strictPort",
       url: "http://localhost:5173/spike.html",
       reuseExistingServer: true,
-      timeout: 60_000,
+      // Clone limpo: gerar a fixture (uv instala numpy/imageio) + baixar o modelo leva minutos.
+      timeout: 300_000,
     },
   ],
 });

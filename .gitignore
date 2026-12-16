@@ -9,3 +9,5 @@ datasets/
 .venv/
 # MediaPipe wasm/modelo self-hosted (gerados por web/scripts/fetch-mediapipe-assets.mjs)
 web/public/mediapipe/
+# Manifesto de amostras gerado (hashes de mídia local)
+web/public/samples/

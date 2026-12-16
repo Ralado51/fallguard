@@ -8,11 +8,12 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "assets": "node scripts/fetch-mediapipe-assets.mjs",
+    "assets": "node scripts/fetch-mediapipe-assets.mjs && node scripts/build-sample-manifest.mjs",
     "predev": "npm run assets",
     "prebuild": "npm run assets",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "fixtures": "node scripts/ensure-fixtures.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",

@@ -76,3 +76,17 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Só leitura:** recebimento, reconhecimento e resolução (RF17–RF19) ainda não existem.
 - **Rota `/care` em produção:** depende do fallback SPA do servidor (o Vite dev/preview já
   faz isso). O servidor de produção ainda não existe.
+
+## Rotulagem de entradas e testes de câmera (correção pós-auditoria)
+
+- **Rotulagem por manifesto (RF02):** só arquivos cujo SHA-256 consta em `samples/catalog.json`
+  (+ mídia local em `data/samples/`) recebem rótulo e proveniência do catálogo. Qualquer outro
+  arquivo é `REPLAY` de **fonte não verificada**. O catálogo tem hoje só a amostra SINTÉTICA. Não
+  há gravação humana autorizada (HV-01).
+- **Câmera nos testes é FAKE** (padrão gerado pelo Chromium, sem pessoa): prova processamento
+  local, ausência de upload e liberação da câmera, não detecção em humanos (HV-02).
+- **Negação de permissão:** testada no Chromium completo (new headless) via política de
+  permissão (CDP). O *headless shell* reduzido reporta a mesma negação como
+  `NotSupportedError`, que também tem mensagem própria. Firefox e Safari não foram testados.
+- **Fixtures:** geradas por `npm run fixtures` (gerador versionado em `tools/fixtures/`, requer
+  `uv`). Fixture ausente faz o teste **falhar**, não pular.

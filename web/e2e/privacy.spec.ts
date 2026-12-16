@@ -1,69 +1,57 @@
 /**
- * Privacidade (ADR-0003, H05): o spike de pose não fala com nenhuma origem
- * externa; a telemetria do MediaPipe (odml.pa.googleapis.com/v1/log) é
- * bloqueada pela CSP `connect-src 'self'`.
+ * Privacidade (ADR-0003, H05, RF02–RF04) no navegador, contra Vite + backend reais.
  *
- * Amostra: vídeo SINTÉTICO autoral fora do Git (data/samples, ver MANIFEST).
- * Sobrescreva com FG_SAMPLE_VIDEO=/caminho/video.webm.
+ * - Fixture SINTÉTICA autoral (tools/fixtures/gen_synthetic_video.py), garantida por
+ *   `npm run fixtures` no start do webServer. Ausente = ERRO, nunca skip.
+ * - Webcam: câmera FAKE do Chromium (padrão gerado, sem pessoa). Prova processamento local e
+ *   liberação da câmera; NÃO é validação humana (ver HV-02).
  */
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import {
+  expectNoFrameUploads,
+  instrument,
+  loadSpike,
+  requireFixture,
+  runReplay,
+  SAMPLE,
+  TELEMETRY,
+  TELEMETRY_WAIT_MS,
+} from "./helpers";
 
-const SAMPLE =
-  process.env.FG_SAMPLE_VIDEO ?? resolve(import.meta.dirname, "../../data/samples/synthetic-walk-fall.webm");
-const TELEMETRY = "odml.pa.googleapis.com";
-// O logger do MediaPipe faz flush a cada 60 s; esperamos um ciclo completo.
-const TELEMETRY_WAIT_MS = 70_000;
+requireFixture();
 
-async function instrument(page: Page) {
-  await page.addInitScript(() => {
-    (window as any).__csp = [];
-    document.addEventListener("securitypolicyviolation", (e) =>
-      (window as any).__csp.push({ uri: e.blockedURI, directive: e.effectiveDirective }),
-    );
-  });
-  const offOrigin: string[] = [];
-  page.on("request", (r) => {
-    const u = new URL(r.url());
-    if (!["localhost", "127.0.0.1"].includes(u.hostname) && !u.protocol.startsWith("blob") && !u.protocol.startsWith("data"))
-      offOrigin.push(r.url());
-  });
-  return offOrigin;
-}
-
-async function runReplay(page: Page) {
-  page.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") console.log(`[browser ${m.type()}]`, m.text().slice(0, 300));
-  });
-  await page.goto("/spike.html?delegate=cpu");
-  await expect(page.getByTestId("status")).toContainText("Modelo pronto", { timeout: 60_000 });
-  await page.locator('input[type="file"]').setInputFiles(SAMPLE);
-  await expect
-    .poll(async () => Number((await page.getByTestId("inference-stats").innerText()).match(/Inferências:\s*(\d+)/)?.[1] ?? 0), {
-      timeout: 60_000,
-    })
-    // Prova que a inferência roda; vazão em headless/CPU não é representativa.
-    .toBeGreaterThanOrEqual(5);
-}
-
-test.skip(!existsSync(SAMPLE), `amostra ausente: ${SAMPLE}`);
-
-test("com CSP: pose roda só com assets locais e a telemetria é bloqueada", async ({ page }) => {
-  const offOrigin = await instrument(page);
+test("replay com CSP: assets locais, telemetria bloqueada, nenhum frame enviado, rótulo do manifesto", async ({ page }) => {
+  const { offOrigin, uploads } = await instrument(page);
   await runReplay(page);
+  // RF02: rótulo e ID vêm do manifesto (hash), não de escolha manual.
+  await expect(page.getByTestId("source-identity")).toContainText("Entrada SYNTHETIC");
+  await expect(page.getByTestId("source-identity")).toContainText("synthetic-walk-fall-v1");
   await page.waitForTimeout(TELEMETRY_WAIT_MS);
 
   const csp = await page.evaluate(() => (window as any).__csp as { uri: string; directive: string }[]);
   const stats = await page.getByTestId("inference-stats").innerText();
   console.log("stats:", stats);
   console.log("CSP violations:", JSON.stringify(csp));
+  console.log("uploads:", JSON.stringify(uploads.map(({ method, url, size }) => ({ method, url, size }))));
   expect(offOrigin, "nenhuma requisição deve sair da origem").toEqual([]);
   for (const v of csp) expect(v.directive).toBe("connect-src");
   // tasks-vision 1.4.0 tenta a telemetria na inicialização/close (visto no controle):
   expect(csp.some((v) => v.uri.includes(TELEMETRY)), "telemetria deve ter sido BLOQUEADA pela CSP").toBe(true);
-  // Pose segue funcionando com assets locais.
   expect(Number(stats.match(/frames com pose:\s*(\d+)/)?.[1] ?? 0)).toBeGreaterThan(0);
+  expectNoFrameUploads(uploads);
+});
+
+test("arquivo fora do manifesto é REPLAY de fonte NÃO verificada", async ({ page }) => {
+  await instrument(page);
+  await loadSpike(page);
+  // Mesmo vídeo com 1 byte a mais: hash diferente → não pode herdar o rótulo autorizado.
+  const buf = Buffer.concat([readFileSync(SAMPLE), Buffer.from([0])]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "qualquer.webm", mimeType: "video/webm", buffer: buf });
+  const id = page.getByTestId("source-identity");
+  await expect(id).toContainText("Entrada REPLAY");
+  await expect(id).toContainText("unverified-local-file");
+  await expect(id).not.toContainText("qualquer.webm"); // nome do arquivo não vira identificador
 });
 
 test("controle sem CSP: registra se o MediaPipe TENTA enviar telemetria (requisição abortada)", async ({ page }) => {

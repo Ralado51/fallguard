@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "note": "Catálogo de entradas AUTORIZADAS (só metadados; mídia fica fora do Git em data/samples/). O hash de cada arquivo local é calculado por web/scripts/build-sample-manifest.mjs. Arquivo que não está aqui é rotulado como fonte não verificada.",
+  "samples": [
+    {
+      "id": "synthetic-walk-fall-v1",
+      "file": "synthetic-walk-fall.webm",
+      "input_mode": "SYNTHETIC",
+      "description": "Figura animada que caminha e vai ao chão. Sem pessoa real, sem queda física.",
+      "provenance": "Gerado por tools/fixtures/gen_synthetic_video.py (autoral do projeto).",
+      "license": "Autoral do projeto",
+      "consent_ref": null,
+      "authorized_for_public_demo": true,
+      "valid_as_human_evidence": false
+    }
+  ]
+}
