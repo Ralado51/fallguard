@@ -1,4 +1,5 @@
 import { BenchmarkPage } from "./benchmark/BenchmarkPage";
+import { Brand } from "./ui/Brand";
 import { CarePage } from "./care/CarePage";
 import { DemoPage } from "./demo/DemoPage";
 import { IncidentPage } from "./incidents/IncidentPage";
@@ -14,9 +15,10 @@ export default function App() {
   const incident = path.match(/^\/incidents\/([^/]+)$/);
   if (incident) return <IncidentPage incidentId={decodeURIComponent(incident[1])} />;
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <h1>FallGuard (modo TESTE)</h1>
-      <p>Protótipo experimental. Sem validação clínica. Nenhum contato real é acionado.</p>
+    <main className="fg-page">
+      <Brand />
+      <div className="fg-banner">MODO TESTE · protótipo experimental · sem validação clínica · nenhum contato real é acionado</div>
+      <h1>FallGuard</h1>
       <ul>
         <li>
           <a href="/demo">Demonstração (/demo)</a>

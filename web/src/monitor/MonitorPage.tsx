@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type EvidenceAck } from "../api";
+import { Brand } from "../ui/Brand";
+import { InputModeBadge } from "../ui/InputModeBadge";
 import { loadManifest } from "../samples";
 import type { SampleEntry } from "../samples";
 import { replayImuFile } from "../imu/replay";
@@ -21,6 +23,8 @@ export function MonitorPage() {
     { state: "sending" } | { state: "accepted" | "duplicate"; ack: EvidenceAck } | { state: "failed"; reason: string } | null
   >(null);
   const [label, setLabel] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<"LIVE" | "REPLAY" | "SYNTHETIC">("REPLAY");
+  const [verified, setVerified] = useState<boolean>(false);
   const seqRef = useRef(0);
   const streamIdRef = useRef(`imu-${crypto.randomUUID()}`);
 
@@ -45,8 +49,10 @@ export function MonitorPage() {
         eventId: `evt-imu-${crypto.randomUUID()}`,
         sequence: ++seqRef.current,
       });
+      setInputMode(r.identity.inputMode);
+      setVerified(r.identity.verified);
       setLabel(
-        `${r.identity.inputMode} · ${r.identity.sourceId}${r.identity.verified ? "" : " (FONTE NÃO VERIFICADA)"} · proveniência ${r.identity.provenanceRef}`,
+        `${r.identity.sourceId}${r.identity.verified ? "" : " (FONTE NÃO VERIFICADA)"} · proveniência ${r.identity.provenanceRef}`,
       );
       setAnalysis(r.analysis);
       setEvidence(r.evidence);
@@ -82,20 +88,21 @@ export function MonitorPage() {
   };
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+    <main className="fg-page">
+      <Brand />
+      <div role="status" className="fg-banner">
         MODO TESTE · protótipo experimental · sem validação clínica
       </div>
       <h1>Monitor de sensores (replay IMU)</h1>
       <p>
         <a href="/demo">/demo</a> · <a href="/care">/care</a> · <a href="/spike.html">captura de pose (visão)</a>
       </p>
-      {error && <p role="alert" style={{ color: "#a00000" }}>{error}</p>}
+      {error && <p role="alert" className="fg-alert">{error}</p>}
       <p style={{ fontSize: 13 }}>
         Sessão: <code>{session?.session_id ?? "conectando…"}</code>
       </p>
 
-      <label style={{ border: "1px solid #555", padding: "8px 12px", borderRadius: 6, cursor: "pointer", display: "inline-block" }}>
+      <label className="fg-card" style={{ cursor: "pointer", display: "inline-block" }}>
         Escolher CSV de IMU (replay local)
         <input
           data-testid="imu-file"
@@ -114,8 +121,8 @@ export function MonitorPage() {
       </p>
 
       {label && (
-        <p data-testid="imu-label" style={{ fontSize: 13, padding: 8, background: "#eef6ee", borderRadius: 6 }}>
-          Entrada <strong>{label}</strong>
+        <p data-testid="imu-label" className="fg-card" style={{ fontSize: 13 }}>
+          Entrada <InputModeBadge mode={inputMode} verified={verified} /> · <strong>{label}</strong>
         </p>
       )}
 

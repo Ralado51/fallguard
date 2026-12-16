@@ -25,6 +25,7 @@ import {
   type TimelineEntry,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
+import { Brand } from "../ui/Brand";
 
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
@@ -53,10 +54,10 @@ const COVERAGE_LABEL: Record<CoverageState, string> = {
 };
 // Cor só reforça; o estado está sempre escrito (PRD §10: não depender só de cor).
 const COVERAGE_STYLE: Record<CoverageState, { bg: string; fg: string; icon: string }> = {
-  AVAILABLE: { bg: "#e6f4ea", fg: "#1e4620", icon: "●" },
-  DEGRADED: { bg: "#fff4e5", fg: "#663c00", icon: "◐" },
-  UNAVAILABLE: { bg: "#fdecea", fg: "#611a15", icon: "○" },
-  UNKNOWN: { bg: "#eeeeee", fg: "#333333", icon: "?" },
+  AVAILABLE: { bg: "var(--fg-ok-bg)", fg: "var(--fg-ok-text)", icon: "●" },
+  DEGRADED: { bg: "var(--fg-warn-bg)", fg: "var(--fg-warn-text)", icon: "◐" },
+  UNAVAILABLE: { bg: "var(--fg-alert-bg)", fg: "var(--fg-alert-text)", icon: "○" },
+  UNKNOWN: { bg: "var(--fg-neutral-bg)", fg: "var(--fg-neutral-text)", icon: "?" },
 };
 
 export function CarePage() {
@@ -196,9 +197,10 @@ export function CarePage() {
   }, [session, selected, incidents]);
 
   return (
-    <main id="conteudo" tabIndex={-1} style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+    <main id="conteudo" tabIndex={-1} className="fg-page">
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <div role="status" aria-live="polite" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+      <Brand />
+      <div role="status" aria-live="polite" className="fg-banner">
         MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
       </div>
       <h1>Painel do cuidador</h1>
@@ -225,17 +227,17 @@ export function CarePage() {
             </button>
           </p>
           {actionError && (
-            <p data-testid="action-error" role="alert" aria-live="assertive" style={{ color: "#a00000" }}>
+            <p data-testid="action-error" role="alert" aria-live="assertive" className="fg-alert">
               Falha na ação: {actionError}
             </p>
           )}
 
           {ended ? (
-            <p data-testid="session-ended" role="alert" aria-live="assertive" style={{ color: "#a00000", fontWeight: 600 }}>
+            <p data-testid="session-ended" role="alert" aria-live="assertive" className="fg-alert">
               Esta sessão de demonstração foi encerrada ou expirou. Use "Reiniciar demo" para começar outra.
             </p>
           ) : commError || conn === "down" ? (
-            <p data-testid="comm-error" role="alert" aria-live="assertive" style={{ color: "#a00000", fontWeight: 600 }}>
+            <p data-testid="comm-error" role="alert" aria-live="assertive" className="fg-alert">
               ⚠ Comunicação indisponível: {commError ?? "reconectando"}. Tentando reconectar. Os dados abaixo podem
               estar desatualizados{lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
             </p>
@@ -253,7 +255,7 @@ export function CarePage() {
                 <p
                   data-testid="no-coverage"
                   role="alert" aria-live="assertive"
-                  style={{ background: "#611a15", color: "#fff", padding: "8px 12px", borderRadius: 6, fontWeight: 700 }}
+                  className="fg-alert-strong"
                 >
                   SEM COBERTURA: nenhum sensor está observando agora. Possíveis incidentes NÃO seriam detectados.
                   Incidentes já abertos continuam abertos.
@@ -309,7 +311,7 @@ export function CarePage() {
                 <li
                   key={inc.incident_id}
                   data-testid="incident"
-                  style={{ border: "2px solid #c0392b", borderRadius: 8, padding: 12, marginBottom: 12 }}
+                  className="fg-card" style={{ borderColor: "var(--fg-alert-border)", marginBottom: 12 }}
                 >
                   <div style={{ fontSize: 18, fontWeight: 700 }}>
                     <span data-testid="incident-status">{inc.status}</span>: {STATUS_LABEL[inc.status] ?? inc.status}
@@ -417,7 +419,7 @@ export function CarePage() {
                                 </>
                               )}
                               )
-                              <pre style={{ fontSize: 11, background: "#f4f4f4", padding: 6, overflowX: "auto" }}>
+                              <pre style={{ fontSize: 11, padding: 6, overflowX: "auto" }}>
                                 {JSON.stringify(e.evidence.features, null, 2)}
                               </pre>
                             </>

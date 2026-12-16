@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FallGuard">
+  <path d="M32 4 56 12v18c0 15-10 25-24 30C18 55 8 45 8 30V12z" fill="#17548a"/>
+  <path d="M32 8.6 51.6 15v15c0 12.2-8 20.6-19.6 25.1C20.4 50.6 12.4 42.2 12.4 30V15z" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+  <path d="M19 33.5h7.5l3.5-8 4.5 14 3.5-6H45" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

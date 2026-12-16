@@ -19,6 +19,7 @@ import { ensureSession, postEvidence, sendHeartbeat, type DemoSession } from "..
 import { visionHeartbeatQuality } from "../pose/heartbeat";
 import { cameraErrorMessage } from "./cameraError";
 import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
+import { InputModeBadge } from "../ui/InputModeBadge";
 
 type SourceMode = "none" | "replay" | "webcam";
 
@@ -400,11 +401,11 @@ export function SpikePosePage() {
             fontSize: 13,
             padding: 8,
             borderRadius: 6,
-            background: identity.verified ? "#eef6ee" : "#fdecea",
+            background: identity.verified ? "var(--fg-ok-bg)" : "var(--fg-alert-bg)",
             margin: "8px 0",
           }}
         >
-          <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
+          <InputModeBadge mode={identity.inputMode} verified={identity.verified} /> <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
           <code>{identity.provenanceRef}</code>
           {identity.entry ? (
             <>

@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { getTimeline, loadSession, type DemoSession, type Incident, type TimelineEntry } from "../api";
+import { Brand } from "../ui/Brand";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { hour12: false });
 
@@ -27,8 +28,9 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
   useEffect(load, [session, incidentId]);
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+    <main className="fg-page">
+      <Brand />
+      <div role="status" className="fg-banner">
         MODO TESTE · protótipo experimental · sem validação clínica
       </div>
       <h1>Incidente <code data-testid="incident-page-id">{incidentId}</code></h1>
@@ -39,14 +41,14 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
       {!session ? (
         <p data-testid="incident-no-session">Nenhuma sessão de demonstração neste navegador.</p>
       ) : error ? (
-        <p data-testid="incident-error" role="alert" style={{ color: "#a00000" }}>
+        <p data-testid="incident-error" role="alert" className="fg-alert">
           Incidente não encontrado nesta sessão: {error}
         </p>
       ) : !incident || !timeline ? (
         <p>Carregando…</p>
       ) : (
         <>
-          <section data-testid="incident-page-summary" style={{ border: "2px solid #c0392b", borderRadius: 8, padding: 12 }}>
+          <section data-testid="incident-page-summary" className="fg-card" style={{ borderColor: "var(--fg-alert-border)" }}>
             <div style={{ fontSize: 18, fontWeight: 700 }}>
               Estado: <span data-testid="incident-page-status">{incident.status}</span>
             </div>
@@ -93,7 +95,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                         {String(e.evidence.delay_s ?? "?")} s
                       </>
                     )}
-                    <pre style={{ fontSize: 11, background: "#f4f4f4", padding: 6, overflowX: "auto" }}>
+                    <pre style={{ fontSize: 11, padding: 6, overflowX: "auto" }}>
                       {JSON.stringify(e.evidence.features, null, 2)}
                     </pre>
                   </>

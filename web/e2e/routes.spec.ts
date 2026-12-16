@@ -22,6 +22,7 @@ async function useSession(page: Page, s: object) {
 test("RF01: /demo inicia sessão isolada sem login e sem dados pessoais; pedido manual e reinício funcionam", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByText("MODO TESTE")).toBeVisible();
+  await expect(page.getByAltText("FallGuard — escudo com linha de pulso")).toBeVisible();
   await expect(page.getByTestId("demo-session-id")).toContainText("session-");
   const stored = await page.evaluate((k) => localStorage.getItem(k), SESSION_KEY);
   const session = JSON.parse(stored!) as { session_id: string; subject_ref: string; token: string };
@@ -46,6 +47,7 @@ test("RF06/RF07/RF11: /monitor processa fixture IMU SYNTHETIC rotulada pelo mani
 
   await page.getByTestId("imu-file").setInputFiles(IMU_SAMPLE);
   await expect(page.getByTestId("imu-label")).toContainText("SYNTHETIC", { timeout: 15_000 });
+  await expect(page.getByTestId("input-mode-badge")).toHaveText(/◆ SYNTHETIC/);
   await expect(page.getByTestId("imu-label")).toContainText("synthetic-imu-impact-v1");
   await expect(page.getByTestId("imu-label")).toContainText("manifest:synthetic-imu-impact-v1@sha256:");
   await expect(page.getByTestId("imu-analysis")).toContainText("VALID");

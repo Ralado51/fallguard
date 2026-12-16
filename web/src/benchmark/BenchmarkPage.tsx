@@ -5,6 +5,8 @@
  */
 import { useEffect, useState } from "react";
 import { getBenchmark, type BenchmarkReport } from "../api";
+import { Brand } from "../ui/Brand";
+import { InputModeBadge } from "../ui/InputModeBadge";
 
 const pct = (v: number | null) => (v === null ? "—" : v.toFixed(4));
 
@@ -19,8 +21,9 @@ export function BenchmarkPage() {
   }, []);
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+    <main className="fg-page">
+      <Brand />
+      <div role="status" className="fg-banner">
         MODO TESTE · dados SINTÉTICOS · sem validação clínica
       </div>
       <h1>Benchmark (cenários sintéticos)</h1>
@@ -36,8 +39,8 @@ export function BenchmarkPage() {
         !error && <p>Carregando…</p>
       ) : (
         <>
-          <p data-testid="benchmark-label" role="alert" style={{ background: "#fdecea", color: "#611a15", padding: 8, borderRadius: 6 }}>
-            <strong>Entrada: {report.dataset.label}</strong> — {report.dataset.note}. Fixture{" "}
+          <p data-testid="benchmark-label" role="note" className="fg-card">
+            <strong>Entrada: <InputModeBadge mode="SYNTHETIC" /> {report.dataset.label}</strong> — {report.dataset.note}. Fixture{" "}
             <code>{report.dataset.name}</code> (SHA-256 <code>{report.dataset.sha256.slice(0, 12)}…</code>).{" "}
             {report.splits.note}.
           </p>

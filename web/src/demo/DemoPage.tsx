@@ -3,6 +3,7 @@
  * Cria/reaproveita sessão isolada sem pedir nome, telefone ou conta.
  */
 import { useEffect, useState } from "react";
+import { Brand } from "../ui/Brand";
 import {
   ensureSession,
   loadSession,
@@ -53,19 +54,20 @@ export function DemoPage() {
   };
 
   return (
-    <main id="conteudo" tabIndex={-1} style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+    <main id="conteudo" tabIndex={-1} className="fg-page">
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <div role="status" aria-live="polite" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+      <Brand />
+      <div role="status" aria-live="polite" className="fg-banner">
         MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
       </div>
-      <h1>FallGuard — demonstração</h1>
+      <h1>Demonstração</h1>
       <p>
         Detecta possíveis quedas com evidências visuais e inerciais, mostra a cobertura de cada sensor e acompanha o
         ciclo do incidente. Não previne quedas e não substitui serviços de emergência.
       </p>
 
       {error && (
-        <p data-testid="demo-error" role="alert" aria-live="assertive" style={{ color: "#a00000" }}>
+        <p data-testid="demo-error" role="alert" aria-live="assertive" className="fg-alert">
           {error}
         </p>
       )}
@@ -73,7 +75,7 @@ export function DemoPage() {
       {!session ? (
         <p>Iniciando sessão de teste isolada (sem nome, telefone ou conta)…</p>
       ) : (
-        <section aria-label="Sessão de teste" data-testid="demo-session">
+        <section aria-label="Sessão de teste" data-testid="demo-session" className="fg-card">
           <p>
             Sessão isolada <code data-testid="demo-session-id">{session.session_id}</code> · sujeito fictício{" "}
             <code>{session.subject_ref}</code> · sem dados pessoais · expira em {new Date(session.expires_at).toLocaleString("pt-BR", { hour12: false })}
