@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -9,6 +10,7 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._:\-]{1,80}$")]
 ShortStr = Annotated[str, StringConstraints(max_length=128)]
+NonEmptyStr = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 # Features só aceitam escalares curtos: impede imagem/landmarks brutos embutidos (ADR-0003).
 FeatureValue = ShortStr | int | float | bool | None
 
@@ -18,9 +20,12 @@ MAX_FEATURES = 32
 def _limit_features(v: dict[str, FeatureValue]) -> dict[str, FeatureValue]:
     if len(v) > MAX_FEATURES:
         raise ValueError(f"no máximo {MAX_FEATURES} features")
-    for k in v:
-        if len(k) > 64:
-            raise ValueError("nome de feature muito longo")
+    for k, val in v.items():
+        if len(k) > 64 or not k.strip() or any(ord(c) < 32 for c in k):
+            raise ValueError("nome de feature inválido")
+        # JSON não-padrão (NaN/Infinity) não pode passar como número "válido".
+        if isinstance(val, float) and not math.isfinite(val):
+            raise ValueError(f"feature não finita: {k}")
     return v
 
 
@@ -46,14 +51,14 @@ class EvidenceIn(BaseModel):
     subject_ref: Id
     source: Source
     input_mode: InputMode
-    source_id: ShortStr
+    source_id: NonEmptyStr
     observed_at: AwareDatetime
     sequence: int = Field(ge=0)
     quality: Quality
     kind: EvidenceKind
     features: Annotated[dict[str, FeatureValue], AfterValidator(_limit_features)] = Field(default_factory=dict)
-    detector_version: ShortStr
-    provenance_ref: ShortStr
+    detector_version: NonEmptyStr
+    provenance_ref: NonEmptyStr
 
 
 class EvidenceRecord(EvidenceIn):
@@ -153,7 +158,7 @@ class HeartbeatIn(BaseModel):
     schema_version: Literal["1.0"]
     modality: Literal["VISION", "IMU"]
     input_mode: InputMode
-    source_id: ShortStr
+    source_id: NonEmptyStr
     stream_id: Id
     sent_at: AwareDatetime
     sequence: int = Field(ge=0)

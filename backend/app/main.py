@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -216,6 +218,25 @@ SessionDep = Annotated[Session, Depends(current_session)]
 SubjectDep = Annotated[Session, Depends(subject_session)]
 CaregiverDep = Annotated[Session, Depends(caregiver_session)]
 ClockDep = Annotated[object, Depends(get_clock)]
+
+
+def _sanitize_non_finite(obj):
+    """Evita 500 ao serializar 422 cujo `input` contenha NaN/Infinity (JSON não-padrão)."""
+    if isinstance(obj, float) and (obj != obj or obj in (float("inf"), float("-inf"))):
+        return str(obj)
+    if isinstance(obj, dict):
+        return {k: _sanitize_non_finite(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_non_finite(v) for v in obj]
+    return obj
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": _sanitize_non_finite(jsonable_encoder(exc.errors()))},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+    )
 
 
 @app.get("/")
