@@ -60,6 +60,8 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | Validação semântica de evidências (`evidence-validation-v1`) | 4 | `backend/app/validation.py` | pytest `test_semantics.py` (19 rejeições + aceitações); sonda da auditoria: 10/10 rejeitadas |
 | Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json` | Vitest (gera) + pytest `test_contract.py` (backend aceita) |
 | Limpeza de sessões expiradas (PRD §10, ≤ 24 h) | 4 | `backend/app/main.py` (`_purge_loop`, `FG_PURGE_INTERVAL_S`=600 s), `store.purge_expired` | pytest `test_purge_*`, `test_background_purger_*` |
+| Rate limiting (PRD §10) | 4 | `backend/app/ratelimit.py`, middleware em `backend/app/main.py` | pytest `test_ratelimit.py` (janela deslizante, 429 + Retry-After, `/healthz` isento) |
+| Orientação de TLS (PRD §10) | 3 (documentação) | `docs/TLS_GUIDE.md`, `deploy/Caddyfile`, `deploy/docker-compose.yml` | `docker compose config` validado; TLS/URL pública não verificados (sem host/domínio) |
 | SSE por sessão (PRD §8.5) | 4 | `backend/app/events.py`, `web/src/sse.ts`, `CarePage.tsx` | pytest `test_sse.py` (uvicorn real: auth, snapshot, tempo real, heartbeat, isolamento — mutação vaza e falha —, reconexão, fim de sessão); Vitest `sse.test.ts`; e2e SSE (sem polling, recuperação, fim de sessão) |
 
 ## Desvios de arquitetura abertos (PRD §8)

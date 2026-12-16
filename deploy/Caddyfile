@@ -4,6 +4,7 @@
 	# CSP também como cabeçalho HTTP (PRD §10; ADR-0003): nenhuma conexão externa.
 	header {
 		Content-Security-Policy "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		-Server

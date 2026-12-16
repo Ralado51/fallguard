@@ -23,6 +23,7 @@ from . import incidents as life
 from .benchmark import run_benchmark
 from .db.migrate import migrate
 from .events import session_events
+from .ratelimit import SlidingWindowLimiter, retry_after_header
 from .models import (
     CheckInIn,
     EvidenceAck,
@@ -53,6 +54,11 @@ async def lifespan(app: FastAPI):
     store = Store(pool)
     app.state.store = store
     app.state.database_url = url
+    window_s = float(os.environ.get("FG_RATE_LIMIT_WINDOW_S", "60"))
+    app.state.ratelimit = {
+        "general": SlidingWindowLimiter(int(os.environ.get("FG_RATE_LIMIT_RPM", "120")), window_s),
+        "session": SlidingWindowLimiter(int(os.environ.get("FG_RATE_LIMIT_SESSION_RPM", "20")), window_s),
+    }
     stop = threading.Event()
     purger = threading.Thread(target=_purge_loop, args=(store, stop), name="session-purger", daemon=True)
     purger.start()
@@ -103,6 +109,38 @@ def _checkin_loop(store: Store, stop: threading.Event) -> None:
 app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.4.0", lifespan=lifespan)
 
 _bearer = HTTPBearer(auto_error=False)
+
+
+def _client_ip(request: Request) -> str:
+    if os.environ.get("FG_TRUST_PROXY") == "1":
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    """Limitação de taxa por IP nas rotas /v1 (PRD §10). /healthz não é limitado."""
+    if not request.url.path.startswith("/v1/"):
+        return await call_next(request)
+    limiters = getattr(request.app.state, "ratelimit", None)
+    if not limiters:
+        return await call_next(request)
+    key = _client_ip(request)
+    limiter = (
+        limiters["session"]
+        if request.method == "POST" and request.url.path == "/v1/demo/sessions"
+        else limiters["general"]
+    )
+    allowed, retry_after = limiter.check(key)
+    if not allowed:
+        return JSONResponse(
+            {"detail": "limite de requisições excedido"},
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Retry-After": retry_after_header(retry_after)},
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

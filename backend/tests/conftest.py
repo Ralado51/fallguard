@@ -68,4 +68,11 @@ def client(app_client, db) -> TestClient:
     # Isolamento entre testes: apaga tudo (cascata a partir das sessões). DELETE em vez de
     # TRUNCATE: TRUNCATE recria arquivos e o fsync no WSL2 custa segundos por teste.
     db.execute("DELETE FROM sessions")
+    # Rate limiter novo por teste (mesmo IP de teste não carrega o contador entre testes).
+    from app.ratelimit import SlidingWindowLimiter
+
+    app_client.app.state.ratelimit = {
+        "general": SlidingWindowLimiter(120, 60),
+        "session": SlidingWindowLimiter(20, 60),
+    }
     return app_client

@@ -27,9 +27,11 @@ self-hosted do MediaPipe; nenhum dataset é baixado ou redistribuído.
    docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
    ```
 4. Verifique `https://<FG_PUBLIC_HOST>/healthz` e abra `https://<FG_PUBLIC_HOST>/demo`.
+5. Siga o checklist de TLS, cabeçalhos e exposição em [`docs/TLS_GUIDE.md`](../docs/TLS_GUIDE.md).
 
 ## Limitações deste deploy
 
 - Não há CI/CD nem backup: o banco é descartável por desenho (dados de demo).
-- Sem rate limiting; papéis de demo ainda não separados (ver `docs/LIMITATIONS.md`).
+- Rate limiting em memória (instância única) e papéis de demo separados por token efêmero
+  (ver `docs/LIMITATIONS.md` e `docs/TLS_GUIDE.md`).
 - O deploy real precisa ser validado em nova sessão pública (PRD §12, DoD) pelo PO.

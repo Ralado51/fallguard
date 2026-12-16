@@ -80,7 +80,8 @@ chega ao backend pela API.
 | POST | `/v1/incidents/{id}/check-in` · `/receipt` · `/ack` · `/resolve` | Check-in, recebimento técnico, reconhecimento e resolução (RF15–RF19) |
 | GET | `/v1/events/stream` | SSE da sessão: snapshot ao conectar, incidentes/cobertura em tempo real, heartbeat |
 
-Todas as rotas do PRD §8.5 existem. O benchmark (RF26) ainda não existe.
+Todas as rotas do PRD §8.5 existem, mais `GET /v1/benchmark`. Rate limiting por IP nas
+rotas `/v1` (padrão 120/min; 20/min para criar sessão; `429` com `Retry-After`).
 
 ### Testes
 

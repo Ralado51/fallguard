@@ -65,8 +65,13 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Papéis de demo (RF25):** duas credenciais efêmeras distintas por sessão — SUBJECT (pessoa
   monitorada: evidência, heartbeat, pedido manual, check-in) e CAREGIVER (painel: recebimento
   técnico, reconhecimento, resolução); leitura e stream aceitam ambos. Não são contas reais:
-  as duas credenciais ficam no `localStorage` do mesmo navegador. Rate limiting e TLS estão
-  em `docs/TLS_GUIDE.md` / deploy.
+  as duas credenciais ficam no `localStorage` do mesmo navegador.
+- **Rate limiting:** janela deslizante em memória por IP (`FG_RATE_LIMIT_RPM`=120/min nas
+  rotas `/v1`; `FG_RATE_LIMIT_SESSION_RPM`=20/min em `POST /v1/demo/sessions`), 429 com
+  `Retry-After`. Por processo/instância única; atrás de proxy confiável exige
+  `FG_TRUST_PROXY=1` (ver `docs/TLS_GUIDE.md`). Não substitui WAF nem proteção DDoS.
+- **TLS:** orientação em `docs/TLS_GUIDE.md` e Caddy em `deploy/`; o certificado e a URL
+  pública **não foram verificados** (dependem de host/domínio do PO).
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
 
