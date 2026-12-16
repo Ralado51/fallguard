@@ -165,51 +165,89 @@ button:disabled {
 }
 
 /* ---- Identidade visual FallGuard (tokens; trocar a paleta só aqui) ----
-   Direção: calma e confiável, não clínica. Base neutra clara, acento azul;
-   âmbar/vermelho reservados a alerta (sempre com ícone e texto). */
+   Direção: calma e confiável, não clínica. Base neutra clara fria para as rotas
+   internas; hero escuro-teal com acento ciano; âmbar/vermelho reservados a alerta
+   (sempre com ícone e texto). Nenhum token depende de prefers-color-scheme: o
+   contraste é o mesmo em tema claro ou escuro do sistema. */
 :root {
-  --fg-bg: #f4f7fa;
+  /* Superfícies e texto (rotas internas claras) */
+  --fg-bg: #f2f6f7;
   --fg-surface: #ffffff;
-  --fg-text: #16212e;
-  --fg-muted: #4a5568;
-  --fg-border: #c3cedb;
-  --fg-primary: #17548a;
-  --fg-primary-hover: #103e69;
+  --fg-text: #0f2023;
+  --fg-muted: #45595e;
+  --fg-border: #c2d3d6;
+  --fg-primary: #0d5c61;
+  --fg-primary-hover: #094347;
   --fg-primary-contrast: #ffffff;
-  --fg-primary-soft: #e6eff8;
+  --fg-primary-soft: #e2f1f1;
+  --fg-accent: #0b6e72;          /* acento legível sobre fundos claros */
+  --fg-accent-soft: #d7f0ef;
+  /* Alerta (âmbar/vermelho, sempre com ícone + texto) */
   --fg-warn-bg: #fff4e5;
-  --fg-warn-text: #6b3d00;
-  --fg-warn-border: #d98b00;
+  --fg-warn-text: #5f3600;
+  --fg-warn-border: #c47a00;
   --fg-alert-bg: #fdecea;
-  --fg-alert-text: #8f1d14;
+  --fg-alert-text: #8a1a11;
   --fg-alert-on: #ffffff;
   --fg-alert-border: #b42318;
-  --fg-ok-bg: #e6f4ea;
-  --fg-ok-text: #1e4620;
+  --fg-ok-bg: #e4f3ea;
+  --fg-ok-text: #1b4420;
   --fg-ok-border: #2e7d32;
-  --fg-neutral-bg: #eef1f5;
-  --fg-neutral-text: #2b3542;
-  --fg-mode-live-bg: #e0f5f1;
-  --fg-mode-live-text: #0b5b4f;
+  --fg-neutral-bg: #edf2f3;
+  --fg-neutral-text: #263538;
+  /* Hero escuro-teal (fundo sólido de fallback + degradê decorativo) */
+  --fg-hero-bg: #052b2e;
+  --fg-hero-bg-mid: #083a3d;
+  --fg-hero-bg-2: #0b494a;
+  --fg-hero-text: #f2fbfb;
+  --fg-hero-muted: #cfe8e8;
+  --fg-hero-accent: #8ff7ec;
+  --fg-hero-border: #1d6364;
+  /* Vidro (seção clara) e elevação */
+  --fg-glass-bg: rgba(255, 255, 255, 0.78);
+  --fg-glass-bg-solid: #ffffff;
+  --fg-glass-border: rgba(194, 211, 214, 0.75);
+  --fg-glass-blur: 10px;
+  --fg-glow: rgba(143, 247, 236, 0.35);
+  /* Modos de entrada (cor + ícone + texto distintos) */
+  --fg-mode-live-bg: #dff5f1;
+  --fg-mode-live-text: #0a574c;
   --fg-mode-live-border: #0f766e;
-  --fg-mode-replay-bg: #e6eff8;
-  --fg-mode-replay-text: #123e66;
-  --fg-mode-replay-border: #17548a;
+  --fg-mode-replay-bg: #e2eef8;
+  --fg-mode-replay-text: #113d63;
+  --fg-mode-replay-border: #1b5a8a;
   --fg-mode-synthetic-bg: #efe9fb;
-  --fg-mode-synthetic-text: #4a2a7a;
+  --fg-mode-synthetic-text: #48297a;
   --fg-mode-synthetic-border: #6b3fa0;
+  /* Tipografia */
   --fg-font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --fg-font-mono: ui-monospace, Consolas, monospace;
+  --fg-font-display: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --fg-text-xs: 12px;
+  --fg-text-sm: 14px;
+  --fg-text-md: 16px;
+  --fg-text-lg: 20px;
+  --fg-text-xl: 28px;
+  --fg-text-hero: clamp(40px, 8vw, 72px);
+  /* Espaçamento */
   --fg-space-1: 4px;
   --fg-space-2: 8px;
   --fg-space-3: 12px;
   --fg-space-4: 16px;
   --fg-space-5: 24px;
   --fg-space-6: 32px;
-  --fg-radius-sm: 4px;
-  --fg-radius-md: 8px;
-  --fg-radius-lg: 12px;
-  --fg-shadow: 0 1px 2px rgba(16, 33, 46, 0.08), 0 2px 8px rgba(16, 33, 46, 0.06);
+  --fg-space-7: 48px;
+  --fg-space-8: 64px;
+  /* Raios e sombras */
+  --fg-radius-sm: 6px;
+  --fg-radius-md: 10px;
+  --fg-radius-lg: 16px;
+  --fg-radius-xl: 24px;
+  --fg-radius-pill: 999px;
+  --fg-shadow-sm: 0 1px 2px rgba(9, 35, 38, 0.08);
+  --fg-shadow: 0 1px 2px rgba(9, 35, 38, 0.08), 0 4px 12px rgba(9, 35, 38, 0.07);
+  --fg-shadow-lg: 0 12px 32px rgba(9, 35, 38, 0.12), 0 2px 6px rgba(9, 35, 38, 0.06);
+  --fg-transition: 180ms ease;
 }
 body {
   background: var(--fg-bg);
