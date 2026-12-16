@@ -71,11 +71,22 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `Retry-After`. Por processo/instância única; atrás de proxy confiável exige
   `FG_TRUST_PROXY=1` (ver `docs/TLS_GUIDE.md`). Não substitui WAF nem proteção DDoS.
 - **TLS e deploy:** orientação em `docs/TLS_GUIDE.md`; passo a passo de VPS Ubuntu em
-  `deploy/VPS_UBUNTU.md`; `deploy/smoke.sh` (só sintaxe verificada). Healthchecks do Compose
-  (db/backend/web) foram validados apenas por `docker compose config`; o certificado, o
-  smoke em host real e a URL pública **não foram verificados** (dependem de host/domínio do
-  PO). `.env.example` tem só nomes; o `.gitignore` mantém `.env` e `.env.*` bloqueados com
-  exceção estreita apenas para `/.env.example`.
+  `deploy/VPS_UBUNTU.md` (ordem preflight → build na VPS → up → smoke); `deploy/preflight.sh`
+  (DNS via dig, portas 80/443, docker/compose, nomes do env sem imprimir valores) e
+  `deploy/smoke.sh` verificados só por sintaxe/execução local parcial (dig ausente neste
+  ambiente). Healthchecks do Compose (db/backend/web) validados apenas por `docker compose
+  config`; o certificado, o smoke em host real, os cabeçalhos servidos pelo Caddy e a URL
+  pública **não foram verificados** (dependem de host/domínio do PO). `.env.example` tem só
+  nomes; o `.gitignore` mantém `.env` e `.env.*` bloqueados com exceção estreita apenas para
+  `/.env.example`.
+- **CORS/cabeçalhos:** não há CORS permissivo (API só na mesma origem pelo proxy do Caddy).
+  O `deploy/Caddyfile` envia CSP restritiva (sem scripts inline, `frame-ancestors 'none'`),
+  HSTS, `X-Frame-Options`, `Permissions-Policy` (câmera só self, sem microfone/geolocalização)
+  e remove `Server`; essas regras não foram exercitadas num Caddy real. O domínio público
+  não é gravado no repositório: fica apenas em `FG_PUBLIC_HOST` no `.env` da VPS.
+- **Rate limiting em produção:** padrões do backend são 120 req/min por IP e 20/min para
+  criar sessão (`test_ratelimit.py::test_production_defaults_are_strict`); somente o servidor
+  E2E do Playwright sobe os limites para 1000/min.
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
 
@@ -118,6 +129,15 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   não regride incidente resolvido (pytest `test_rf21_*`), visível na timeline como "fora de
   ordem" (e2e `failures.spec`).
 - Nenhum destes testes substitui validação humana (HV-01…HV-08).
+
+## Identidade visual e página inicial
+
+- Tokens CSS em `web/src/index.css` (`--fg-*`); logo/favicon SVG originais em `web/public/`.
+  Rótulos LIVE/REPLAY/SYNTHETIC usam selos com cor, ícone e texto. A página inicial `/`
+  descreve o que o código faz hoje (sessão efêmera de 24 h, limpeza periódica, reinício
+  apaga a própria sessão); **não define política de retenção** — isso segue como decisão em
+  aberto do PO. Sem revisão visual com pessoas reais; contraste verificado só nos banners/
+  alertas principais por teste automatizado.
 
 ## Acessibilidade
 
