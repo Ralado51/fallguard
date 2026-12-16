@@ -1,0 +1,53 @@
+# FallGuard — override para deploy atrás do Traefik COMPARTILHADO da VPS.
+# Uso: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
+#        --env-file /etc/fallguard/deploy.env up -d --build
+#
+# - NÃO altera o Traefik. Só o serviço `web` (nginx, porta interna 8080) entra na rede
+#   externa `proxy`; `backend` e `db` ficam apenas na rede interna, sem portas publicadas.
+# - Sem Caddy: o build do web usa o estágio `nginx` do deploy/Dockerfile.web.
+# - Sem container privilegiado, sem docker.sock, sem expor PostgreSQL.
+# Valores padrão do Traefik (podem vir do .env da VPS): rede "proxy", entrypoint
+# "websecure", certresolver "leresolver".
+services:
+  db:
+    networks:
+      - internal
+
+  backend:
+    networks:
+      - internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      target: nginx
+    # Remove as portas/volumes do modo Caddy (só o Traefik publica 80/443).
+    ports: !reset []
+    volumes: !reset []
+    networks:
+      - internal
+      - proxy
+    environment:
+      FG_PUBLIC_HOST: ${FG_PUBLIC_HOST:?defina FG_PUBLIC_HOST (domínio público)}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 4
+      start_period: 10s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${FG_TRAEFIK_NETWORK:-proxy}
+      traefik.http.routers.fallguard.rule: Host(`${FG_PUBLIC_HOST}`)
+      traefik.http.routers.fallguard.entrypoints: ${FG_TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.fallguard.tls: "true"
+      traefik.http.routers.fallguard.tls.certresolver: ${FG_TRAEFIK_CERTRESOLVER:-leresolver}
+      traefik.http.services.fallguard.loadbalancer.server.port: "8080"
+
+networks:
+  internal:
+    internal: true
+  proxy:
+    external: true
+    name: ${FG_TRAEFIK_NETWORK:-proxy}

@@ -1,14 +1,26 @@
-# Passo a passo — VPS Ubuntu limpa com Docker
+# Passo a passo — deploy na VPS Ubuntu com Docker
 
 Guia operacional para publicar a demo (RF01, M10). **Não executado nem verificado neste
 repositório**: exige VPS, domínio e credenciais do PO. Não coloque segredos no Git.
+
+Há dois modos:
+1. **Traefik compartilhado da VPS (padrão recomendado)** — usa `deploy/docker-compose.traefik.yml`;
+   **não altera o Traefik**. O nginx do `web` fica na rede externa `proxy` e na rede interna;
+   `backend` e `db` ficam só na rede interna, sem portas publicadas; nenhum container
+   privilegiado, sem `docker.sock`, sem expor PostgreSQL.
+2. **Caddy em VPS limpa (alternativa)** — usa só `deploy/docker-compose.yml` (Caddy com HTTPS
+   automático nas portas 80/443). Ver a seção "Modo alternativo: Caddy em VPS limpa" no fim.
 
 ## Pré-requisitos
 
 - VPS com Ubuntu 22.04 LTS ou 24.04 LTS, acesso SSH por chave, 1–2 GB RAM (o build gera as
   fixtures sintéticas e os assets do MediaPipe; 2 GB recomendado).
 - Domínio com registro DNS `A` (e `AAAA` se houver IPv6) apontando para o IP da VPS.
-- Portas 22, 80 e 443 liberadas no firewall da VPS e do provedor.
+- **Modo Traefik:** Traefik já em execução na VPS com a rede externa `proxy`, entrypoint
+  `websecure` e certresolver `leresolver` (ou os nomes configurados em `FG_TRAEFIK_*`).
+  Não altere o Traefik; apenas conecte o serviço `web` à rede `proxy`.
+- Portas 22 e 443 liberadas no firewall da VPS e do provedor (80 conforme o desafio ACME do
+  Traefik/Caddy).
 
 ## 1. Atualizar o sistema e instalar o Docker Engine + Compose plugin
 
@@ -58,59 +70,81 @@ sudo chmod 600 /etc/fallguard/deploy.env
 sudoedit /etc/fallguard/deploy.env
 ```
 
-Preencha `FG_DB_PASSWORD` (senha longa e única) e `FG_PUBLIC_HOST` (domínio). As demais
-variáveis são opcionais e têm padrão no Compose. **Nunca** copie esse arquivo para o repo.
+Preencha `FG_DB_PASSWORD` (senha longa e única), `FG_PUBLIC_HOST` (domínio) e, no modo
+Traefik, `FG_TRAEFIK_NETWORK=proxy`, `FG_TRAEFIK_ENTRYPOINT=websecure`,
+`FG_TRAEFIK_CERTRESOLVER=leresolver` (o repositório guarda apenas os nomes em
+`.env.example`; os valores ficam só neste arquivo da VPS). As demais variáveis são
+opcionais e têm padrão no Compose. **Nunca** copie esse arquivo para o repo.
 
-## 5. Ordem exata: preflight → build na VPS → up → smoke
+## 5. Modo Traefik compartilhado: preflight → build na VPS → up → smoke
 
 ```bash
 cd /opt/fallguard
+COMPOSE="docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard/deploy.env"
 
-# 5.1 Preflight (DNS, portas 80/443, docker/compose, nomes no env; nunca imprime valores)
+# 5.1 Preflight (DNS, Traefik responde pelo host/TLS, certificado, docker/compose,
+#     nomes no env sem imprimir valores, rede externa do Traefik). NÃO exige 80/443 livres.
 ./deploy/preflight.sh "$FG_PUBLIC_HOST" "<IP-DA-VPS>" /etc/fallguard/deploy.env
 
-# 5.2 Build na VPS (as imagens são construídas localmente; fixtures sintéticas e assets
-#     do MediaPipe são gerados no build — 2 GB de RAM recomendado)
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env build
+# 5.2 Build na VPS (estágio nginx do web; fixtures sintéticas e assets do MediaPipe no build)
+sudo $COMPOSE build
 
-# 5.3 Subir
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d
+# 5.3 Subir (só o web entra na rede externa `proxy`; backend/db só na rede interna)
+sudo $COMPOSE up -d
 
-# 5.4 Aguardar healthchecks e conferir
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env ps
+# 5.4 Aguardar healthchecks (db, backend, web:8080) e conferir
+sudo $COMPOSE ps
 
-# 5.5 Smoke (HTTPS, CSP, 401 sem token, sessão com dois papéis, benchmark SYNTHETIC, redirect)
+# 5.5 Smoke (certificado válido, /healthz, CSP/WASM/workers, Permissions-Policy
+#     camera=(self), nosniff, 401 sem token, sessão com dois papéis, SSE sem buffer,
+#     benchmark SYNTHETIC)
 ./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"
 ```
 
-Os healthchecks devem ficar `healthy`:
-- `db`: `pg_isready`;
-- `backend`: `GET http://127.0.0.1:8000/healthz`;
-- `web` (Caddy): API administrativa local `:2019/config/`.
+O roteador `fallguard` é criado pelas labels do serviço `web` (`Host(FG_PUBLIC_HOST)`,
+`entrypoints=FG_TRAEFIK_ENTRYPOINT`, `tls=true`, `tls.certresolver=FG_TRAEFIK_CERTRESOLVER`,
+serviço na porta interna 8080 do nginx). O nginx faz proxy same-origin de `/v1` e do SSE
+para `backend:8000` na rede interna, sem buffer e com timeout longo (3600 s), e envia os
+cabeçalhos de segurança (CSP equivalente à do Caddyfile, HSTS, `X-Content-Type-Options`,
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 
-## 6. Verificar o deploy
+### Se o certificado HTTPS falhar (modo Traefik)
 
-O `smoke.sh` confere `/healthz`, `/demo` + CSP, `401` em rota protegida sem token, criação
-de sessão com dois papéis, `/v1/benchmark` rotulado SYNTHETIC e redirecionamento HTTP→HTTPS.
-Siga também o checklist de `docs/TLS_GUIDE.md` e abra a URL em um navegador limpo (sessão
-pública nova; PRD §12).
+1. **DNS ainda em propagação:** `dig +short A "$FG_PUBLIC_HOST"` deve retornar o IP da VPS
+   (confira também `AAAA`).
+2. **Serviço não está na rede do Traefik:** `docker network inspect proxy` deve listar o
+   container `web`; confira `FG_TRAEFIK_NETWORK` e `traefik.docker.network`.
+3. **Labels/entrypoint/certresolver:** `sudo $COMPOSE config | grep -A8 labels` deve mostrar
+   `Host(...)`, `entrypoints=websecure`, `tls.certresolver=leresolver` (ou os nomes da VPS).
+4. **Logs do Traefik (somente leitura; não altere o Traefik):** verifique se há erro de
+   emissão para o host (ex.: `too many failed authorizations` → aguarde; DNS/porta 80/443
+   bloqueados no provedor). O nginx do FallGuard não emite certificado.
+5. **Desafio ACME:** confirme que as portas exigidas pelo Traefik estão abertas no firewall
+   da VPS/provedor e que o registro CAA do domínio permite a CA usada pelo Traefik.
+6. Depois de corrigir, `sudo $COMPOSE up -d` e rode `./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"`.
 
-### Se o certificado HTTPS falhar
+## 6. Modo alternativo: Caddy em VPS limpa
 
-1. **DNS ainda em propagação:** rode `dig +short A "$FG_PUBLIC_HOST"` e compare com o IP da
-   VPS. O Caddy só emite o certificado quando o domínio já resolve para esta máquina.
-   Verifique também se há registro `AAAA` apontando para outro lugar.
-2. **Portas 80/443 bloqueadas:** `sudo ufw status` deve mostrar 80 e 443 liberadas; libere
-   também no firewall do provedor. `./deploy/preflight.sh` detecta porta em uso.
-3. **Logs do Caddy:** `sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env logs web | tail -100`
-   — procure `obtaining certificate`, `challenge failed` ou `timeout`.
-4. **Limites do Let's Encrypt:** repetidas tentativas falhas geram bloqueio temporário
-   (erro `too many failed authorizations`). Corrija a causa (DNS/porta) e aguarde; não
-   reinicie em loop.
-5. **Volumes do Caddy:** não apague `caddy_data`/`caddy_config` sem necessidade; se o estado
-   de emissão ficar corrompido, pare o `web`, remova apenas os volumes do Caddy e suba de novo.
-6. **CAA/DNSSEC:** se o domínio tiver registro CAA, ele precisa permitir `letsencrypt.org`.
-7. Depois de corrigir, `up -d` de novo e rode `./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"`.
+Use apenas `deploy/docker-compose.yml` (sem o override Traefik), em uma VPS sem Traefik:
+
+```bash
+cd /opt/fallguard
+COMPOSE="docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env"
+
+# Pré-requisito: portas 80/443 livres (Caddy emite o certificado e redireciona HTTP→HTTPS).
+sudo $COMPOSE build
+sudo $COMPOSE up -d
+sudo $COMPOSE ps
+./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"
+```
+
+Neste modo o `web` é o Caddy (portas 80/443 publicadas, healthcheck na API administrativa
+local `:2019`), com o mesmo proxy `/v1`/SSE e os mesmos cabeçalhos de segurança definidos
+em `deploy/Caddyfile`. O `preflight.sh` verifica o Traefik compartilhado e a rede externa;
+em VPS limpa com Caddy, confira manualmente portas livres, DNS e `docker compose config`.
+Troubleshooting do certificado: DNS propagado, portas 80/443 liberadas, logs do `web`
+(`docker compose ... logs web`), limites do Let's Encrypt, volumes `caddy_data`/`caddy_config`
+e registro CAA permitindo `letsencrypt.org`.
 
 ## 7. Operação
 

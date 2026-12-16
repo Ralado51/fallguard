@@ -21,6 +21,13 @@ RUN mkdir -p data/samples \
     && python3 tools/fixtures/gen_synthetic_video.py data/samples \
     && cd web && npm run build
 
+# Modo atrás do Traefik compartilhado (deploy/docker-compose.traefik.yml usa target: nginx).
+FROM nginx:1.27-alpine AS nginx
+COPY --from=build /app/web/dist /srv
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 8080
+
+# Modo alternativo para VPS limpa (Caddy com HTTPS automático; estágio final padrão).
 FROM caddy:2-alpine
 COPY --from=build /app/web/dist /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Preflight de deploy do FallGuard (modo TESTE).
+# Preflight de deploy do FallGuard (modo TESTE) atrás do Traefik COMPARTILHADO da VPS.
 # Uso: ./deploy/preflight.sh <host> <ip-esperado> [arquivo-env]
 #   host          domínio público (ex.: demo.exemplo.org) — NÃO fica gravado no repositório
 #   ip-esperado   IPv4 que o DNS do host deve resolver
 #   arquivo-env   padrão: /etc/fallguard/deploy.env (fora do Git)
 # NUNCA imprime valores de variáveis; só confere nomes e presença.
+# Não exige portas 80/443 livres: o Traefik compartilhado já escuta nelas.
 set -euo pipefail
 
 HOST="${1:-}"
@@ -33,24 +34,42 @@ else
   fi
   aaaa=$(dig +short AAAA "$HOST" | grep -E ':' || true)
   if [ -n "$aaaa" ]; then
-    warn "AAAA presente para $HOST ($(echo "$aaaa" | tr '\n' ' ')); confirme se o IPv6 aponta para esta VPS"
+    warn "AAAA presente para $HOST; confirme se o IPv6 aponta para esta VPS"
   fi
 fi
 
-# 2) Portas 80/443 livres no host
-if command -v ss >/dev/null 2>&1; then
-  for port in 80 443; do
-    if ss -ltnH "sport = :$port" 2>/dev/null | grep -q .; then
-      fail "porta $port já está em uso (pare o serviço antigo antes do up)"
-    else
-      ok "porta $port livre"
-    fi
-  done
+# 2) Traefik compartilhado responde pelo host (TLS em 443) e certificado
+if ! command -v openssl >/dev/null 2>&1; then
+  fail "openssl não instalado (apt-get install -y openssl)"
 else
-  fail "ss não encontrado (pacote iproute2)"
+  # Handshake TLS usando o IP esperado e SNI do host (não depende da propagação completa).
+  if openssl s_client -servername "$HOST" -connect "${EXPECTED_IP}:443" -brief </dev/null 2>/dev/null | grep -q "Protocol version"; then
+    ok "TLS responde em ${EXPECTED_IP}:443 para $HOST (Traefik compartilhado)"
+  else
+    fail "não foi possível completar TLS em ${EXPECTED_IP}:443 para $HOST (Traefik/porta 443?)"
+  fi
+  # Certificado válido para o host: antes do primeiro up o Traefik pode servir o certificado
+  # padrão; nesse caso avisa. O smoke.sh exige certificado válido após o deploy.
+  if openssl s_client -servername "$HOST" -connect "${EXPECTED_IP}:443" -verify_hostname "$HOST" -verify_return_error </dev/null >/dev/null 2>&1; then
+    ok "certificado TLS válido para $HOST"
+  else
+    warn "certificado TLS ainda não válido para $HOST (esperado antes do primeiro up; confira após o smoke)"
+  fi
 fi
 
-# 3) Docker e Compose plugin
+# 3) Que o Traefik responde pelo host (qualquer HTTP do roteador padrão antes do up)
+if command -v curl >/dev/null 2>&1; then
+  code=$(curl -skS --max-time 10 --resolve "${HOST}:443:${EXPECTED_IP}" -o /dev/null -w '%{http_code}' "https://${HOST}/" || echo 000)
+  if [ "$code" != "000" ] && [ -n "$code" ]; then
+    ok "Traefik responde pelo host (HTTP $code)"
+  else
+    fail "sem resposta HTTP do Traefik para https://${HOST}/ (verifique rede/porta 443)"
+  fi
+else
+  fail "curl não instalado"
+fi
+
+# 4) Docker e Compose plugin
 if command -v docker >/dev/null 2>&1 && docker version >/dev/null 2>&1; then
   ok "docker instalado e daemon acessível"
 else
@@ -62,7 +81,8 @@ else
   fail "docker compose plugin ausente"
 fi
 
-# 4) Variáveis do .env: SOMENTE nomes, sem imprimir valores
+# 5) Variáveis do .env: SOMENTE nomes, sem imprimir valores
+TRAEFIK_NET=""
 if [ ! -r "$ENV_FILE" ]; then
   fail "arquivo de ambiente não encontrado/legível: $ENV_FILE"
 else
@@ -71,30 +91,45 @@ else
     warn "permissões de $ENV_FILE são $perms (recomendado 600)"
   fi
   for name in FG_DB_PASSWORD FG_PUBLIC_HOST; do
-    # Procura a chave com valor não vazio sem jamais ecoar o valor.
     if grep -Eq "^[[:space:]]*${name}[[:space:]]*=[[:space:]]*[^[:space:]#]" "$ENV_FILE"; then
       ok "variável $name presente"
     else
       fail "variável obrigatória $name ausente ou vazia em $ENV_FILE"
     fi
   done
-  # O host do env deve ser o mesmo host verificado (comparação sem imprimir segredo).
+  for name in FG_TRAEFIK_NETWORK FG_TRAEFIK_ENTRYPOINT FG_TRAEFIK_CERTRESOLVER; do
+    if grep -Eq "^[[:space:]]*${name}[[:space:]]*=[[:space:]]*[^[:space:]#]" "$ENV_FILE"; then
+      ok "variável $name presente"
+    else
+      warn "$name ausente em $ENV_FILE (será usado o padrão do override Traefik)"
+    fi
+  done
   env_host=$(grep -E '^[[:space:]]*FG_PUBLIC_HOST[[:space:]]*=' "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d '[:space:]"'"'"'')
   if [ -n "$env_host" ] && [ "$env_host" != "$HOST" ]; then
     fail "FG_PUBLIC_HOST no env não corresponde ao host passado ao preflight"
   fi
-  # Aviso se alguém tentar limites altos de E2E em produção.
+  TRAEFIK_NET=$(grep -E '^[[:space:]]*FG_TRAEFIK_NETWORK[[:space:]]*=' "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d '[:space:]"'"'"'' || true)
   for name in FG_RATE_LIMIT_RPM FG_RATE_LIMIT_SESSION_RPM; do
     val=$(grep -E "^[[:space:]]*${name}[[:space:]]*=" "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d '[:space:]' || true)
     if [ -n "$val" ] && [ "$val" -gt 1000 ] 2>/dev/null; then
-      warn "$name está alto ($val) em $ENV_FILE; confirme se é intencional"
+      warn "$name está alto em $ENV_FILE; confirme se é intencional"
     fi
   done
 fi
+TRAEFIK_NET="${TRAEFIK_NET:-proxy}"
 
-# 5) Arquivos de deploy presentes no diretório do repositório
+# 6) Rede externa do Traefik existe (compartilhada; não a criamos)
+if command -v docker >/dev/null 2>&1 && docker version >/dev/null 2>&1; then
+  if docker network inspect "$TRAEFIK_NET" >/dev/null 2>&1; then
+    ok "rede externa do Traefik encontrada"
+  else
+    fail "rede externa do Traefik não encontrada (confira FG_TRAEFIK_NETWORK; o Traefik é compartilhado)"
+  fi
+fi
+
+# 7) Arquivos de deploy presentes no diretório do repositório
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-for f in deploy/docker-compose.yml deploy/Caddyfile deploy/Dockerfile.backend deploy/Dockerfile.web deploy/smoke.sh; do
+for f in deploy/docker-compose.yml deploy/docker-compose.traefik.yml deploy/nginx.conf deploy/Dockerfile.backend deploy/Dockerfile.web deploy/smoke.sh; do
   if [ -f "$ROOT/$f" ]; then ok "arquivo $f"; else fail "arquivo ausente: $f"; fi
 done
 

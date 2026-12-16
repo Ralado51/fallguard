@@ -7,7 +7,12 @@ Arquivos:
 - `VPS_UBUNTU.md` — passo a passo para VPS Ubuntu limpa com Docker, firewall, healthchecks e operação.
 - `preflight.sh` — verifica DNS (dig), portas 80/443, Docker/Compose e nomes do `.env` (sem imprimir valores).
 - `smoke.sh` — verificação pós-deploy (`./deploy/smoke.sh https://<host>`), sem usar segredos.
-- `docker-compose.yml` — `db`, `backend`, `web` com healthchecks; só 80/443 publicados.
+- `docker-compose.traefik.yml` — override para o Traefik compartilhado da VPS (sem Caddy;
+  só o `web`/nginx na rede externa `proxy`; backend/db só na rede interna; labels
+  `traefik.*`; sem portas publicadas pelo Compose).
+- `nginx.conf` — SPA + proxy `/v1`/SSE sem buffer para `backend:8000` e cabeçalhos de segurança.
+- `docker-compose.yml` — modo alternativo com Caddy (`db`, `backend`, `web` com healthchecks;
+  80/443 publicados).
 - `.env.example` (raiz do repo) — **somente nomes** de variáveis, sem valores.
 - `../docs/TLS_GUIDE.md` — TLS, cabeçalhos e checklist de exposição.
 
@@ -31,9 +36,10 @@ self-hosted do MediaPipe; nenhum dataset é baixado ou redistribuído.
    FG_PUBLIC_HOST=demo.exemplo.org
    ```
 2. Aponte o DNS do domínio para o host e libere as portas 80/443.
-3. No host, a partir da raiz do repositório:
+3. No host, a partir da raiz do repositório (modo Traefik compartilhado):
    ```bash
-   docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
+   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
+     --env-file /etc/fallguard/deploy.env up -d --build
    ```
 4. Verifique `https://<FG_PUBLIC_HOST>/healthz` e abra `https://<FG_PUBLIC_HOST>/demo`.
 5. Siga o checklist de TLS, cabeçalhos e exposição em [`docs/TLS_GUIDE.md`](../docs/TLS_GUIDE.md).

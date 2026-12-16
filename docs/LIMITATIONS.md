@@ -79,11 +79,23 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   pública **não foram verificados** (dependem de host/domínio do PO). `.env.example` tem só
   nomes; o `.gitignore` mantém `.env` e `.env.*` bloqueados com exceção estreita apenas para
   `/.env.example`.
-- **CORS/cabeçalhos:** não há CORS permissivo (API só na mesma origem pelo proxy do Caddy).
-  O `deploy/Caddyfile` envia CSP restritiva (sem scripts inline, `frame-ancestors 'none'`),
-  HSTS, `X-Frame-Options`, `Permissions-Policy` (câmera só self, sem microfone/geolocalização)
-  e remove `Server`; essas regras não foram exercitadas num Caddy real. O domínio público
-  não é gravado no repositório: fica apenas em `FG_PUBLIC_HOST` no `.env` da VPS.
+- **CORS/cabeçalhos:** não há CORS permissivo (API só na mesma origem via nginx/Caddy).
+  No modo Traefik (`docker-compose.traefik.yml`), o `web` é nginx (porta interna 8080) na
+  rede externa `proxy` + rede interna; `backend`/`db` só na interna, sem portas publicadas,
+  sem container privilegiado, sem `docker.sock` e sem expor PostgreSQL. O nginx envia CSP
+  (com `'wasm-unsafe-eval'` para MediaPipe/WASM e `worker-src`/`media-src` para workers e
+  vídeo local), HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e
+  `Permissions-Policy: camera=(self)` (obrigatório para a webcam), com proxy `/v1`/SSE sem
+  buffer e timeout de 3600 s. O `Caddyfile` (modo alternativo) foi alinhado à mesma CSP.
+  Validações feitas: `nginx -t` em container e `docker compose config`; **não** exercitados
+  em Traefik/Caddy reais. O domínio público não é gravado no repositório: fica só em
+  `FG_PUBLIC_HOST` no `.env` da VPS (e os nomes `FG_TRAEFIK_*` em `.env.example`, sem valores).
+- **Traefik compartilhado:** o FallGuard não altera o Traefik; depende da rede externa
+  `proxy`, entrypoint `websecure` e certresolver `leresolver` (configuráveis por
+  `FG_TRAEFIK_*`). `preflight.sh` não exige 80/443 livres; checa DNS, resposta TLS do
+  Traefik pelo host, certificado (aviso antes do primeiro up), rede externa e nomes do env.
+  `smoke.sh` exige certificado válido, CSP/WASM/workers, `Permissions-Policy camera=(self)`,
+  `nosniff` e SSE sem buffer. Nenhum dos dois foi executado contra a VPS real.
 - **Rate limiting em produção:** padrões do backend são 120 req/min por IP e 20/min para
   criar sessão (`test_ratelimit.py::test_production_defaults_are_strict`); somente o servidor
   E2E do Playwright sobe os limites para 1000/min.

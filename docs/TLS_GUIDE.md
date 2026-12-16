@@ -4,7 +4,17 @@ Guia operacional para publicar a demo (RF01, M10; PRD §10: TLS, CORS restrito, 
 do Git). **Ainda não executado nem verificado neste repositório**: depende de host, domínio e
 credenciais do PO. Os artefatos estão em `deploy/`.
 
-## Topologia recomendada
+## Topologia recomendada (dois modos)
+
+- **Traefik compartilhado (padrão na VPS):** `deploy/docker-compose.traefik.yml` usa o
+  Traefik existente (sem Caddy). O `web` (nginx, porta interna 8080) entra na rede externa
+  `proxy` e na rede interna; `backend`/`db` ficam só na interna, sem portas publicadas. O
+  TLS é terminado pelo Traefik (`entrypoint websecure`, `certresolver leresolver`); o nginx
+  envia CSP/HSTS/Permissions-Policy/nosniff e faz proxy de `/v1` e SSE sem buffer.
+- **Caddy em VPS limpa (alternativa):** `deploy/docker-compose.yml` sozinho, com Caddy
+  emitindo o certificado nas portas 80/443.
+
+Topologia do modo Caddy:
 
 ```
 Internet ──443/80──► Caddy (HTTPS automático, CSP/HSTS, estático + proxy /v1) ──► backend:8000 ──► db:5432
