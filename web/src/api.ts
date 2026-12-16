@@ -97,6 +97,7 @@ async function call<T>(path: string, init: RequestInit = {}, session?: DemoSessi
     }
     throw new ApiError(res.status, detail);
   }
+  if (res.status === 204) return { status: res.status, body: undefined as T };
   return { status: res.status, body: (await res.json()) as T };
 }
 
@@ -126,4 +127,19 @@ export async function getTimeline(
     {},
     session,
   )).body;
+}
+
+/** RF24: encerra a sessão no servidor (apaga todos os dados dela) e cria uma nova. */
+export async function restartDemo(session: DemoSession | null): Promise<DemoSession> {
+  if (session) {
+    try {
+      await call<unknown>("/v1/demo/session", { method: "DELETE" }, session);
+    } catch (e) {
+      // 401 = sessão já expirada/removida no servidor: pode seguir. Qualquer outra falha:
+      // a sessão AINDA existe no servidor; mantemos a credencial e informamos o erro.
+      if (!(e instanceof ApiError && e.status === 401)) throw e;
+    }
+    clearSession(); // só depois da exclusão confirmada
+  }
+  return ensureSession();
 }

@@ -119,3 +119,40 @@ test("spike cria a sessão de demo no backend e a compartilha com /care", async 
   await page.goto("/care");
   await expect(page.getByTestId("no-incidents")).toBeVisible();
 });
+
+test("RF24: reiniciar demo apaga a própria sessão no servidor e não afeta outra", async ({ page }) => {
+  const a = await newSession(page);
+  const b = await newSession(page);
+  for (const s of [a, b]) {
+    const r = await page.request.post("/v1/evidence", {
+      data: evidence(s, `evt-rf24-${s.session_id}`),
+      headers: { Authorization: `Bearer ${s.token}` },
+    });
+    expect(r.status()).toBe(201);
+  }
+  await useSession(page, a);
+  await page.goto("/care");
+  await expect(page.getByTestId("incident")).toHaveCount(1);
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Reiniciar demo" }).click();
+  await expect(page.getByTestId("session-id")).not.toHaveText(a.session_id);
+  await expect(page.getByTestId("no-incidents")).toBeVisible();
+
+  // Sessão A não existe mais no servidor; B intacta.
+  expect((await page.request.get("/v1/incidents", { headers: { Authorization: `Bearer ${a.token}` } })).status()).toBe(401);
+  const rb = await page.request.get("/v1/incidents", { headers: { Authorization: `Bearer ${b.token}` } });
+  expect((await rb.json()).length).toBe(1);
+});
+
+test("RF24: falha de rede ao reiniciar não descarta a sessão local nem finge sucesso", async ({ page }) => {
+  const a = await newSession(page);
+  await useSession(page, a);
+  await page.goto("/care");
+  await page.route("**/v1/demo/session", (r) => r.abort());
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Reiniciar demo" }).click();
+  await expect(page.getByTestId("comm-error")).toContainText("não foi possível reiniciar");
+  await expect(page.getByTestId("session-id")).toHaveText(a.session_id);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("fallguard.demoSession")))!).session_id).toBe(a.session_id);
+});

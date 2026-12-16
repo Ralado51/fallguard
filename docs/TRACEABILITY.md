@@ -44,7 +44,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF21 | P0 | 2 | `backend/app/store.py` (`delay_s`, `ordering`), `backend/app/validation.py` | pytest `test_regressive_sequence_is_accepted_as_out_of_order_with_delay`, `test_reusing_sequence_*` | Atraso e ordem registrados. Falta: não regredir estado reconhecido/resolvido (depende do ciclo de vida RF14–RF19) |
 | RF22 | P0 | 2 | `web/src/care/CarePage.tsx`, `SpikePosePage.tsx` | e2e `backend indisponível…` | Falha de entrega no spike; SSE com reconexão |
 | RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care | Ausência de sinais; ação humana; rota `/incidents/{id}` |
-| RF24 | P0 | 1 | — | — | `DELETE /v1/demo/session` e reinício |
+| RF24 | P0 | 4 | `backend/app/main.py` (`DELETE /v1/demo/session`, purgador), `backend/app/store.py`, `web/src/api.ts` (`restartDemo`), `CarePage.tsx` | pytest `test_cleanup.py` (cascata total, outra sessão intacta, purga só expiradas, purgador em background); e2e `RF24: reiniciar…`, `RF24: falha de rede…` | Botão também na rota `/demo` quando ela existir |
 | RF25 | P0 | 4 (escopo: sem papéis) | `backend/app/main.py` | pytest isolamento; e2e RF25 | Papéis de demo distintos (PRD §8.5) |
 | RF26 | P0 | 1 | — | — | Benchmark |
 | RF27 | P1 | 1 | — | — | — |
@@ -59,6 +59,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 |---|---|---|---|
 | Validação semântica de evidências (`evidence-validation-v1`) | 4 | `backend/app/validation.py` | pytest `test_semantics.py` (19 rejeições + aceitações); sonda da auditoria: 10/10 rejeitadas |
 | Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json` | Vitest (gera) + pytest `test_contract.py` (backend aceita) |
+| Limpeza de sessões expiradas (PRD §10, ≤ 24 h) | 4 | `backend/app/main.py` (`_purge_loop`, `FG_PURGE_INTERVAL_S`=600 s), `store.purge_expired` | pytest `test_purge_*`, `test_background_purger_*` |
 
 ## Desvios de arquitetura abertos (PRD §8)
 

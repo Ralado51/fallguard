@@ -50,8 +50,11 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 ## Backend (G1)
 
 - **Persistência:** PostgreSQL (ADR-0004). Em desenvolvimento, servidor local via `pgserver`
-  (só para dev/teste). Não há ainda limpeza ativa das sessões expiradas (só são recusadas
-  após 24 h).
+  (só para dev/teste). Sessões expiram em 24 h e são apagadas (com todos os dados) por uma
+  limpeza periódica (10 min, `FG_PURGE_INTERVAL_S`). Não há backup: apagar é definitivo.
+- **Reinício em uma aba:** se a demo for reiniciada no /care, uma aba do spike aberta continua
+  com a credencial antiga em memória; os envios dela passam a falhar com "FALHA NA ENTREGA"
+  (visível, sem entrega falsa) até recarregar a página.
 - **Um incidente por evidência candidata:** ainda não há agrupamento de várias evidências num
   mesmo incidente, nem fusão com IMU (G2). Duplicatas exatas são idempotentes; eventos
   distintos geram incidentes distintos.

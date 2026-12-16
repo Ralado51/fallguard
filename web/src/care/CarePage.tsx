@@ -12,6 +12,7 @@ import {
   getTimeline,
   listIncidents,
   loadSession,
+  restartDemo,
   type DemoSession,
   type Incident,
   type TimelineEntry,
@@ -26,7 +27,24 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function CarePage() {
-  const [session] = useState<DemoSession | null>(() => loadSession());
+  const [session, setSession] = useState<DemoSession | null>(() => loadSession());
+  const [restarting, setRestarting] = useState(false);
+
+  const restart = async () => {
+    if (!confirm("Reiniciar a demo apaga todos os dados desta sessão de teste. Continuar?")) return;
+    setRestarting(true);
+    try {
+      const s = await restartDemo(session);
+      setSession(s);
+      setIncidents(null);
+      setSelected(null);
+      setTimeline(null);
+    } catch (e) {
+      setCommError(`não foi possível reiniciar: ${String((e as Error).message)}`);
+    } finally {
+      setRestarting(false);
+    }
+  };
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
   const [commError, setCommError] = useState<string | null>(null);
   const [lastOk, setLastOk] = useState<Date | null>(null);
@@ -72,7 +90,11 @@ export function CarePage() {
       ) : (
         <>
           <p style={{ fontSize: 13, opacity: 0.8 }}>
-            Sessão <code>{session.session_id}</code> · sujeito fictício <code>{session.subject_ref}</code>
+            Sessão <code data-testid="session-id">{session.session_id}</code> · sujeito fictício{" "}
+            <code>{session.subject_ref}</code> ·{" "}
+            <button onClick={restart} disabled={restarting}>
+              Reiniciar demo
+            </button>
           </p>
 
           {commError ? (

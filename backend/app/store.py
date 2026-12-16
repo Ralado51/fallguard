@@ -97,6 +97,16 @@ class Store:
             )
         return Session(**row) if row else None
 
+    def delete_session(self, session_id: str) -> bool:
+        """Encerra a sessão e apaga TUDO dela (evidências, incidentes, timeline) em cascata (RF24)."""
+        with self.pool.connection() as conn:
+            return conn.execute("DELETE FROM sessions WHERE session_id = %s", (session_id,)).rowcount == 1
+
+    def purge_expired(self) -> int:
+        """Apaga sessões expiradas e todos os seus dados (PRD §10: limpeza em até 24 h)."""
+        with self.pool.connection() as conn:
+            return conn.execute("DELETE FROM sessions WHERE expires_at <= now()").rowcount
+
     # --- evidências --------------------------------------------------------
     def ingest_evidence(self, ev: EvidenceIn) -> tuple[StoredEvidence, bool]:
         """Retorna (registro, criado_agora). Levanta Conflict se o id já existe com outro conteúdo

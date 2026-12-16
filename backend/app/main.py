@@ -6,7 +6,9 @@ com timeline. Nenhum contato real é acionado (PRD §4).
 
 from __future__ import annotations
 
+import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -34,11 +36,35 @@ async def lifespan(app: FastAPI):
     if os.environ.get("FG_AUTO_MIGRATE", "1") == "1":
         migrate(url)
     pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("FG_DB_POOL_MAX", "10")), open=True)
-    app.state.store = Store(pool)
+    store = Store(pool)
+    app.state.store = store
+    stop = threading.Event()
+    purger = threading.Thread(target=_purge_loop, args=(store, stop), name="session-purger", daemon=True)
+    purger.start()
+    app.state.purger = purger
     try:
         yield
     finally:
+        stop.set()
+        purger.join(timeout=5)
         pool.close()
+
+
+log = logging.getLogger("fallguard")
+PURGE_INTERVAL_S = float(os.environ.get("FG_PURGE_INTERVAL_S", "600"))
+
+
+def _purge_loop(store: Store, stop: threading.Event) -> None:
+    """Limpeza efetiva de sessões expiradas: na subida e a cada FG_PURGE_INTERVAL_S (padrão 10 min)."""
+    while True:
+        try:
+            n = store.purge_expired()
+            if n:
+                log.info("sessões expiradas removidas: %d", n)
+        except Exception:  # não derruba a aplicação; tenta de novo no próximo ciclo
+            log.exception("falha na limpeza de sessões expiradas")
+        if stop.wait(PURGE_INTERVAL_S):
+            return
 
 
 app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.3.0", lifespan=lifespan)
@@ -93,6 +119,12 @@ def healthz() -> dict:
 def create_session(store: StoreDep) -> SessionOut:
     s, token = store.create_session()
     return SessionOut(session_id=s.session_id, subject_ref=s.subject_ref, token=token, expires_at=s.expires_at)
+
+
+@app.delete("/v1/demo/session", status_code=status.HTTP_204_NO_CONTENT)
+def end_session(session: SessionDep, store: StoreDep) -> None:
+    """Encerra a sessão de demo e apaga todos os seus dados (RF24). Outras sessões não são afetadas."""
+    store.delete_session(session.session_id)
 
 
 @app.post(
