@@ -1,15 +1,14 @@
 /**
- * Assets do MediaPipe fixados e versionados (PRD §8, ADR-0001).
- * WASM deve casar com a versão do pacote npm @mediapipe/tasks-vision
- * (ver web/package.json). Ao atualizar o pacote, atualizar WASM_VERSION.
+ * Assets do MediaPipe servidos pela PRÓPRIA origem (ADR-0003, docs/LIMITATIONS.md).
+ * Copiados/baixados com hash fixado por scripts/fetch-mediapipe-assets.mjs
+ * (roda em predev/prebuild). Nenhuma requisição a CDN em runtime; a CSP
+ * `connect-src 'self'` bloqueia o resto (inclusive a telemetria do MediaPipe).
  */
-export const WASM_VERSION = "1.4.0";
+export const WASM_VERSION = "1.4.0"; // = @mediapipe/tasks-vision fixado em package.json
 
-export const WASM_BASE_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${WASM_VERSION}/wasm`;
+export const WASM_BASE_URL = "/mediapipe/wasm";
 
-/** Modelo pose_landmarker_lite, float16, versão 1 (URL versionada do Google Storage). */
-export const POSE_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+export const POSE_MODEL_URL = "/mediapipe/pose_landmarker_lite.task";
 
 export const POSE_MODEL_VERSION = "pose_landmarker_lite/float16/1";
 

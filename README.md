@@ -45,8 +45,12 @@ Com o dev server do web rodando, abra <http://localhost:5173/spike.html>:
 - **Escolher vídeo autorizado** — replay local de um arquivo de vídeo do seu computador.
 - **Habilitar webcam** — captura ao vivo após permissão explícita; "Parar" libera a câmera.
 
-O MediaPipe Pose Landmarker roda 100% no navegador (wasm + modelo com URLs fixadas em
-`web/src/spike/config.ts`); nenhum frame é enviado a servidor. Amostra sintética autoral
+O MediaPipe Pose Landmarker roda 100% no navegador. O wasm e o modelo são servidos pela própria
+origem: `npm run assets` copia/baixa com SHA-256 fixado e roda sozinho antes de `dev`/`build`.
+A CSP `connect-src 'self'` bloqueia qualquer conexão externa, inclusive a telemetria do
+MediaPipe (ver ADR-0003 e `docs/LIMITATIONS.md`). Nenhum frame é enviado a servidor.
+
+Teste de privacidade (Playwright, ~2,5 min): `cd web && npx playwright install chromium && npx playwright test`. Amostra sintética autoral
 para exercitar o replay: `data/samples/synthetic-walk-fall.mp4` (fora do Git, ver
 `data/samples/MANIFEST.md`; rotulada SYNTHETIC). Para captura real use um vídeo seu ou a webcam.
 

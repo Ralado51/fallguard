@@ -44,6 +44,9 @@ export function SpikePosePage() {
   const streamRef = useRef<MediaStream | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const lastVideoTimeRef = useRef(-1);
+  const delegateRef = useRef<"GPU" | "CPU" | null>(null);
+  const [inferences, setInferences] = useState(0);
+  const [framesWithPose, setFramesWithPose] = useState(0);
 
   const [mode, setMode] = useState<SourceMode>("none");
   const [tracking, setTracking] = useState<TrackingState>("idle");
@@ -56,11 +59,24 @@ export function SpikePosePage() {
     (async () => {
       try {
         const fileset = await FilesetResolver.forVisionTasks(WASM_BASE_URL);
-        const landmarker = await PoseLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        });
+        const create = (delegate: "GPU" | "CPU") =>
+          PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate },
+            runningMode: "VIDEO",
+            numPoses: 1,
+          });
+        let landmarker: PoseLandmarker;
+        // ?delegate=cpu força CPU (testes headless: WebGL por software é lento demais).
+        const forceCpu = new URLSearchParams(location.search).get("delegate") === "cpu";
+        try {
+          if (forceCpu) throw new Error("CPU forçada por ?delegate=cpu");
+          landmarker = await create("GPU");
+          delegateRef.current = "GPU";
+        } catch {
+          // Sem WebGL utilizável (ex.: navegador headless): segue em CPU.
+          landmarker = await create("CPU");
+          delegateRef.current = "CPU";
+        }
         if (cancelled) {
           landmarker.close();
           return;
@@ -87,7 +103,8 @@ export function SpikePosePage() {
     rafRef.current = null;
   };
 
-  const teardown = useCallback(() => {
+  /** Libera vídeo, object URL e câmera, sem tocar no estado React (seguro no unmount). */
+  const release = useCallback(() => {
     stopRaf();
     const video = videoRef.current;
     if (video) {
@@ -101,14 +118,18 @@ export function SpikePosePage() {
     // Libera a câmera explicitamente (RF03).
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+  }, []);
+
+  const teardown = useCallback(() => {
+    release();
     setMode("none");
     setTracking("idle");
     setSourceLabel("");
     setVisibility(null);
     setStatus("Parado. Câmera liberada (se estava em uso).");
-  }, []);
+  }, [release]);
 
-  useEffect(() => teardown, [teardown]);
+  useEffect(() => release, [release]);
 
   const runLoop = useCallback(() => {
     const video = videoRef.current;
@@ -129,9 +150,11 @@ export function SpikePosePage() {
           canvas.height = video.videoHeight;
         }
         const result = landmarker.detectForVideo(video, performance.now());
+        setInferences((n) => n + 1);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const lm = result.landmarks?.[0];
         if (lm && lm.length > 0) {
+          setFramesWithPose((n) => n + 1);
           drawing.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, {
             color: "#4cc9f0",
             lineWidth: 3,
@@ -270,7 +293,11 @@ export function SpikePosePage() {
           <strong>Visibilidade média (tronco):</strong>{" "}
           {visibility === null ? "—" : visibility.toFixed(2)}
         </dt>
-        <dt>
+        <dt data-testid="inference-stats">
+          <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong>{" "}
+          {framesWithPose} · <strong>delegate:</strong> {delegateRef.current ?? "—"}
+        </dt>
+        <dt data-testid="status">
           <strong>Status:</strong> {status}
         </dt>
       </dl>
