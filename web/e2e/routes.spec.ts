@@ -50,7 +50,7 @@ test("RF06/RF07/RF11: /monitor processa fixture IMU SYNTHETIC rotulada pelo mani
   await expect(page.getByTestId("imu-label")).toContainText("manifest:synthetic-imu-impact-v1@sha256:");
   await expect(page.getByTestId("imu-analysis")).toContainText("VALID");
   await expect(page.getByTestId("imu-analysis")).toContainText("POSSIBLE_IMPACT_TRANSITION");
-  await expect(page.getByTestId("imu-delivery")).toContainText("accepted");
+  await expect(page.getByTestId("imu-delivery-state")).toContainText("Evidência aceita");
   await expect(page.getByTestId("imu-delivery")).toContainText("inc-");
 
   // Incidente criado e visível no /care com cobertura IMU observada.

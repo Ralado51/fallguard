@@ -15,7 +15,13 @@ export default defineConfig({
       command: "./run-dev.sh",
       cwd: "../backend",
       // Limites de cobertura curtos SÓ nos testes (heartbeat de 2 s continua abaixo do stale).
-      env: { FG_COVERAGE_STALE_S: "3", FG_COVERAGE_UNAVAILABLE_S: "5" },
+      // Rate limiting alto nos testes: a suíte inteira parte do mesmo IP e cria muitas sessões.
+      env: {
+        FG_COVERAGE_STALE_S: "3",
+        FG_COVERAGE_UNAVAILABLE_S: "5",
+        FG_RATE_LIMIT_RPM: "1000",
+        FG_RATE_LIMIT_SESSION_RPM: "1000",
+      },
       url: "http://localhost:8000/healthz",
       reuseExistingServer: true,
       timeout: 60_000,
