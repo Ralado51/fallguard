@@ -13,19 +13,23 @@ e ciclo de vida do incidente (recebido ≠ reconhecido ≠ resolvido).
 
 Status de cada requisito, com arquivos e testes: **[docs/TRACEABILITY.md](docs/TRACEABILITY.md)**.
 Validações que dependem de pessoas reais: [docs/HUMAN_VALIDATION_BACKLOG.md](docs/HUMAN_VALIDATION_BACKLOG.md).
-Limitações conhecidas: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Limitações conhecidas: **[docs/LIMITATIONS.md](docs/LIMITATIONS.md)**.
+Evidências de construção (M10, esqueleto): **[docs/BUILD_EVIDENCE.md](docs/BUILD_EVIDENCE.md)**.
+Roteiro do vídeo: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Deploy: [deploy/README.md](deploy/README.md) e [docs/TLS_GUIDE.md](docs/TLS_GUIDE.md).
 
 | Área | Situação |
 |---|---|
 | Pose local no navegador (MediaPipe), CSP sem conexões externas | Implementado; validado tecnicamente com entrada **sintética** e câmera **fake** |
 | Qualidade de tracking (RF05) e detector visual por regras | Implementado; validado só com landmarks **sintéticos**; validação humana pendente |
-| Sessões de demo, evidências (validação de formato e semântica), incidente CANDIDATE, timeline | Implementado sobre PostgreSQL |
+| Sessões de demo, evidências (validação de formato e semântica), incidente CHECK_IN, timeline | Implementado sobre PostgreSQL |
 | Painel do cuidador `/care` em tempo real (SSE) | Implementado: cobertura, timeline, check-in, alerta de teste, recebimento, reconhecimento e resolução (RF13–RF19) |
 | Replay IMU (RF06/RF07) e fusão tardia determinística (RF08–RF10) | Implementado e validado só com fixture **SINTÉTICA**; sem dataset pareado |
 | Cobertura por modalidade e heartbeat (RF11/RF12) | Implementado; IMU alimentada pelo replay sintético |
-| Rotas `/demo`, `/monitor`, `/care`, `/incidents/{id}` | Implementado; `/benchmark` **não implementado** (RF26) |
+| Rotas `/`, `/demo`, `/monitor`, `/care`, `/incidents/{id}`, `/benchmark` | Implementadas; página inicial pública com avisos e privacidade |
+| Benchmark sintético reproduzível (RF26) | Implementado só com cenários **SYNTHETIC** autorais |
+| Papéis de demo (RF25), rate limiting e acessibilidade técnica | Implementados (tokens SUBJECT/CAREGIVER; 120/min por IP; testes a11y em Chromium headless) |
 | Reinício da demo e limpeza de sessões expiradas | Implementado |
-| Deploy público (RF01) | Artefatos em `deploy/` (Docker Compose + Caddy/HTTPS); **não executado nem verificado** |
+| Deploy público (RF01) | Artefatos em `deploy/` (preflight, Docker Compose, Caddy/HTTPS, smoke); **não executado nem verificado** (depende de host/domínio do PO) |
 | Fluxo ponta a ponta com entrada humana real (G1) | **Não verificado** (HV-01) |
 
 Gates G0 e G1: **não aprovados** (ver TRACEABILITY).
@@ -33,18 +37,19 @@ Gates G0 e G1: **não aprovados** (ver TRACEABILITY).
 ## Estrutura
 
 ```
-web/        React + TypeScript + Vite: /demo, /monitor, /care, /incidents/{id}, /spike.html
-backend/    FastAPI único sobre PostgreSQL: gateway, cobertura, fusão, incidentes, timeline, SSE
+web/        React + TypeScript + Vite: /, /demo, /monitor, /care, /incidents/{id}, /benchmark, /spike.html
+backend/    FastAPI único sobre PostgreSQL: gateway, cobertura, fusão, incidentes, timeline, SSE, benchmark
 contracts/  Contrato de evidência gerado pelo cliente e verificado pelo backend
-deploy/     Docker Compose + Caddy (HTTPS) — artefatos de deploy inicial (não executados)
+deploy/     preflight.sh, smoke.sh, Docker Compose + Caddy (HTTPS), guia de VPS Ubuntu
 samples/    Catálogo de entradas autorizadas (só metadados; mídia fora do Git)
 tools/      Geradores de fixtures sintéticas (vídeo e IMU); PostgreSQL local de desenvolvimento
-docs/       PRD, ADRs, rastreabilidade, backlog humano, limitações, auditoria, datasets
+docs/       PRD, ADRs, rastreabilidade, backlog humano, limitações, BUILD_EVIDENCE, DEMO_SCRIPT, TLS, auditoria, datasets
 ```
 
-## Rodar localmente (sem Docker)
+## Como rodar localmente (sem Docker)
 
-Pré-requisitos: Node ≥ 20 e [uv](https://docs.astral.sh/uv/) com Python ≥ 3.12.
+Pré-requisitos: Node ≥ 20 e [uv](https://docs.astral.sh/uv/) com Python ≥ 3.12 (e `python3` para
+gerar a fixture IMU). Nenhum segredo é necessário; o banco local é descartável.
 
 ```bash
 # backend (http://localhost:8000, docs em /docs) — PostgreSQL obrigatório (ADR-0004)
@@ -57,9 +62,14 @@ uv sync
 # web (http://localhost:5173) — /v1 vai por proxy ao backend (mesma origem)
 cd web
 npm install
-npm run fixtures             # gera a amostra SINTÉTICA local (opcional para uso manual)
-npm run dev
+npm run fixtures             # gera as fixtures SINTÉTICAS locais em data/samples/ (fora do Git)
+npm run dev                  # predev também baixa os assets fixados do MediaPipe (npm run assets)
 ```
+
+Abra <http://localhost:5173/> (página inicial), `/demo` (sessão isolada), `/spike.html`
+(pose local), `/monitor` (replay IMU), `/care` (painel do cuidador), `/benchmark`.
+Se `npm run fixtures` não rodar, o replay IMU/vídeo sintético fica indisponível, mas webcam e
+pedido manual continuam funcionando.
 
 Fluxo implementado: `/spike.html` cria uma sessão de demo, roda a pose localmente e, se o
 detector por regras gerar uma evidência candidata, envia **só as features** ao backend, que abre
@@ -71,7 +81,7 @@ chega ao backend pela API.
 
 | Método | Rota | O que faz |
 |---|---|---|
-| POST | `/v1/demo/sessions` | Cria sessão efêmera (token Bearer, 24 h) com sujeito fictício |
+| POST | `/v1/demo/sessions` | Cria sessão efêmera (24 h) com sujeito fictício e credenciais Bearer distintas: sujeito (`token`) e cuidador (`caregiver_token`) |
 | DELETE | `/v1/demo/session` | Encerra a sessão e apaga todos os dados dela (RF24) |
 | POST | `/v1/evidence` | Ingestão idempotente por `(session_id, event_id)`, validação semântica e fusão tardia: 201 nova, 200 duplicata, 409 conflito, 422 incoerente |
 | POST | `/v1/coverage/heartbeat` · GET `/v1/coverage` | Heartbeat e cobertura por modalidade (RF11/RF12) |
@@ -83,16 +93,21 @@ chega ao backend pela API.
 Todas as rotas do PRD §8.5 existem, mais `GET /v1/benchmark`. Rate limiting por IP nas
 rotas `/v1` (padrão 120/min; 20/min para criar sessão; `429` com `Retry-After`).
 
-### Testes
+## Como testar
 
 ```bash
-cd backend && uv run pytest     # API sobre PostgreSQL real (banco descartável por execução)
-cd web && npm test              # qualidade, detector, manifesto, SSE, contrato (Vitest)
-cd web && npx playwright install chromium && npm run e2e   # privacidade, câmera, /care (~4 min)
+cd backend && uv run pytest     # API sobre PostgreSQL real (banco descartável por execução; sem banco = falha)
+cd web && npm test              # Vitest: qualidade, detector, IMU, manifesto, SSE, contrato
+cd web && npx tsc -b --noEmit   # tipos
+cd web && npm run lint          # oxlint
+cd web && npx playwright install chromium && npm run e2e   # Playwright: privacidade, câmera, /care, rotas, falhas, a11y (~4 min)
 ```
 
-Nenhum teste é pulado por falta de fixture: a ausência dela é falha. As fixtures são sintéticas
-ou câmera fake e **não** valem como validação em humanos.
+- Nenhum teste é pulado por falta de fixture: a ausência dela é **falha**.
+- As fixtures são sintéticas ou câmera fake e **não** valem como validação em humanos.
+- Só o servidor de teste do Playwright sobe os limites de rate limiting (`web/playwright.config.ts`);
+  produção/local usam os padrões (120/min por IP; 20/min para criar sessão).
+- Limitações e o que não foi verificado: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Decisões-chave
 
