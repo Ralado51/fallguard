@@ -17,7 +17,9 @@ export function MonitorPage() {
   const [manifest, setManifest] = useState<SampleEntry[]>([]);
   const [analysis, setAnalysis] = useState<ImuWindowAnalysis | null>(null);
   const [evidence, setEvidence] = useState<ImuEvidence | null>(null);
-  const [delivery, setDelivery] = useState<EvidenceAck | null>(null);
+  const [delivery, setDelivery] = useState<
+    { state: "sending" } | { state: "accepted" | "duplicate"; ack: EvidenceAck } | { state: "failed"; reason: string } | null
+  >(null);
   const [label, setLabel] = useState<string | null>(null);
   const seqRef = useRef(0);
   const streamIdRef = useRef(`imu-${crypto.randomUUID()}`);
@@ -63,9 +65,17 @@ export function MonitorPage() {
             ? { state: "VALID", reasons: [] }
             : { state: "DEGRADED", reasons: r.analysis.reasons.slice(0, 16) },
       }).catch(() => undefined);
-      const ack = await postEvidence(session, r.evidence);
-      setDelivery(ack);
-      setStatus("Janela IMU processada localmente; só features foram enviadas.");
+      setDelivery({ state: "sending" });
+      try {
+        const ack = await postEvidence(session, r.evidence);
+        setDelivery({ state: ack.status, ack });
+        setStatus("Janela IMU processada localmente; só features foram enviadas.");
+      } catch (e) {
+        // RF22: backend indisponível → falha visível, nunca confirmação falsa.
+        const reason = String((e as Error).message || e);
+        setDelivery({ state: "failed", reason });
+        setStatus("Falha ao entregar a evidência ao backend (nenhuma entrega confirmada).");
+      }
     } catch (e) {
       setStatus(`Falha no replay IMU: ${String((e as Error).message)}`);
     }
@@ -134,10 +144,14 @@ export function MonitorPage() {
       {evidence && (
         <section data-testid="imu-delivery" style={{ fontSize: 13 }}>
           <h2 style={{ fontSize: 16 }}>Entrega ao backend</h2>
-          <p>
-            {delivery
-              ? `Evidência ${delivery.status} (${evidence.event_id}) · incidente ${delivery.incident_id ?? "nenhum (janela inválida/observação)"}`
-              : "Enviando…"}
+          <p data-testid="imu-delivery-state" role={delivery?.state === "failed" ? "alert" : undefined} style={{ fontWeight: 600, color: delivery?.state === "failed" ? "#a00000" : undefined }}>
+            {!delivery
+              ? "Enviando…"
+              : delivery.state === "sending"
+                ? "Enviando…"
+                : delivery.state === "failed"
+                  ? `FALHA NA ENTREGA: ${delivery.reason}`
+                  : `${delivery.state === "accepted" ? "Evidência aceita" : "Evidência já recebida (duplicata, idempotente)"} (${evidence.event_id}) · incidente ${delivery.ack.incident_id ?? "nenhum (janela inválida/observação)"}`}
           </p>
           {evidence.quality.state !== "VALID" && (
             <p role="alert">Janela inválida registrada com motivo; nenhum dado ausente foi tratado como normal (RF07).</p>

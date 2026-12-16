@@ -38,7 +38,13 @@ export interface TimelineEntry {
   at: string;
   type: "EVIDENCE" | "TRANSITION" | "FUSION";
   actor_type: string;
-  evidence: (Record<string, unknown> & { event_id: string; received_at: string; features: Record<string, unknown> }) | null;
+  evidence: (Record<string, unknown> & {
+    event_id: string;
+    received_at: string;
+    features: Record<string, unknown>;
+    delay_s?: number;
+    ordering?: string;
+  }) | null;
   from_status: string | null;
   to_status: string | null;
   rule_version: string | null;

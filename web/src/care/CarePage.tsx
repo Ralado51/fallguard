@@ -402,7 +402,14 @@ export function CarePage() {
                             <>
                               evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
                               {String(e.evidence.input_mode)}, fonte <code>{String(e.evidence.source_id)}</code>,
-                              detector <code>{String(e.evidence.detector_version)}</code>)
+                              detector <code>{String(e.evidence.detector_version)}</code>
+                              {e.evidence.ordering === "out_of_order" && (
+                                <>
+                                  {" "}· <strong data-testid="evidence-out-of-order">fora de ordem</strong> (atraso{" "}
+                                  {String(e.evidence.delay_s ?? "?")} s)
+                                </>
+                              )}
+                              )
                               <pre style={{ fontSize: 11, background: "#f4f4f4", padding: 6, overflowX: "auto" }}>
                                 {JSON.stringify(e.evidence.features, null, 2)}
                               </pre>
