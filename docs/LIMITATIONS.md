@@ -97,8 +97,12 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `proxy`, entrypoint `websecure` e certresolver `leresolver` (configuráveis por
   `FG_TRAEFIK_*`). `preflight.sh` não exige 80/443 livres; checa DNS, resposta TLS do
   Traefik pelo host, certificado (aviso antes do primeiro up), rede externa e nomes do env.
-  `smoke.sh` exige certificado válido, CSP/WASM/workers, `Permissions-Policy camera=(self)`,
-  `nosniff` e SSE sem buffer. Nenhum dos dois foi executado contra a VPS real.
+  `smoke.sh` exige certificado válido, redirect HTTP→HTTPS, CSP/WASM/workers,
+  `Permissions-Policy camera=(self)`, `nosniff`, `/healthz`, 401 sem token, sessão com dois
+  papéis, benchmark SYNTHETIC e SSE chegando em ≤ N segundos (sem buffer; `FG_SMOKE_SSE_SECONDS`,
+  padrão 5). Host do smoke é sempre argumento. Ambos foram testados só localmente com
+  comandos simulados; nenhum foi executado contra a VPS real. Passo a passo genérico em
+  `docs/DEPLOY_CHECKLIST.md` (placeholder `fallguard.exemplo.com.br`).
 - **Rate limiting em produção:** padrões do backend são 120 req/min por IP e 20/min para
   criar sessão (`test_ratelimit.py::test_production_defaults_are_strict`); somente o servidor
   E2E do Playwright sobe os limites para 1000/min.

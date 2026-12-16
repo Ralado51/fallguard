@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Smoke test de um deploy público do FallGuard (modo TESTE) atrás do Traefik compartilhado.
 # Uso: ./deploy/smoke.sh https://<host-publico>
+# O host é SEMPRE passado por argumento (não lido do ambiente).
 # Não usa nem imprime segredos. Sai com código != 0 se algum passo falhar.
+# SSE: FG_SMOKE_SSE_SECONDS (padrão 5) é o tempo máximo para receber o primeiro evento.
 set -euo pipefail
 
-BASE="${1:-${FG_PUBLIC_HOST:+https://${FG_PUBLIC_HOST}}}"
-if [ -z "${BASE}" ]; then
+if [ $# -lt 1 ] || [ -z "${1:-}" ]; then
   echo "uso: $0 https://<host-publico>" >&2
   exit 2
 fi
-BASE="${BASE%/}"
+BASE="${1%/}"
 HOST="${BASE#https://}"; HOST="${HOST%%/*}"
+SSE_SECONDS="${FG_SMOKE_SSE_SECONDS:-5}"
 FAIL=0
 ok() { echo "OK   $*"; }
 warn() { echo "AVISO $*" >&2; }
@@ -58,16 +60,17 @@ resp=$(curl -sS -X POST "$BASE/v1/demo/sessions" || true)
 TOKEN=$(printf '%s' "$resp" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("mode")=="TEST" and d.get("token") and d.get("caregiver_token") and d.get("token")!=d.get("caregiver_token"); print(d["token"])' 2>/dev/null || true)
 if [ -n "$TOKEN" ]; then ok "POST /v1/demo/sessions → sessão TEST com dois papéis"; else fail "POST /v1/demo/sessions não retornou sessão TEST com dois tokens"; fi
 
-# 6) SSE sem buffer: o snapshot deve chegar imediatamente (antes do timeout)
+# 6) SSE sem buffer através do Traefik: pelo menos 1 evento (snapshot ou heartbeat)
+#    deve chegar dentro de SSE_SECONDS; se houver buffering, nada chega antes do timeout.
 if [ -n "$TOKEN" ]; then
   sse_body=$(mktemp /tmp/fg_smoke_sse.XXXXXX)
   sse_hdr=$(mktemp /tmp/fg_smoke_ssehdr.XXXXXX)
-  curl -sS -N --max-time 4 -D "$sse_hdr" -o "$sse_body" \
+  curl -sS -N --max-time "$SSE_SECONDS" -D "$sse_hdr" -o "$sse_body" \
     -H "Authorization: Bearer ${TOKEN}" -H "Accept: text/event-stream" "$BASE/v1/events/stream" >/dev/null 2>&1 || true
-  if grep -qi '^content-type: text/event-stream' "$sse_hdr" && grep -q '^event: snapshot' "$sse_body"; then
-    ok "SSE entrega snapshot sem buffer"
+  if grep -qi '^content-type: text/event-stream' "$sse_hdr" && grep -Eq '^event: (snapshot|heartbeat)' "$sse_body"; then
+    ok "SSE entrega evento em ≤ ${SSE_SECONDS}s sem buffer"
   else
-    fail "SSE não entregou snapshot em 4 s (buffering/timeout ou rota quebrada)"
+    fail "SSE não entregou evento em ${SSE_SECONDS}s (buffering/timeout ou rota quebrada)"
   fi
   rm -f "$sse_body" "$sse_hdr"
 else
@@ -83,13 +86,13 @@ else
   fail "/v1/benchmark ausente ou sem rótulo SYNTHETIC"
 fi
 
-# 8) HTTP → HTTPS (informativo: depende do entrypoint HTTP do Traefik compartilhado)
+# 8) HTTP → HTTPS obrigatório
 if [[ "$BASE" == https://* ]]; then
   code=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "http://${HOST}/demo" || echo 000)
   if [ "$code" = "301" ] || [ "$code" = "302" ] || [ "$code" = "308" ]; then
     ok "HTTP redireciona para HTTPS ($code)"
   else
-    warn "HTTP não redirecionou para HTTPS (HTTP $code) — confira o entrypoint HTTP do Traefik"
+    fail "HTTP não redirecionou para HTTPS (HTTP $code) — confira o entrypoint HTTP do Traefik"
   fi
 fi
 
