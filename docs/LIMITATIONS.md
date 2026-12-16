@@ -93,6 +93,11 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Rotas em produção:** o fallback SPA existe no Vite dev/preview e no Caddy de `deploy/`.
   O deploy público **não foi executado nem verificado** (exige host/domínio/credenciais do PO).
 
+## Evidências de construção (M10)
+
+- `docs/BUILD_EVIDENCE.md` é apenas um **esqueleto**: nenhum uso do Nexus, consumo, screenshot
+  privado ou vídeo foi registrado ainda. O G0 continua não aprovado por esse motivo.
+
 ## Rotulagem de entradas e testes de câmera (correção pós-auditoria)
 
 - **Rotulagem por manifesto (RF02):** só arquivos cujo SHA-256 consta em `samples/catalog.json`
