@@ -42,7 +42,7 @@ Pedida pelo PO. Base: PRD v1.1. Matriz viva em `docs/TRACEABILITY.md`.
 ## Gates
 
 - **G0 não aprovado.** Licença não validada; captura validada só com sintético; sem fonte
-  humana autorizada; evidência Nexus não registrada; aprovação no evento não confirmada.
+  humana autorizada; evidência Nexus não registrada.
 - **G1 não aprovado.** Nenhuma entrada real atravessou a cadeia.
 
 ## Interpretação a confirmar com o PO

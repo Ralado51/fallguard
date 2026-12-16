@@ -3,7 +3,7 @@
 **Versão:** 1.1 · 16/12/2026 (v1.1 acrescenta apenas as regras oficiais do vídeo demo; nenhuma outra decisão foi alterada)  
 **Responsável de produto:** Airton Justino (proposto)  
 **Status:** proposta para aprovação; nenhuma implementação iniciada  
-**Evento:** Fireworks Ultra-fast Buildathon · Indie · Nexus Auto (open + closed) · Claude Code (configuração pretendida, sujeita à aprovação da inscrição)  
+**Evento:** Fireworks Ultra-fast Buildathon · Indie · Nexus Auto (open + closed) · Claude Code (configuração pretendida)  
 **Prazo oficial:** 21/12/2026, 04h59 BRT (07h59 UTC). Meta interna: 20/12, 22h BRT.
 
 > Detectar uma possível queda é apenas o começo. FallGuard reúne evidências, mostra o que consegue observar e acompanha se alguém recebeu o pedido de ajuda.
@@ -288,14 +288,14 @@ A meta de latência e o tempo de demo são objetivos de engenharia, não garanti
 
 | Data BRT | Marco | Gate / contingência |
 |---|---|---|
-| 15/12 | Congelar P0, validar licença, conectar Nexus, spike câmera/replay | G0: fonte autorizada e captura funcional; confirmar aprovação no evento |
+| 15/12 | Congelar P0, validar licença, conectar Nexus, spike câmera/replay | G0: fonte autorizada e captura funcional |
 | 16/12 | Vertical slice: entrada → evidência → incidente → cuidador | G1: demo real com input, mesmo que interface simples |
 | 17/12 | Fusão, coverage, estados e casos de falha; spike Watch | G2: se Watch instável, congelar P1; se dados pareados indisponíveis, declarar fusão sintética |
 | 18/12 | Benchmark, autorização, idempotência, testes | G3: sem métricas inventadas; risco crítico bloqueia publicação |
 | 19/12 | Interface, regressão, acessibilidade, deploy e gravação preliminar | G4: nova sessão pública funciona e links acessíveis |
 | 20/12 | Freeze, vídeo, documentação, verificação Nexus, submissão até 22h | G5: arquivo timestamped, links, repositório e recibo; prazo oficial 21/12 04h59 |
 
-Se não houver aprovação da inscrição ou acesso a Nexus, não presumir elegibilidade; consultar organizadores. Sem P0 concluído, cortar P1 e simplificar interface; nunca mascarar falhas. Se calendário mudar, verificar fonte oficial.
+Se não houver acesso a Nexus, não presumir elegibilidade; consultar organizadores. Sem P0 concluído, cortar P1 e simplificar interface; nunca mascarar falhas. Se calendário mudar, verificar fonte oficial.
 
 ## 12. Definition of Done e plano de testes
 
@@ -337,7 +337,7 @@ Demo: atividade normal → registro de possível queda → análise por modalida
 - **Não constam nessa página** (consultar as páginas Key dates, Rules and eligibility e Submission guide antes da entrega): duração e formato do vídeo, regras do repositório, detalhes do print de uso do Nexus, texto de descrição, passos de envio no HackerSquad e verificação.
 - **Ponto em aberto (sem decisão):** confirmar se um replay de registro autorizado conta como "entrada real". Até confirmar, o roteiro do vídeo deve prever uma entrada que não dependa dessa interpretação.
 
-Requisitos do evento confirmados em 15/12/2026: projeto novo dentro da janela; repositório público; vídeo pelo HackerSquad; equipe/track/modelo/agente; uso significativo e verificável de Nexus; screenshot privado redigido com modelos, consumo/gasto quando visível e economia estimada; contribuição do Nexus descrita. Métricas de tokens/gasto/economia não recebem pontos no julgamento. Critérios finais/pesos e detalhes do vídeo ainda pendentes na consulta. Confirmar elegibilidade e aprovação individual.
+Requisitos do evento confirmados em 15/12/2026: projeto novo dentro da janela; repositório público; vídeo pelo HackerSquad; equipe/track/modelo/agente; uso significativo e verificável de Nexus; screenshot privado redigido com modelos, consumo/gasto quando visível e economia estimada; contribuição do Nexus descrita. Métricas de tokens/gasto/economia não recebem pontos no julgamento. Critérios finais/pesos e detalhes do vídeo ainda pendentes na consulta.
 
 ## 15. Riscos e decisões abertas
 
@@ -353,7 +353,6 @@ Requisitos do evento confirmados em 15/12/2026: projeto novo dentro da janela; r
 | Falha de comunicação | Indicar indisponibilidade; sem entrega presumida |
 | Tempo insuficiente | Priorizar vertical slice P0; cortar P1 |
 | Regulação | Validar enquadramento antes de uso comercial/médico |
-| Aprovação Nexus/contest | Confirmar via painel; manter prova privada e ticket se necessário |
 
 **Decisões a confirmar:** nome definitivo, modelo exato do relógio e disponibilidade física, aprovação e acesso Nexus, licença e disponibilidade de datasets pareados, política definitiva de retenção e hospedagem, opção de LLM runtime. Stack, persona e metas de demo foram propostas pelo autor deste PRD; não constituem requisitos clínicos.
 
