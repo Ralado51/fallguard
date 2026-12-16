@@ -36,6 +36,12 @@ services:
       FG_RATE_LIMIT_SESSION_RPM: "20"
     expose:
       - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
 
   web:
     build:
@@ -43,7 +49,8 @@ services:
       dockerfile: deploy/Dockerfile.web
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       FG_PUBLIC_HOST: ${FG_PUBLIC_HOST:?defina FG_PUBLIC_HOST (domínio público)}
     ports:
@@ -52,6 +59,13 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    healthcheck:
+      # API administrativa local do Caddy (não exposta publicamente).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 3s
+      retries: 4
+      start_period: 10s
 
 volumes:
   db_data:

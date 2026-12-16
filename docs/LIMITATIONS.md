@@ -70,8 +70,12 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   rotas `/v1`; `FG_RATE_LIMIT_SESSION_RPM`=20/min em `POST /v1/demo/sessions`), 429 com
   `Retry-After`. Por processo/instância única; atrás de proxy confiável exige
   `FG_TRUST_PROXY=1` (ver `docs/TLS_GUIDE.md`). Não substitui WAF nem proteção DDoS.
-- **TLS:** orientação em `docs/TLS_GUIDE.md` e Caddy em `deploy/`; o certificado e a URL
-  pública **não foram verificados** (dependem de host/domínio do PO).
+- **TLS e deploy:** orientação em `docs/TLS_GUIDE.md`; passo a passo de VPS Ubuntu em
+  `deploy/VPS_UBUNTU.md`; `deploy/smoke.sh` (só sintaxe verificada). Healthchecks do Compose
+  (db/backend/web) foram validados apenas por `docker compose config`; o certificado, o
+  smoke em host real e a URL pública **não foram verificados** (dependem de host/domínio do
+  PO). `.env.example` tem só nomes; o `.gitignore` mantém `.env` e `.env.*` bloqueados com
+  exceção estreita apenas para `/.env.example`.
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
 

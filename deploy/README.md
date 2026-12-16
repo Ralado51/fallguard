@@ -3,6 +3,13 @@
 Artefatos de deploy para a URL pública da demo (RF01, M10). **Ainda não executado nem
 verificado neste repositório**: exige host/VPS, domínio com DNS e credenciais próprios do PO.
 
+Arquivos:
+- `VPS_UBUNTU.md` — passo a passo para VPS Ubuntu limpa com Docker, firewall, healthchecks e operação.
+- `smoke.sh` — verificação pós-deploy (`./deploy/smoke.sh https://<host>`), sem usar segredos.
+- `docker-compose.yml` — `db`, `backend`, `web` com healthchecks; só 80/443 publicados.
+- `.env.example` (raiz do repo) — **somente nomes** de variáveis, sem valores.
+- `../docs/TLS_GUIDE.md` — TLS, cabeçalhos e checklist de exposição.
+
 ## O que sobe
 
 - `db` — PostgreSQL 16 (dados efêmeros; sessões expiram e são apagadas em ≤ 24 h).
@@ -16,7 +23,8 @@ self-hosted do MediaPipe; nenhum dataset é baixado ou redistribuído.
 
 ## Subir
 
-1. Crie um arquivo de ambiente **fora do Git** (ex.: `/etc/fallguard/deploy.env`) com:
+1. Copie `.env.example` (só nomes) para um arquivo de ambiente **fora do Git**
+   (ex.: `/etc/fallguard/deploy.env`, permissão `600`) e preencha:
    ```
    FG_DB_PASSWORD=<senha forte>
    FG_PUBLIC_HOST=demo.exemplo.org

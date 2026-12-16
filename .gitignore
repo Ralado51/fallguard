@@ -1,5 +1,7 @@
 .env
 .env.*
+# Exceção estreita: apenas o modelo de nomes de variáveis, sem valores.
+!/.env.example
 node_modules/
 __pycache__/
 *.pyc
