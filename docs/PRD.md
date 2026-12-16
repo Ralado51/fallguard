@@ -353,8 +353,9 @@ Requisitos do evento confirmados em 15/12/2026: projeto novo dentro da janela; r
 | Falha de comunicação | Indicar indisponibilidade; sem entrega presumida |
 | Tempo insuficiente | Priorizar vertical slice P0; cortar P1 |
 | Regulação | Validar enquadramento antes de uso comercial/médico |
+| Prova de uso do Nexus | Manter prova privada e fora do repositório; abrir ticket se necessário |
 
-**Decisões a confirmar:** nome definitivo, modelo exato do relógio e disponibilidade física, aprovação e acesso Nexus, licença e disponibilidade de datasets pareados, política definitiva de retenção e hospedagem, opção de LLM runtime. Stack, persona e metas de demo foram propostas pelo autor deste PRD; não constituem requisitos clínicos.
+**Decisões a confirmar:** nome definitivo, modelo exato do relógio e disponibilidade física, acesso Nexus, licença e disponibilidade de datasets pareados, política definitiva de retenção e hospedagem, opção de LLM runtime. Stack, persona e metas de demo foram propostas pelo autor deste PRD; não constituem requisitos clínicos.
 
 ## 16. Referências essenciais
 
