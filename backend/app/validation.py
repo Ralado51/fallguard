@@ -45,8 +45,30 @@ DETECTORS: dict[str, DetectorSpec] = {
     ),
 }
 
+@dataclass(frozen=True)
+class ImuSpec:
+    source: str
+    kinds: frozenset[str]
+    magnitude_min_ms2: float
+    angular_velocity_min_rad_s: float
+
+
+# Limiares espelham web/src/imu/imu.ts (IMU_THRESHOLDS). Engenharia, não clínicos.
+IMU_DETECTORS: dict[str, ImuSpec] = {
+    "imu-rules-v1": ImuSpec(
+        source="IMU",
+        kinds=frozenset({"POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED"}),
+        magnitude_min_ms2=25.0,
+        angular_velocity_min_rad_s=3.0,
+    ),
+}
+
 # Tipo de evidência → fontes que podem emiti-lo.
-KIND_SOURCES = {"POSSIBLE_POSTURE_TRANSITION": {"VISION"}}
+KIND_SOURCES = {
+    "POSSIBLE_POSTURE_TRANSITION": {"VISION"},
+    "POSSIBLE_IMPACT_TRANSITION": {"IMU"},
+    "NO_IMPACT_OBSERVED": {"IMU"},
+}
 
 _TOL = 1e-6
 
@@ -69,9 +91,12 @@ def validate_semantics(ev: EvidenceIn, *, session_created_at: datetime, now: dat
 
     # 2. detector conhecido e compatível
     spec = DETECTORS.get(ev.detector_version)
-    if spec is None:
+    imu_spec = IMU_DETECTORS.get(ev.detector_version)
+    if spec is None and imu_spec is None:
         v.append(f"unknown_detector_version:{ev.detector_version}")
-    elif spec.source != ev.source or ev.kind not in spec.kinds:
+    elif spec is not None and (spec.source != ev.source or ev.kind not in spec.kinds):
+        v.append(f"detector_incompatible:{ev.detector_version}")
+    elif imu_spec is not None and (imu_spec.source != ev.source or ev.kind not in imu_spec.kinds):
         v.append(f"detector_incompatible:{ev.detector_version}")
 
     # 3. qualidade × motivos
@@ -127,5 +152,44 @@ def validate_semantics(ev: EvidenceIn, *, session_created_at: datetime, now: dat
         # Evidência candidata só existe com tracking adequado.
         if ev.quality.state != "VALID":
             v.append("candidate_requires_valid_quality")
+
+    # 7. features IMU coerentes com imu-rules-v1 (RF06/RF07)
+    if ev.source == "IMU" and imu_spec is not None:
+        unit = f.get("unit_normalization")
+        if unit not in {"SI", "unknown"}:
+            v.append("feature_invalid:unit_normalization")
+        rate = _num(f, "sampling_rate_hz", v)
+        window = _num(f, "window_s", v)
+        mag = _num(f, "magnitude_peak_ms2", v)
+        ang = _num(f, "angular_velocity_peak_rad_s", v)
+        energy = _num(f, "energy", v)
+        _num(f, "recovery_s", v)
+        if ev.quality.state != "VALID":
+            # Janela inválida (gap/unidade desconhecida) é aceita como registro com motivo (RF07);
+            # os números podem vir zerados porque não há janela válida.
+            if ev.kind != "NO_IMPACT_OBSERVED":
+                v.append("invalid_window_must_be_observation_only")
+        else:
+            if rate is not None and not (0 < rate <= 1000):
+                v.append("feature_inconsistent:sampling_rate_hz")
+            if window is not None and window <= 0:
+                v.append("feature_inconsistent:window_s")
+            if mag is not None and mag < 0:
+                v.append("feature_inconsistent:magnitude_peak_ms2")
+            if ang is not None and ang < 0:
+                v.append("feature_inconsistent:angular_velocity_peak_rad_s")
+            if energy is not None and energy < 0:
+                v.append("feature_inconsistent:energy")
+            if unit == "unknown":
+                v.append("feature_inconsistent:unit_normalization")
+            elif mag is not None and ang is not None:
+                if ev.kind == "POSSIBLE_IMPACT_TRANSITION":
+                    if mag < imu_spec.magnitude_min_ms2 - _TOL:
+                        v.append("feature_inconsistent:magnitude_peak_ms2")
+                    if ang < imu_spec.angular_velocity_min_rad_s - _TOL:
+                        v.append("feature_inconsistent:angular_velocity_peak_rad_s")
+                elif ev.kind == "NO_IMPACT_OBSERVED":
+                    if mag >= imu_spec.magnitude_min_ms2 + _TOL and ang >= imu_spec.angular_velocity_min_rad_s + _TOL:
+                        v.append("feature_inconsistent:no_impact_but_above_thresholds")
 
     return v

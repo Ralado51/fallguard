@@ -112,6 +112,21 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Validação não prova veracidade:** um cliente que siga o contrato consegue forjar uma
   evidência coerente. A validação barra incoerência, não fraude.
 
+## IMU e fusão (RF06–RF10)
+
+- **Sem dataset licenciado:** o replay IMU usa apenas a fixture SINTÉTICA autoral
+  (`tools/fixtures/gen_synthetic_imu.py`, rotulada SYNTHETIC pelo manifesto). Nenhum dataset
+  foi aprovado/obtido pelo PO (ver `docs/DATASET_CANDIDATES.md`); não há dados pareados reais.
+- **Limiares de engenharia, não clínicos:** magnitude ≥ 25 m/s² e velocidade angular ≥ 3 rad/s
+  para `POSSIBLE_IMPACT_TRANSITION` (`imu-rules-v1`). Não foram transferidos de cintura para
+  pulso com calibração; precisam de dataset licenciado.
+- **Fusão tardia só com associação confiável:** mesma sessão e sujeito, ambas com qualidade
+  VALID, fontes distintas, janela de ±2 s (`FG_FUSION_WINDOW_S`). Fora disso, evidências viram
+  incidentes separados. Não há fusão de três fontes nem fusão com relógio real (P1).
+- **Divergência não cancela:** um sinal IMU válido sem impacto registra incerteza na timeline
+  (`fusion:divergent_signal`) e mantém o incidente aberto (RF10).
+- **Desempenho:** a fixture sintética prova regras e contrato; não mede acurácia nem recall.
+
 ## Cobertura (RF11, RF12)
 
 - **IMU sem fonte:** não há replay IMU nem relógio ainda, então a modalidade fica

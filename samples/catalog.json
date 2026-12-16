@@ -12,6 +12,17 @@
       "consent_ref": null,
       "authorized_for_public_demo": true,
       "valid_as_human_evidence": false
+    },
+    {
+      "id": "synthetic-imu-impact-v1",
+      "file": "synthetic-imu-impact.csv",
+      "input_mode": "SYNTHETIC",
+      "description": "Série IMU sintética de pulso (50 Hz) com um impacto e recuperação. Sem pessoa real, sem relógio real, sem dataset.",
+      "provenance": "Gerado por tools/fixtures/gen_synthetic_imu.py (autoral do projeto).",
+      "license": "Autoral do projeto",
+      "consent_ref": null,
+      "authorized_for_public_demo": true,
+      "valid_as_human_evidence": false
     }
   ]
 }

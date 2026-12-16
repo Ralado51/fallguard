@@ -32,7 +32,7 @@ class Quality(BaseModel):
 
 Source = Literal["VISION", "IMU", "USER", "CAREGIVER", "SYSTEM"]
 InputMode = Literal["LIVE", "REPLAY", "SYNTHETIC"]
-EvidenceKind = Literal["POSSIBLE_POSTURE_TRANSITION"]
+EvidenceKind = Literal["POSSIBLE_POSTURE_TRANSITION", "POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED"]
 
 
 class EvidenceIn(BaseModel):
@@ -72,7 +72,7 @@ ActorType = Literal["SYSTEM", "USER", "CAREGIVER"]
 
 class TimelineEntry(BaseModel):
     at: datetime
-    type: Literal["EVIDENCE", "TRANSITION"]
+    type: Literal["EVIDENCE", "TRANSITION", "FUSION"]
     actor_type: ActorType
     # EVIDENCE
     evidence: EvidenceRecord | None = None

@@ -13,7 +13,7 @@ async function newSession(page: Page) {
   return (await r.json()) as { session_id: string; subject_ref: string; token: string };
 }
 
-function evidence(s: { session_id: string; subject_ref: string }, eventId: string) {
+function evidence(s: { session_id: string; subject_ref: string }, eventId: string, observedAt?: string) {
   return {
     schema_version: "1.0",
     event_id: eventId,
@@ -22,7 +22,7 @@ function evidence(s: { session_id: string; subject_ref: string }, eventId: strin
     source: "VISION",
     input_mode: "SYNTHETIC",
     source_id: "synthetic-walk-fall-v1",
-    observed_at: new Date().toISOString(),
+    observed_at: observedAt ?? new Date().toISOString(),
     sequence: 1,
     quality: { state: "VALID", reasons: [] },
     kind: "POSSIBLE_POSTURE_TRANSITION",
@@ -287,4 +287,49 @@ test("RF14/RF16: check-in de teste — 'estou bem' registra relato e resolve", a
   await page.getByTestId("checkin-ok").click();
   await expect(page.getByTestId("incident-status")).toHaveText("RESOLVED");
   await expect(page.getByTestId("resolution-reason")).toContainText("user_reported_ok");
+});
+
+test("RF08/RF10: evidências de visão e IMU na mesma janela fundem em um incidente, com regras na timeline", async ({ page }) => {
+  const s = await newSession(page);
+  const headers = { Authorization: `Bearer ${s.token}` };
+  const t = new Date().toISOString();
+  const rv = await page.request.post("/v1/evidence", { data: evidence(s, `evt-vis-${Date.now()}`, t), headers });
+  expect(rv.status()).toBe(201);
+  const imu = {
+    schema_version: "1.0",
+    event_id: `evt-imu-${Date.now()}`,
+    session_id: s.session_id,
+    subject_ref: s.subject_ref,
+    source: "IMU",
+    input_mode: "SYNTHETIC",
+    source_id: "synthetic-imu-impact-v1",
+    observed_at: t,
+    sequence: 1,
+    quality: { state: "VALID", reasons: [] },
+    kind: "POSSIBLE_IMPACT_TRANSITION",
+    features: {
+      unit_normalization: "SI",
+      sampling_rate_hz: 50.0,
+      window_s: 5.0,
+      magnitude_peak_ms2: 42.3,
+      angular_velocity_peak_rad_s: 6.5,
+      energy: 980.0,
+      recovery_s: 0.4,
+      media_offset_s: 0.0,
+    },
+    detector_version: "imu-rules-v1",
+    provenance_ref: "manifest:synthetic-imu-impact-v1@sha256:0123456789ab",
+  };
+  const ri = await page.request.post("/v1/evidence", { data: imu, headers });
+  expect(ri.status()).toBe(201);
+  expect((await ri.json()).incident_id).toBe((await rv.json()).incident_id);
+
+  await useSession(page, s);
+  await page.goto("/care");
+  await expect(page.getByTestId("incident")).toHaveCount(1);
+  await page.getByRole("button", { name: /Ver timeline/ }).click();
+  const tl = page.getByTestId("timeline");
+  await expect(tl).toContainText("fusão (regra");
+  await expect(tl).toContainText("fusion:candidate_pair");
+  await expect(tl).toContainText("imu-rules-v1");
 });

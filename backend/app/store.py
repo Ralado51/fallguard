@@ -19,6 +19,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from . import fusion
 from . import incidents as life
 from .coverage import CoveragePolicy, LastHeartbeat, coverage_report
 from .models import EvidenceIn, EvidenceRecord, HeartbeatIn, Incident, TimelineEntry
@@ -27,7 +28,7 @@ from .validation import VALIDATION_VERSION
 SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
 INCIDENT_RULE_VERSION = "incident-rules-v1"
 POLICY_VERSION = "policy-demo-v1"
-CANDIDATE_KINDS = {"POSSIBLE_POSTURE_TRANSITION"}
+CANDIDATE_KINDS = fusion.CANDIDATE_KINDS
 EVENTS_CHANNEL = "fg_events"  # LISTEN/NOTIFY → SSE (/v1/events/stream)
 
 
@@ -227,9 +228,14 @@ class Store:
                 validation_version=VALIDATION_VERSION,
             )
             incident_id = None
-            if ev.kind in CANDIDATE_KINDS and ev.quality.state == "VALID":
-                snapshot = coverage_report(self._last_heartbeats(conn, ev.session_id), now, self.policy)
-                incident_id = self._create_candidate(cur, record, now, snapshot)
+            if record.source in ("VISION", "IMU"):
+                assessment = self._assess_fusion(cur, record)
+                if assessment.action in ("fuse", "diverge") and assessment.incident_id:
+                    incident_id = assessment.incident_id
+                    self._attach_fusion(cur, incident_id, record, assessment, now)
+                elif record.kind in CANDIDATE_KINDS and record.quality.state == "VALID":
+                    snapshot = coverage_report(self._last_heartbeats(conn, ev.session_id), now, self.policy)
+                    incident_id = self._create_candidate(cur, record, now, snapshot)
             cur.execute(
                 "INSERT INTO evidence (session_id, event_id, payload_hash, source, source_id, sequence, received_at, record, incident_id) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -303,6 +309,85 @@ class Store:
             ["candidate_requires_check_in", "check_in_requested"], now,
         )
         return incident_id
+
+    # --- fusão tardia (RF08–RF10) -------------------------------------------
+    def _assess_fusion(self, cur, record: EvidenceRecord) -> fusion.FusionAssessment:
+        rows = cur.execute(
+            "SELECT incident_id, record FROM evidence WHERE session_id=%s AND source<>%s",
+            (record.session_id, record.source),
+        ).fetchall()
+        others = []
+        for row in rows:
+            incident_id = row["incident_id"]
+            r = EvidenceRecord.model_validate(row["record"])
+            others.append(
+                {
+                    "session_id": r.session_id,
+                    "subject_ref": r.subject_ref,
+                    "source": r.source,
+                    "kind": r.kind,
+                    "quality_state": r.quality.state,
+                    "observed_at": r.observed_at,
+                    "incident_id": incident_id,
+                }
+            )
+        candidate_ids = {o["incident_id"] for o in others if o["incident_id"]}
+        open_incidents: dict[str, dict] = {}
+        if candidate_ids:
+            inc_rows = cur.execute(
+                "SELECT incident_id, status FROM incidents WHERE session_id=%s AND incident_id = ANY(%s)",
+                (record.session_id, list(candidate_ids)),
+            ).fetchall()
+            open_incidents = {r["incident_id"]: {"status": r["status"]} for r in inc_rows}
+        return fusion.assess(
+            session_id=record.session_id,
+            subject_ref=record.subject_ref,
+            source=record.source,
+            kind=record.kind,
+            quality_state=record.quality.state,
+            observed_at=record.observed_at,
+            other_evidence=others,
+            open_incidents=open_incidents,
+        )
+
+    def _attach_fusion(self, cur, incident_id: str, record: EvidenceRecord, assessment: fusion.FusionAssessment, now: datetime) -> None:
+        """Associa a evidência a um incidente aberto existente e registra as regras usadas.
+        RF10: divergência NUNCA altera o status do incidente."""
+        row = cur.execute(
+            "SELECT data FROM incidents WHERE incident_id=%s AND session_id=%s FOR UPDATE",
+            (incident_id, record.session_id),
+        ).fetchone()
+        inc = Incident.model_validate(row["data"])
+        new = inc.model_copy(
+            update={
+                "source_event_ids": [*inc.source_event_ids, record.event_id],
+                "updated_at": now,
+                "audit_version": inc.audit_version + 1,
+            }
+        )
+        cur.execute(
+            "UPDATE incidents SET audit_version=%s, updated_at=%s, data=%s WHERE incident_id=%s",
+            (new.audit_version, now, Jsonb(new.model_dump(mode="json")), incident_id),
+        )
+        entries = [
+            TimelineEntry(at=record.received_at, type="EVIDENCE", actor_type="SYSTEM", evidence=record),
+            TimelineEntry(
+                at=now,
+                type="FUSION",
+                actor_type="SYSTEM",
+                rule_version=fusion.FUSION_RULES_VERSION,
+                reasons=assessment.rules_used,
+            ),
+        ]
+        for entry in entries:
+            cur.execute(
+                "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
+                (incident_id, entry.at, Jsonb(entry.model_dump(mode="json"))),
+            )
+        cur.execute(
+            "SELECT pg_notify(%s, %s)",
+            (EVENTS_CHANNEL, json.dumps({"session_id": new.session_id, "incident_id": incident_id, "type": "incident"})),
+        )
 
     # --- ciclo de vida do incidente (RF13–RF19) ----------------------------
     def _transition(
