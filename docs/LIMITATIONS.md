@@ -46,3 +46,20 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   desceu" é um evento candidato, não uma queda confirmada.
 - **Taxa de quadros baixa** (ex.: CPU fraca) pode fazer a transição rápida passar despercebida
   (a lacuna > 0,5 s cancela a candidata). Isso gera falso negativo, nunca "pessoa segura".
+
+## Backend (G1)
+
+- **Armazenamento em memória:** sessões, evidências e incidentes somem ao reiniciar o
+  processo, e não há limpeza ativa das sessões expiradas (só são recusadas após 24 h). O
+  PostgreSQL do PRD §8 ainda não existe. Um processo só (lock em memória): não escala
+  horizontalmente.
+- **Um incidente por evidência candidata:** ainda não há agrupamento de várias evidências num
+  mesmo incidente, nem fusão com IMU (G2). Duplicatas exatas são idempotentes; eventos
+  distintos geram incidentes distintos.
+- **Cobertura:** `coverage_snapshot` sai sempre `UNKNOWN`, porque o módulo de cobertura não
+  existe ainda. Isso não significa "coberto".
+- **Papéis:** o token de sessão dá acesso total à própria sessão. Ainda não há separação de
+  papéis (pessoa monitorada, cuidador). Rate limiting, CORS de produção e TLS também ficam
+  para o deploy.
+- Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
+  funcional hoje).

@@ -1,0 +1,114 @@
+"""Contratos v1 (PRD §8.3 evidências, §8.4 incidentes)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._:\-]{1,80}$")]
+ShortStr = Annotated[str, StringConstraints(max_length=128)]
+# Features só aceitam escalares curtos: impede imagem/landmarks brutos embutidos (ADR-0003).
+FeatureValue = ShortStr | int | float | bool | None
+
+MAX_FEATURES = 32
+
+
+def _limit_features(v: dict[str, FeatureValue]) -> dict[str, FeatureValue]:
+    if len(v) > MAX_FEATURES:
+        raise ValueError(f"no máximo {MAX_FEATURES} features")
+    for k in v:
+        if len(k) > 64:
+            raise ValueError("nome de feature muito longo")
+    return v
+
+
+class Quality(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state: Literal["VALID", "DEGRADED", "INVALID"]
+    reasons: list[ShortStr] = Field(default_factory=list, max_length=16)
+
+
+Source = Literal["VISION", "IMU", "USER", "CAREGIVER", "SYSTEM"]
+InputMode = Literal["LIVE", "REPLAY", "SYNTHETIC"]
+EvidenceKind = Literal["POSSIBLE_POSTURE_TRANSITION"]
+
+
+class EvidenceIn(BaseModel):
+    """Evidência enviada pelo cliente. `received_at` é do servidor: enviá-lo é rejeitado."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["1.0"]
+    event_id: Id
+    session_id: Id
+    subject_ref: Id
+    source: Source
+    input_mode: InputMode
+    source_id: ShortStr
+    observed_at: AwareDatetime
+    sequence: int = Field(ge=0)
+    quality: Quality
+    kind: EvidenceKind
+    features: Annotated[dict[str, FeatureValue], AfterValidator(_limit_features)] = Field(default_factory=dict)
+    detector_version: ShortStr
+    provenance_ref: ShortStr
+
+
+class EvidenceRecord(EvidenceIn):
+    received_at: datetime
+
+
+IncidentStatus = Literal[
+    "CANDIDATE", "CHECK_IN", "ALERT_PENDING", "ALERT_SENT", "RECEIVED", "ACKNOWLEDGED", "RESOLVED"
+]
+ActorType = Literal["SYSTEM", "USER", "CAREGIVER"]
+
+
+class TimelineEntry(BaseModel):
+    at: datetime
+    type: Literal["EVIDENCE", "TRANSITION"]
+    actor_type: ActorType
+    # EVIDENCE
+    evidence: EvidenceRecord | None = None
+    # TRANSITION
+    from_status: IncidentStatus | None = None
+    to_status: IncidentStatus | None = None
+    rule_version: str | None = None
+    reasons: list[str] = Field(default_factory=list)
+
+
+class Incident(BaseModel):
+    incident_id: str
+    session_id: str
+    subject_ref: str
+    status: IncidentStatus
+    source_event_ids: list[str]
+    rule_version: str
+    policy_version: str
+    coverage_snapshot: dict[str, str]
+    reasons: list[str]
+    created_at: datetime
+    updated_at: datetime
+    delivery_status: Literal["NOT_APPLICABLE", "PENDING", "SENT", "FAILED"]
+    actor_type: ActorType
+    resolution_reason: str | None = None
+    audit_version: int
+    mode: Literal["TEST"] = "TEST"
+
+
+class SessionOut(BaseModel):
+    session_id: str
+    subject_ref: str
+    token: str
+    expires_at: datetime
+    mode: Literal["TEST"] = "TEST"
+
+
+class EvidenceAck(BaseModel):
+    status: Literal["accepted", "duplicate"]
+    event_id: str
+    received_at: datetime
+    incident_id: str | None
+    note: str | None = None
