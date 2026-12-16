@@ -245,6 +245,13 @@ O que **não** foi corrigido / segue em aberto:
 - **Divergência não cancela:** um sinal IMU válido sem impacto registra incerteza na timeline
   (`fusion:divergent_signal`) e mantém o incidente aberto (RF10).
 - **Desempenho:** a fixture sintética prova regras e contrato; não mede acurácia nem recall.
+- **Contrato de hardware (`contracts/imu-evidence.v1.json`):** define o envelope LIVE
+  (`source=IMU`, `kind=POSSIBLE_IMPACT`, features `boot_id`, `clock_state`, `window_s`,
+  `sample_rate_hz`, `accel_unit`, `peak_accel_g`, `free_fall_s`, `post_impact_still_s`,
+  `orientation_change_deg`, `detector_version=imu-rules-v1`). O backend aceita o envelope e
+  o teste de contrato cobre formato/coerência básica, **mas a placa física ainda não foi
+  validada e não há firmware testado**; nenhuma fonte IMU LIVE real está implementada
+  (relógio/placa é P1, RF27). Não há alegatória de aquisição ao vivo.
 
 ## Benchmark (RF26)
 

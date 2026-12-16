@@ -21,7 +21,7 @@ FUSION_RULES_VERSION = "fusion-rules-v1"
 FUSION_WINDOW_S = float(os.environ.get("FG_FUSION_WINDOW_S", "2.0"))
 
 # Tipos que representam candidato a evento (podem ser fundidos num mesmo incidente).
-CANDIDATE_KINDS = frozenset({"POSSIBLE_POSTURE_TRANSITION", "POSSIBLE_IMPACT_TRANSITION"})
+CANDIDATE_KINDS = frozenset({"POSSIBLE_POSTURE_TRANSITION", "POSSIBLE_IMPACT_TRANSITION", "POSSIBLE_IMPACT"})
 # Sinal válido contrário: não altera o incidente aberto (RF10).
 DIVERGENT_KINDS = frozenset({"NO_IMPACT_OBSERVED"})
 

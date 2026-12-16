@@ -60,7 +60,7 @@ a validação humana for executada e aguardar o PO (6 só o PO concede).
 | Item | Status | Arquivos | Testes |
 |---|---|---|---|
 | Validação semântica de evidências (`evidence-validation-v1`) | 4 | `backend/app/validation.py` | pytest `test_semantics.py` (19 rejeições + aceitações); sonda da auditoria: 10/10 rejeitadas |
-| Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json` | Vitest (gera) + pytest `test_contract.py` (backend aceita) |
+| Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json`, `contracts/imu-evidence.v1.json` | Vitest (gera visão) + pytest `test_contract.py` (backend aceita visão e envelope IMU LIVE; placa/firmware não validados) |
 | Limpeza de sessões expiradas (PRD §10, ≤ 24 h) | 4 | `backend/app/main.py` (`_purge_loop`, `FG_PURGE_INTERVAL_S`=600 s), `store.purge_expired` | pytest `test_purge_*`, `test_background_purger_*` |
 | Acessibilidade /care e /demo (PRD §10) | 4 (técnico) | `web/src/index.css`, `CarePage.tsx`, `DemoPage.tsx` | e2e `a11y.spec.ts` (teclado, foco visível, link de pulo, aria-live/alert, contraste ≥ 4,5) | Leitor de tela real e teste com pessoa idosa (HV-05) pendentes |
 | Uso no celular (PRD §10) | 4 (técnico) | `web/src/index.css` (responsivo/touch ≥ 44 px), páginas `/care`, `/demo`, `/monitor`, `/incidents/{id}` | e2e `mobile.spec.ts` (viewport 390×844, toque, sem rolagem horizontal, reconhecer/resolver alcançáveis) | Aparelho físico (iOS/Android) e leitor de tela não testados |

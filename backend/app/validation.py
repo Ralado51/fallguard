@@ -57,7 +57,7 @@ class ImuSpec:
 IMU_DETECTORS: dict[str, ImuSpec] = {
     "imu-rules-v1": ImuSpec(
         source="IMU",
-        kinds=frozenset({"POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED"}),
+        kinds=frozenset({"POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED", "POSSIBLE_IMPACT"}),
         magnitude_min_ms2=25.0,
         angular_velocity_min_rad_s=3.0,
     ),
@@ -68,6 +68,7 @@ KIND_SOURCES = {
     "POSSIBLE_POSTURE_TRANSITION": {"VISION"},
     "POSSIBLE_IMPACT_TRANSITION": {"IMU"},
     "NO_IMPACT_OBSERVED": {"IMU"},
+    "POSSIBLE_IMPACT": {"IMU"},
 }
 
 _TOL = 1e-6
@@ -154,7 +155,37 @@ def validate_semantics(ev: EvidenceIn, *, session_created_at: datetime, now: dat
             v.append("candidate_requires_valid_quality")
 
     # 7. features IMU coerentes com imu-rules-v1 (RF06/RF07)
-    if ev.source == "IMU" and imu_spec is not None:
+    if ev.source == "IMU" and imu_spec is not None and ev.kind == "POSSIBLE_IMPACT":
+        # Envelope do contrato de hardware (contracts/imu-evidence.v1.json): placa/firmware
+        # ainda não validados; só o formato/coerência básica é aceito aqui.
+        boot = f.get("boot_id")
+        if not isinstance(boot, str) or not boot:
+            v.append("feature_missing_or_invalid:boot_id")
+        if f.get("clock_state") not in {"SYNCED", "UNSYNCED", "UNKNOWN"}:
+            v.append("feature_invalid:clock_state")
+        if f.get("accel_unit") not in {"g", "m/s2"}:
+            v.append("feature_invalid:accel_unit")
+        window = _num(f, "window_s", v)
+        rate = _num(f, "sample_rate_hz", v)
+        peak = _num(f, "peak_accel_g", v)
+        free_fall = _num(f, "free_fall_s", v)
+        still = _num(f, "post_impact_still_s", v)
+        orient = _num(f, "orientation_change_deg", v)
+        if window is not None and window <= 0:
+            v.append("feature_inconsistent:window_s")
+        if rate is not None and not (0 < rate <= 1000):
+            v.append("feature_inconsistent:sample_rate_hz")
+        if peak is not None and peak < 0:
+            v.append("feature_inconsistent:peak_accel_g")
+        if free_fall is not None and free_fall < 0:
+            v.append("feature_inconsistent:free_fall_s")
+        if still is not None and still < 0:
+            v.append("feature_inconsistent:post_impact_still_s")
+        if orient is not None and not (0 <= orient <= 180):
+            v.append("feature_inconsistent:orientation_change_deg")
+        if ev.quality.state != "VALID":
+            v.append("candidate_requires_valid_quality")
+    elif ev.source == "IMU" and imu_spec is not None:
         unit = f.get("unit_normalization")
         if unit not in {"SI", "unknown"}:
             v.append("feature_invalid:unit_normalization")

@@ -37,7 +37,7 @@ class Quality(BaseModel):
 
 Source = Literal["VISION", "IMU", "USER", "CAREGIVER", "SYSTEM"]
 InputMode = Literal["LIVE", "REPLAY", "SYNTHETIC"]
-EvidenceKind = Literal["POSSIBLE_POSTURE_TRANSITION", "POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED"]
+EvidenceKind = Literal["POSSIBLE_POSTURE_TRANSITION", "POSSIBLE_IMPACT_TRANSITION", "NO_IMPACT_OBSERVED", "POSSIBLE_IMPACT"]
 
 
 class EvidenceIn(BaseModel):
