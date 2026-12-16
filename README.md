@@ -38,6 +38,18 @@ npm run dev
 - [ADR-0002](docs/ADR/0002-fusao-tardia-deterministica.md) — late fusion determinística, só com associação temporal confirmada; ausência de sinal é `unknown`, não zero.
 - [ADR-0003](docs/ADR/0003-privacidade-minimizacao.md) — minimização, sessões efêmeras, zero imagem no servidor.
 
+## Spike de pose (G0)
+
+Com o dev server do web rodando, abra <http://localhost:5173/spike.html>:
+
+- **Escolher vídeo autorizado** — replay local de um arquivo de vídeo do seu computador.
+- **Habilitar webcam** — captura ao vivo após permissão explícita; "Parar" libera a câmera.
+
+O MediaPipe Pose Landmarker roda 100% no navegador (wasm + modelo com URLs fixadas em
+`web/src/spike/config.ts`); nenhum frame é enviado a servidor. Amostra sintética autoral
+para exercitar o replay: `data/samples/synthetic-walk-fall.mp4` (fora do Git, ver
+`data/samples/MANIFEST.md`; rotulada SYNTHETIC). Para captura real use um vídeo seu ou a webcam.
+
 ## Dados
 
 Nenhum dataset é versionado ou redistribuído aqui. Candidatos e pendências de licença:
