@@ -188,7 +188,11 @@ O que **não** foi corrigido / segue em aberto:
   descreve o que o código faz hoje (sessão efêmera de 24 h, limpeza periódica, reinício
   apaga a própria sessão); **não define política de retenção** — isso segue como decisão em
   aberto do PO. Sem revisão visual com pessoas reais; contraste verificado só nos banners/
-  alertas principais por teste automatizado.
+  alertas principais por teste automatizado; `contrast.spec.ts` verifica todos os textos
+  visíveis em todas as rotas (desktop no tema escuro do sistema e celular 390×844) e gera
+  screenshots de comparação em `web/test-results/` (fora do Git). Regressão corrigida:
+  tokens legados do tema escuro (`--text-h` claro) aplicados sobre fundo claro em h1/h2, e
+  line-height herdado que sobrepunha linhas de títulos grandes no `/spike.html`.
 
 ## Celular / responsividade
 

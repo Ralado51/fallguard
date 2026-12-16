@@ -13,3 +13,6 @@ datasets/
 web/public/mediapipe/
 # Manifesto de amostras gerado (hashes de mídia local)
 web/public/samples/
+# Artefatos de teste E2E (capturas/relatórios; nunca versionar)
+web/test-results/
+web/playwright-report/

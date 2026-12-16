@@ -71,6 +71,9 @@ h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
+  /* Sem isto, o line-height fixo herdado do `font` do :root (145% de 18 px) faz
+     títulos grandes sobreporem linhas (visível em /spike.html). */
+  line-height: 1.15;
 }
 
 h1 {
@@ -112,9 +115,17 @@ code {
 
 /* Acessibilidade (PRD §10): foco visível por teclado, contraste e link de pulo.
    As páginas de demo usam fundos claros; fixa o esquema claro para manter contraste
-   previsível em qualquer preferência do sistema. */
+   previsível em qualquer preferência do sistema. Os tokens legados do template Vite
+   (--text/--text-h/--bg/--border/--code-bg) são reamapeados para os tokens --fg-*
+   claros, sobrescrevendo o bloco @media (prefers-color-scheme: dark) acima — antes,
+   no tema escuro do sistema, h1/h2 herdavam texto claro sobre fundo claro. */
 :root {
   color-scheme: light;
+  --text: var(--fg-text);
+  --text-h: var(--fg-text);
+  --bg: var(--fg-bg);
+  --border: var(--fg-border);
+  --code-bg: var(--fg-neutral-bg);
 }
 body {
   color: #1f2328;
@@ -203,6 +214,7 @@ button:disabled {
 body {
   background: var(--fg-bg);
   color: var(--fg-text);
+  line-height: 1.5;
 }
 #root {
   border-inline: none;
