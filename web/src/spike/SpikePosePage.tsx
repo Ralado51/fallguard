@@ -9,31 +9,11 @@
  * - Página em MODO TESTE: não há backend, incidentes nem alertas reais.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  DrawingUtils,
-  FilesetResolver,
-  PoseLandmarker,
-  type PoseLandmarkerResult,
-} from "@mediapipe/tasks-vision";
-import {
-  CORE_LANDMARKS,
-  DEGRADED_VISIBILITY_THRESHOLD,
-  POSE_MODEL_URL,
-  POSE_MODEL_VERSION,
-  WASM_BASE_URL,
-  WASM_VERSION,
-} from "./config";
+import { DrawingUtils, FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from "./config";
+import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
 
 type SourceMode = "none" | "replay" | "webcam";
-type TrackingState = "idle" | "no-person" | "tracking" | "degraded";
-
-function meanCoreVisibility(result: PoseLandmarkerResult): number | null {
-  const lm = result.landmarks?.[0];
-  if (!lm || lm.length === 0) return null;
-  let sum = 0;
-  for (const idx of CORE_LANDMARKS) sum += lm[idx]?.visibility ?? 0;
-  return sum / CORE_LANDMARKS.length;
-}
 
 export function SpikePosePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -49,10 +29,9 @@ export function SpikePosePage() {
   const [framesWithPose, setFramesWithPose] = useState(0);
 
   const [mode, setMode] = useState<SourceMode>("none");
-  const [tracking, setTracking] = useState<TrackingState>("idle");
+  const [quality, setQuality] = useState<QualityResult | null>(null);
   const [status, setStatus] = useState("Carregando modelo… (assets fixados e versionados)");
   const [sourceLabel, setSourceLabel] = useState<string>("");
-  const [visibility, setVisibility] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,9 +102,8 @@ export function SpikePosePage() {
   const teardown = useCallback(() => {
     release();
     setMode("none");
-    setTracking("idle");
+    setQuality(null);
     setSourceLabel("");
-    setVisibility(null);
     setStatus("Parado. Câmera liberada (se estava em uso).");
   }, [release]);
 
@@ -153,21 +131,17 @@ export function SpikePosePage() {
         setInferences((n) => n + 1);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const lm = result.landmarks?.[0];
+        const q = assessPoseQuality(lm, { width: video.videoWidth, height: video.videoHeight });
+        setQuality(q);
         if (lm && lm.length > 0) {
           setFramesWithPose((n) => n + 1);
+          // Esqueleto em cor apagada quando degradado: não parecer confiável.
+          const ok = q.state === "ADEQUATE";
           drawing.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, {
-            color: "#4cc9f0",
+            color: ok ? "#4cc9f0" : "#888888",
             lineWidth: 3,
           });
-          drawing.drawLandmarks(lm, { color: "#f72585", lineWidth: 1, radius: 4 });
-          const vis = meanCoreVisibility(result);
-          setVisibility(vis);
-          setTracking(
-            vis !== null && vis < DEGRADED_VISIBILITY_THRESHOLD ? "degraded" : "tracking",
-          );
-        } else {
-          setVisibility(null);
-          setTracking("no-person");
+          drawing.drawLandmarks(lm, { color: ok ? "#f72585" : "#aaaaaa", lineWidth: 1, radius: 4 });
         }
       }
       rafRef.current = requestAnimationFrame(step);
@@ -223,12 +197,13 @@ export function SpikePosePage() {
     }
   }, [teardown, runLoop]);
 
-  const trackingLabel: Record<TrackingState, string> = {
-    idle: "—",
-    "no-person": "SEM PESSOA detectada (ausência de sinal ≠ pessoa segura)",
-    tracking: "TRACKING adequado",
-    degraded: "DEGRADADO — visibilidade dos landmarks abaixo do limiar (RF05)",
-  };
+  const qualityLabel = !quality
+    ? "—"
+    : quality.state === "ADEQUATE"
+      ? "ADEQUADO — ombros e quadris visíveis, no quadro, proporções plausíveis"
+      : quality.state === "NO_PERSON"
+        ? "SEM PESSOA detectada (ausência de sinal ≠ pessoa segura)"
+        : "DEGRADADO — tracking insuficiente; nada é inferido destes frames (RF05)";
 
   return (
     <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16 }}>
@@ -286,13 +261,14 @@ export function SpikePosePage() {
           {mode === "none" ? "—" : mode === "replay" ? "REPLAY" : "LIVE (webcam)"} ·{" "}
           <strong>Fonte:</strong> {sourceLabel || "nenhuma"}
         </dt>
-        <dt>
-          <strong>Estado do tracking:</strong> {trackingLabel[tracking]}
+        <dt data-testid="quality">
+          <strong>Qualidade ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
         </dt>
-        <dt>
-          <strong>Visibilidade média (tronco):</strong>{" "}
-          {visibility === null ? "—" : visibility.toFixed(2)}
-        </dt>
+        {quality && quality.reasons.length > 0 && quality.state !== "NO_PERSON" && (
+          <dt>
+            <strong>Motivos:</strong> <code>{quality.reasons.join(", ")}</code>
+          </dt>
+        )}
         <dt data-testid="inference-stats">
           <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong>{" "}
           {framesWithPose} · <strong>delegate:</strong> {delegateRef.current ?? "—"}

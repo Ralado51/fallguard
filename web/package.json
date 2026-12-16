@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "assets": "node scripts/fetch-mediapipe-assets.mjs",
     "predev": "npm run assets",
-    "prebuild": "npm run assets"
+    "prebuild": "npm run assets",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",
@@ -25,6 +27,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }
