@@ -1,6 +1,6 @@
 # FallGuard Intelligence — Product Requirements Document
 
-**Versão:** 1.0 · 15/12/2026  
+**Versão:** 1.1 · 16/12/2026 (v1.1 acrescenta apenas as regras oficiais do vídeo demo; nenhuma outra decisão foi alterada)  
 **Responsável de produto:** Airton Justino (proposto)  
 **Status:** proposta para aprovação; nenhuma implementação iniciada  
 **Evento:** Fireworks Ultra-fast Buildathon · Indie · Nexus Auto (open + closed) · Claude Code (configuração pretendida, sujeita à aprovação da inscrição)  
@@ -309,7 +309,8 @@ Se não houver aprovação da inscrição ou acesso a Nexus, não presumir elegi
 - [ ] Benchmark com splits por pessoa e métricas/denominadores, incluindo resultados negativos.
 - [ ] Teste de URL pública em nova sessão; instruções de replay e modo explicitamente visíveis.
 - [ ] Evidências de uso Nexus; licenças e contribuições anteriores declaradas; sem credenciais.
-- [ ] Vídeo com problema, input real, funcionamento, limite material e exemplo Nexus.
+- [ ] Vídeo com narração humana (sem voz gerada por IA), cobrindo as quatro seções oficiais: problema, passo a passo com uso do Nexus, demo com entrada real e a frase do recurso favorito do Nexus com exemplo da construção; incluir limite material e ausência de validação clínica.
+- [ ] Duração e formato do vídeo conferidos na Submission guide.
 - [ ] TAG/commit final e registro da submissão; nenhum deploy pós-freeze que altere artefato julgado sem autorização.
 
 ## 13. Handoff para Claude Code/Nexus — documentação, não iniciar execução
@@ -323,6 +324,18 @@ Artefatos futuros propostos: README, docs/PRD.md, docs/ADR/, docs/THIRD_PARTY.md
 **Hook:** “A fall alert is not enough if no one knows whether the system could see the event or whether help was notified.”
 
 Demo: atividade normal → registro de possível queda → análise por modalidade → perda de cobertura → alerta de teste reconhecido → timeline. Mostrar aquisição real do relógio apenas se funcionar; replay deve estar rotulado. Explicar ausência de validação clínica e que nenhuma emergência real foi acionada.
+
+### Regras oficiais do vídeo demo (fonte: página What to submit do evento, consultada em 16/12/2026)
+
+- O vídeo deve mostrar o projeto funcionando com uma **entrada real** e o resultado.
+- Deve incluir uma **pessoa falando** e explicando o projeto. **Narração gerada por IA é proibida e torna a entrega inelegível.** A pessoa pode falar na própria língua nativa.
+- Seções obrigatórias:
+  1. **O problema:** para quem é o projeto e qual tarefa a pessoa enfrenta hoje.
+  2. **Passo a passo:** o que foi construído, como foi projetado e como o Nexus foi usado com o agente de código e a opção de modelo escolhida.
+  3. **Demo funcionando:** executar o projeto na tela com uma entrada real.
+  4. **Recurso favorito do Nexus:** dizer a frase "My favorite feature about Fireworks Nexus is…" e terminar com um exemplo da construção.
+- **Não constam nessa página** (consultar as páginas Key dates, Rules and eligibility e Submission guide antes da entrega): duração e formato do vídeo, regras do repositório, detalhes do print de uso do Nexus, texto de descrição, passos de envio no HackerSquad e verificação.
+- **Ponto em aberto (sem decisão):** confirmar se um replay de registro autorizado conta como "entrada real". Até confirmar, o roteiro do vídeo deve prever uma entrada que não dependa dessa interpretação.
 
 Requisitos do evento confirmados em 15/12/2026: projeto novo dentro da janela; repositório público; vídeo pelo HackerSquad; equipe/track/modelo/agente; uso significativo e verificável de Nexus; screenshot privado redigido com modelos, consumo/gasto quando visível e economia estimada; contribuição do Nexus descrita. Métricas de tokens/gasto/economia não recebem pontos no julgamento. Critérios finais/pesos e detalhes do vídeo ainda pendentes na consulta. Confirmar elegibilidade e aprovação individual.
 
