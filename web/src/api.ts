@@ -33,7 +33,7 @@ export interface Incident {
 
 export interface TimelineEntry {
   at: string;
-  type: "EVIDENCE" | "TRANSITION";
+  type: "EVIDENCE" | "TRANSITION" | "FUSION";
   actor_type: string;
   evidence: (Record<string, unknown> & { event_id: string; received_at: string; features: Record<string, unknown> }) | null;
   from_status: string | null;
@@ -177,4 +177,37 @@ export interface HeartbeatBody {
 /** RF11: heartbeat de modalidade. */
 export async function sendHeartbeat(session: DemoSession, body: HeartbeatBody): Promise<{ accepted: boolean }> {
   return (await call<{ accepted: boolean }>("/v1/coverage/heartbeat", { method: "POST", body: JSON.stringify(body) }, session)).body;
+}
+
+/** RF13: pedido manual de ajuda em modo TESTE (sem sensores). */
+export async function requestManualHelp(session: DemoSession, reason?: string): Promise<Incident> {
+  return (await call<Incident>("/v1/incidents/manual", { method: "POST", body: JSON.stringify({ reason: reason ?? null }) }, session)).body;
+}
+
+/** RF15/RF16: resposta do usuário ao check-in de teste. */
+export async function sendCheckIn(session: DemoSession, incidentId: string, response: "ok" | "need_help"): Promise<Incident> {
+  return (await call<Incident>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/check-in`,
+    { method: "POST", body: JSON.stringify({ response }) },
+    session,
+  )).body;
+}
+
+/** RF17: confirmação técnica de recebimento do alerta pelo painel. */
+export async function sendReceipt(session: DemoSession, incidentId: string): Promise<Incident> {
+  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/receipt`, { method: "POST" }, session)).body;
+}
+
+/** RF18: reconhecimento pelo cuidador (não é atendimento). */
+export async function acknowledgeIncident(session: DemoSession, incidentId: string): Promise<Incident> {
+  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/ack`, { method: "POST" }, session)).body;
+}
+
+/** RF19: resolução explícita com motivo de teste. */
+export async function resolveIncident(session: DemoSession, incidentId: string, reason: string): Promise<Incident> {
+  return (await call<Incident>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/resolve`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+    session,
+  )).body;
 }

@@ -18,9 +18,20 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from psycopg_pool import ConnectionPool
 
+from . import incidents as life
 from .db.migrate import migrate
 from .events import session_events
-from .models import EvidenceAck, EvidenceIn, HeartbeatIn, Incident, SessionOut, TimelineEntry
+from .models import (
+    CheckInIn,
+    EvidenceAck,
+    EvidenceIn,
+    HeartbeatIn,
+    Incident,
+    ManualIncidentIn,
+    ResolveIn,
+    SessionOut,
+    TimelineEntry,
+)
 from .store import Conflict, Session, Store, _now
 from .validation import VALIDATION_VERSION, validate_semantics
 
@@ -44,11 +55,15 @@ async def lifespan(app: FastAPI):
     purger = threading.Thread(target=_purge_loop, args=(store, stop), name="session-purger", daemon=True)
     purger.start()
     app.state.purger = purger
+    checkin = threading.Thread(target=_checkin_loop, args=(store, stop), name="checkin-timeout", daemon=True)
+    checkin.start()
+    app.state.checkin = checkin
     try:
         yield
     finally:
         stop.set()
         purger.join(timeout=5)
+        checkin.join(timeout=5)
         pool.close()
 
 
@@ -69,7 +84,21 @@ def _purge_loop(store: Store, stop: threading.Event) -> None:
             return
 
 
-app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.3.0", lifespan=lifespan)
+CHECKIN_SWEEP_S = float(os.environ.get("FG_CHECKIN_SWEEP_S", "1"))
+
+
+def _checkin_loop(store: Store, stop: threading.Event) -> None:
+    """Aplica a política de timeout de check-in (RF15) usando o relógio do servidor."""
+    while True:
+        try:
+            store.apply_checkin_timeouts(_now())
+        except Exception:
+            log.exception("falha ao aplicar timeout de check-in")
+        if stop.wait(CHECKIN_SWEEP_S):
+            return
+
+
+app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.4.0", lifespan=lifespan)
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -204,6 +233,46 @@ def events_stream(request: Request, session: SessionDep, store: StoreDep) -> Str
 @app.get("/v1/incidents")
 def list_incidents(session: SessionDep, store: StoreDep) -> list[Incident]:
     return store.list_incidents(session.session_id)
+
+
+@app.post("/v1/incidents/manual", status_code=status.HTTP_201_CREATED)
+def manual_incident(body: ManualIncidentIn, session: SessionDep, store: StoreDep) -> Incident:
+    """RF13/RF15: pedido manual de ajuda em modo TESTE (não depende de sensores)."""
+    return store.manual_incident(session.session_id, session.subject_ref, body.reason, _now())
+
+
+def _lifecycle(store: Store, session: Session, incident_id: str, fn) -> Incident:
+    try:
+        inc = fn()
+    except life.InvalidTransition as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
+    if inc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
+    return inc
+
+
+@app.post("/v1/incidents/{incident_id}/check-in")
+def incident_check_in(incident_id: str, body: CheckInIn, session: SessionDep, store: StoreDep) -> Incident:
+    """RF15/RF16: resposta do usuário ('ok' ou 'need_help')."""
+    return _lifecycle(store, session, incident_id, lambda: store.check_in(session.session_id, incident_id, body.response, _now()))
+
+
+@app.post("/v1/incidents/{incident_id}/receipt")
+def incident_receipt(incident_id: str, session: SessionDep, store: StoreDep) -> Incident:
+    """RF17: confirmação técnica de recebimento do alerta."""
+    return _lifecycle(store, session, incident_id, lambda: store.receipt(session.session_id, incident_id, _now()))
+
+
+@app.post("/v1/incidents/{incident_id}/ack")
+def incident_ack(incident_id: str, session: SessionDep, store: StoreDep) -> Incident:
+    """RF18: reconhecimento pelo cuidador (não é atendimento)."""
+    return _lifecycle(store, session, incident_id, lambda: store.acknowledge(session.session_id, incident_id, _now()))
+
+
+@app.post("/v1/incidents/{incident_id}/resolve")
+def incident_resolve(incident_id: str, body: ResolveIn, session: SessionDep, store: StoreDep) -> Incident:
+    """RF19: resolução explícita com motivo de teste."""
+    return _lifecycle(store, session, incident_id, lambda: store.resolve(session.session_id, incident_id, body.reason, _now()))
 
 
 @app.get("/v1/incidents/{incident_id}/timeline")

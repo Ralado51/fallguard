@@ -33,17 +33,17 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF10 | P0 | 1 | — | — | — |
 | RF11 | P0 | 4 | `backend/app/coverage.py` (`coverage-rules-v1`), `backend/app/db/migrations/0002_coverage.sql`, `store.record_heartbeat`, `events.py`, `web/src/pose/heartbeat.ts`, `SpikePosePage.tsx`, `CarePage.tsx` | pytest `test_coverage.py` (relógio virtual: limites 6/12 s exatos, recuperação, parada explícita, fora de ordem, novo stream, desvio de relógio; mutação no limite falha), `test_sse.py` (transições empurradas sem novas requisições); Vitest `heartbeat.test.ts`; e2e `RF11/RF12…`, `RF11: webcam (fake)…` (pipeline real sem mock) | IMU sem fonte (fica DESCONHECIDA); compreensão pelo cuidador (HV-06) |
 | RF12 | P0 | 4 | `backend/app/coverage.py` (`aggregate` → NO_COVERAGE), `CarePage.tsx` (aviso SEM COBERTURA) | pytest `test_rf12_losing_all_coverage_keeps_incident_open`, `test_aggregate`; e2e `RF11/RF12…` (incidente segue CANDIDATE) | Revalidar quando houver IMU e ciclo de vida completo |
-| RF13 | P0 | 1 | — | — | Pedido manual |
-| RF14 | P0 | 1 | — | — | — |
-| RF15 | P0 | 1 | — | — | — |
-| RF16 | P0 | 1 | — | — | — |
-| RF17 | P0 | 1 | — | — | — |
-| RF18 | P0 | 1 | — | — | — |
-| RF19 | P0 | 1 | — | — | — |
+| RF13 | P0 | 4 | `backend/app/main.py` (`POST /v1/incidents/manual`), `store.manual_incident`, `incidents.py` | pytest `test_rf13_*`; e2e `RF13/RF17/RF18/RF19…` | Pedido manual sem sensores vira alerta de TESTE (ALERT_SENT); botão também no /care e /demo |
+| RF14 | P0 | 4 | `store._create_candidate` → `CHECK_IN` (`checkin-rules-v1`), `CarePage.tsx` | pytest `test_rf14_*`; e2e `RF14/RF16…` | Compreensão pelo usuário (HV-05) |
+| RF15 | P0 | 4 | `store.check_in`, `store.apply_checkin_timeouts`, `_checkin_loop` (`FG_CHECKIN_TIMEOUT_S`=10 s), `incidents.py` | pytest `test_rf15_*`; e2e `RF13/RF17…` | Timeout validado com relógio injetado; nenhum contato real |
+| RF16 | P0 | 4 | `store.check_in` (`user_reported_ok` → RESOLVED), `CarePage.tsx` | pytest `test_rf16_*`, `test_rf21_*`; e2e `RF14/RF16…` | — |
+| RF17 | P0 | 4 | `store.receipt` (`receipt-rules-v1`), `CarePage.tsx` (confirmação técnica via SSE) | pytest `test_rf17_*`; e2e `RF13/RF17…` | — |
+| RF18 | P0 | 4 | `store.acknowledge` (`ack-rules-v1`), `CarePage.tsx` | pytest `test_rf17_rf18_rf19_*`; e2e `RF13/RF17…` | Papéis de demo distintos (RF25) |
+| RF19 | P0 | 4 | `store.resolve` (`resolve-rules-v1`), `CarePage.tsx` | pytest `test_rf17_rf18_rf19_*`; e2e `RF13/RF17…` | — |
 | RF20 | P0 | 4 | `backend/app/store.py`, `backend/app/db/migrations/0001_initial.sql` | pytest idempotência; `test_postgres.py` (20 entregas simultâneas → 1 incidente; corrida de sequência; mutação sem locks falha); e2e care | Revalidar quando houver alertas (sem alerta duplicado) |
-| RF21 | P0 | 2 | `backend/app/store.py` (`delay_s`, `ordering`), `backend/app/validation.py` | pytest `test_regressive_sequence_is_accepted_as_out_of_order_with_delay`, `test_reusing_sequence_*` | Atraso e ordem registrados. Falta: não regredir estado reconhecido/resolvido (depende do ciclo de vida RF14–RF19) |
+| RF21 | P0 | 4 | `backend/app/store.py` (`delay_s`, `ordering`), `backend/app/validation.py` | pytest `test_regressive_sequence_*`, `test_rf21_late_evidence_does_not_regress_resolved_incident` | Evento tardio não reabre nem regride incidente resolvido |
 | RF22 | P0 | 2 | `web/src/care/CarePage.tsx`, `web/src/sse.ts`, `backend/app/events.py`, `SpikePosePage.tsx` | e2e `backend indisponível…`, `SSE: após queda, reconecta…`, `SSE: sessão apagada…`; pytest `test_sse.py` | /care validado tecnicamente (indisponível visível, reconexão com snapshot, nunca lista vazia). Falta: falha de entrega no spike sem teste (depende de disparo do detector) |
-| RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care | Ausência de sinais; ação humana; rota `/incidents/{id}` |
+| RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care (transições e ações humanas) | Ausência de sinais; rota `/incidents/{id}` |
 | RF24 | P0 | 4 | `backend/app/main.py` (`DELETE /v1/demo/session`, purgador), `backend/app/store.py`, `web/src/api.ts` (`restartDemo`), `CarePage.tsx` | pytest `test_cleanup.py` (cascata total, outra sessão intacta, purga só expiradas, purgador em background); e2e `RF24: reiniciar…`, `RF24: falha de rede…` | Botão também na rota `/demo` quando ela existir |
 | RF25 | P0 | 4 (escopo: sem papéis) | `backend/app/main.py` | pytest isolamento; e2e RF25 | Papéis de demo distintos (PRD §8.5) |
 | RF26 | P0 | 1 | — | — | Benchmark |

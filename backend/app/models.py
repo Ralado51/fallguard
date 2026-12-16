@@ -118,6 +118,30 @@ class EvidenceAck(BaseModel):
     note: str | None = None
 
 
+class ManualIncidentIn(BaseModel):
+    """Pedido manual de ajuda em modo TESTE (RF13). Não depende de sensores."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+
+
+class CheckInIn(BaseModel):
+    """Resposta do usuário ao check-in (RF15, RF16)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    response: Literal["ok", "need_help"]
+
+
+class ResolveIn(BaseModel):
+    """Resolução explícita pelo cuidador, com motivo de teste (RF19)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
 class HeartbeatIn(BaseModel):
     """Heartbeat de uma modalidade (PRD §8.2, §8.5 POST /v1/coverage/heartbeat)."""
 

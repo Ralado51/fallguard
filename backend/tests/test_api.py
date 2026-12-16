@@ -108,7 +108,7 @@ def test_sessions_cannot_read_each_others_incidents(client):
 # --- ingestão e incidente ---------------------------------------------------
 
 
-def test_candidate_evidence_creates_candidate_incident_with_timeline(client):
+def test_candidate_evidence_creates_checkin_incident_with_timeline(client):
     s = new_session(client)
     r = client.post("/v1/evidence", json=evidence(s), headers=auth(s))
     assert r.status_code == 201, r.text
@@ -119,22 +119,24 @@ def test_candidate_evidence_creates_candidate_incident_with_timeline(client):
     incidents = client.get("/v1/incidents", headers=auth(s)).json()
     assert len(incidents) == 1
     inc = incidents[0]
-    assert inc["status"] == "CANDIDATE"
+    assert inc["status"] == "CHECK_IN"
     assert inc["source_event_ids"] == ["evt-0001"]
     assert inc["rule_version"] == "incident-rules-v1"
     assert inc["delivery_status"] == "NOT_APPLICABLE"
     assert inc["mode"] == "TEST"
-    # Cobertura não implementada: desconhecida, nunca "ok".
+    # Sem heartbeat: desconhecida, nunca "ok".
     assert set(inc["coverage_snapshot"].values()) == {"UNKNOWN"}
 
     tl = client.get(f"/v1/incidents/{ack['incident_id']}/timeline", headers=auth(s)).json()["timeline"]
-    assert [e["type"] for e in tl] == ["EVIDENCE", "TRANSITION"]
-    ev_entry, tr = tl
+    assert [e["type"] for e in tl] == ["EVIDENCE", "TRANSITION", "TRANSITION"]
+    ev_entry, tr, tr_checkin = tl
     assert ev_entry["evidence"]["event_id"] == "evt-0001"
     assert ev_entry["evidence"]["received_at"]  # carimbado pelo servidor
     assert ev_entry["evidence"]["detector_version"] == "vision-rules-v1"
     assert tr["from_status"] is None and tr["to_status"] == "CANDIDATE"
     assert tr["actor_type"] == "SYSTEM" and tr["rule_version"] == "incident-rules-v1"
+    assert tr_checkin["from_status"] == "CANDIDATE" and tr_checkin["to_status"] == "CHECK_IN"
+    assert tr_checkin["rule_version"] == "checkin-rules-v1"
 
 
 def test_candidate_with_degraded_quality_is_contradictory_and_rejected(client):

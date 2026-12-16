@@ -81,7 +81,7 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   sessão é percebido no próximo heartbeat (até 15 s). Conexão silenciosamente morta é percebida
   em até 35 s (watchdog), ou na hora se o navegador sinalizar `offline`. A latência medida em
   teste local (notify → evento) foi < 1 s, sem valor de desempenho (PRD §9.2.8).
-- **Só leitura:** recebimento, reconhecimento e resolução (RF17–RF19) ainda não existem.
+- **Ciclo de vida:** check-in, alerta de teste, recebimento técnico, reconhecimento e resolução existem (RF13–RF19), com papéis ainda não separados: o mesmo token de sessão faz todas as ações. O timeout de check-in (padrão 10 s, `FG_CHECKIN_TIMEOUT_S`) é de demonstração. Recebimento é confirmado pelo próprio painel ao ver o alerta via SSE; reconhecer não registra atendimento.
 - **Rota `/care` em produção:** depende do fallback SPA do servidor (o Vite dev/preview já
   faz isso). O servidor de produção ainda não existe.
 

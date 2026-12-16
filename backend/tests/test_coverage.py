@@ -183,7 +183,7 @@ def test_rf12_losing_all_coverage_keeps_incident_open(client, clock):
     clock.advance(60)
     assert cov(client, s)["overall"] == "NO_COVERAGE"
     after = client.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s)).json()
-    assert after["incident"]["status"] == "CANDIDATE"
+    assert after["incident"]["status"] == "CHECK_IN"
     assert after == before  # cobertura nunca altera nem resolve incidentes
 
 

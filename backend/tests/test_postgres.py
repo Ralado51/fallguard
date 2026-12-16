@@ -27,8 +27,8 @@ def test_data_survives_application_restart(client, database_url):
             assert app.state.store is not shared  # de fato outro pool
             r = fresh.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s))
             assert r.status_code == 200
-            assert r.json()["incident"]["status"] == "CANDIDATE"
-            assert [e["type"] for e in r.json()["timeline"]] == ["EVIDENCE", "TRANSITION"]
+            assert r.json()["incident"]["status"] == "CHECK_IN"
+            assert [e["type"] for e in r.json()["timeline"]] == ["EVIDENCE", "TRANSITION", "TRANSITION"]
     finally:
         app.state.store = shared
 

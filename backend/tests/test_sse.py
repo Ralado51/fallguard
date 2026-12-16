@@ -123,7 +123,7 @@ def test_snapshot_on_connect_then_realtime_incident(live):
     assert post(live, s, evidence(s, "evt-before")).status_code == 201
     st = Stream(live, s["token"])
     kind, snap = st.next({"snapshot"})
-    assert [i["status"] for i in snap["incidents"]] == ["CANDIDATE"]
+    assert [i["status"] for i in snap["incidents"]] == ["CHECK_IN"]
 
     t0 = time.time()
     inc_id = post(live, s, evidence(s, "evt-live", sequence=2)).json()["incident_id"]

@@ -9,10 +9,15 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
+  acknowledgeIncident,
   ApiError,
   getTimeline,
   loadSession,
+  requestManualHelp,
+  resolveIncident,
   restartDemo,
+  sendCheckIn,
+  sendReceipt,
   type Coverage,
   type CoverageState,
   type DemoSession,
@@ -29,6 +34,12 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { hour12: fal
 
 const STATUS_LABEL: Record<string, string> = {
   CANDIDATE: "CANDIDATO: possível incidente, ainda não confirmado",
+  CHECK_IN: "AGUARDANDO CONFIRMAÇÃO da pessoa (check-in de teste)",
+  ALERT_PENDING: "ALERTA DE TESTE PENDENTE",
+  ALERT_SENT: "ALERTA DE TESTE ENVIADO ao painel",
+  RECEIVED: "RECEBIDO pelo painel (confirmação técnica)",
+  ACKNOWLEDGED: "RECONHECIDO pelo cuidador (não significa atendimento)",
+  RESOLVED: "RESOLVIDO",
 };
 
 type Conn = "connecting" | "live" | "down";
@@ -59,7 +70,38 @@ export function CarePage() {
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
   const [ended, setEnded] = useState(false);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
+  const receiptSent = useRef<Set<string>>(new Set());
   const lastEventAt = useRef(0);
+
+  const upsertIncident = (inc: Incident) =>
+    setIncidents((prev) => {
+      const rest = (prev ?? []).filter((i) => i.incident_id !== inc.incident_id);
+      return [inc, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    });
+
+  // RF17: "recebido" só após confirmação técnica. O painel confirma ao receber o alerta pelo stream.
+  const maybeConfirmReceipt = (inc: Incident) => {
+    if (inc.status !== "ALERT_SENT" || receiptSent.current.has(inc.incident_id) || !session) return;
+    receiptSent.current.add(inc.incident_id);
+    sendReceipt(session, inc.incident_id)
+      .then((updated) => upsertIncident(updated))
+      .catch((e) => {
+        receiptSent.current.delete(inc.incident_id);
+        setActionError(`falha ao confirmar recebimento: ${String((e as Error).message)}`);
+      });
+  };
+
+  const runAction = async (fn: () => Promise<Incident>) => {
+    setActionError(null);
+    try {
+      const updated = await fn();
+      upsertIncident(updated);
+    } catch (e) {
+      setActionError(String((e as Error).message || e));
+    }
+  };
 
   const restart = async () => {
     if (!confirm("Reiniciar a demo apaga todos os dados desta sessão de teste. Continuar?")) return;
@@ -107,15 +149,14 @@ export function CarePage() {
               if (e.event === "snapshot") {
                 const d = e.data as { incidents: Incident[]; coverage?: Coverage };
                 setIncidents(d.incidents);
+                d.incidents.forEach(maybeConfirmReceipt);
                 if (d.coverage) setCoverage(d.coverage);
               } else if (e.event === "coverage") {
                 setCoverage(e.data as Coverage);
               } else if (e.event === "incident") {
                 const inc = e.data as Incident;
-                setIncidents((prev) => {
-                  const rest = (prev ?? []).filter((i) => i.incident_id !== inc.incident_id);
-                  return [inc, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
-                });
+                upsertIncident(inc);
+                maybeConfirmReceipt(inc);
               } else if (e.event === "session_ended") {
                 cancelled = true;
                 setEnded(true);
@@ -173,8 +214,19 @@ export function CarePage() {
             <code>{session.subject_ref}</code> ·{" "}
             <button onClick={restart} disabled={restarting}>
               Reiniciar demo
+            </button>{" "}
+            <button
+              data-testid="manual-help"
+              onClick={() => runAction(() => requestManualHelp(session, "pedido manual de teste"))}
+            >
+              Pedir ajuda (teste, sem sensores)
             </button>
           </p>
+          {actionError && (
+            <p data-testid="action-error" role="alert" style={{ color: "#a00000" }}>
+              Falha na ação: {actionError}
+            </p>
+          )}
 
           {ended ? (
             <p data-testid="session-ended" role="alert" style={{ color: "#a00000", fontWeight: 600 }}>
@@ -275,13 +327,65 @@ export function CarePage() {
                   <div style={{ fontSize: 14 }}>
                     Entrega de alerta: <strong>{inc.delivery_status === "NOT_APPLICABLE" ? "nenhum alerta enviado (candidato)" : inc.delivery_status}</strong>
                   </div>
-                  <button
-                    style={{ marginTop: 8 }}
-                    onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
-                    aria-expanded={selected === inc.incident_id}
-                  >
-                    {selected === inc.incident_id ? "Ocultar timeline" : "Ver timeline e evidências"}
-                  </button>
+                  {inc.resolution_reason && (
+                    <div style={{ fontSize: 14 }} data-testid="resolution-reason">
+                      Motivo da resolução: <strong>{inc.resolution_reason}</strong>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                    {inc.status === "CHECK_IN" && (
+                      <>
+                        <button
+                          data-testid="checkin-ok"
+                          onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"))}
+                        >
+                          Estou bem (teste)
+                        </button>
+                        <button
+                          data-testid="checkin-help"
+                          onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"))}
+                        >
+                          Preciso de ajuda (teste)
+                        </button>
+                      </>
+                    )}
+                    {inc.status === "RECEIVED" && (
+                      <button
+                        data-testid="ack-button"
+                        onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id))}
+                      >
+                        Reconhecer alerta (não é atendimento)
+                      </button>
+                    )}
+                    {inc.status !== "RESOLVED" && (
+                      <>
+                        <input
+                          data-testid="resolve-reason"
+                          aria-label={`Motivo da resolução do incidente ${inc.incident_id}`}
+                          placeholder="Motivo da resolução (teste)"
+                          value={resolveReasons[inc.incident_id] ?? ""}
+                          onChange={(e) => setResolveReasons((r) => ({ ...r, [inc.incident_id]: e.target.value }))}
+                        />
+                        <button
+                          data-testid="resolve-button"
+                          disabled={!(resolveReasons[inc.incident_id] ?? "").trim()}
+                          onClick={() =>
+                            runAction(() =>
+                              resolveIncident(session, inc.incident_id, (resolveReasons[inc.incident_id] ?? "").trim()),
+                            )
+                          }
+                        >
+                          Registrar resolução
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
+                      aria-expanded={selected === inc.incident_id}
+                    >
+                      {selected === inc.incident_id ? "Ocultar timeline" : "Ver timeline e evidências"}
+                    </button>
+                  </div>
                   {selected === inc.incident_id && timeline && (
                     <ol data-testid="timeline" style={{ fontSize: 13 }}>
                       {timeline.map((e, i) => (
@@ -295,6 +399,10 @@ export function CarePage() {
                               <pre style={{ fontSize: 11, background: "#f4f4f4", padding: 6, overflowX: "auto" }}>
                                 {JSON.stringify(e.evidence.features, null, 2)}
                               </pre>
+                            </>
+                          ) : e.type === "FUSION" ? (
+                            <>
+                              fusão (regra <code>{e.rule_version}</code>): {e.reasons.join(", ")}
                             </>
                           ) : (
                             <>
