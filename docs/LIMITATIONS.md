@@ -58,8 +58,10 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Um incidente por evidência candidata:** ainda não há agrupamento de várias evidências num
   mesmo incidente, nem fusão com IMU (G2). Duplicatas exatas são idempotentes; eventos
   distintos geram incidentes distintos.
-- **Cobertura:** `coverage_snapshot` sai sempre `UNKNOWN`, porque o módulo de cobertura não
-  existe ainda. Isso não significa "coberto".
+- **Cobertura:** o módulo de cobertura existe (`backend/app/coverage.py`, migração
+  `0002_coverage.sql`), com estados UNKNOWN/AVAILABLE/DEGRADED/UNAVAILABLE e agregado
+  NO_COVERAGE (RF11, RF12). `coverage_snapshot` do incidente registra o estado conhecido no
+  instante da criação; `UNKNOWN` significa "sem heartbeat recebido", nunca "coberto".
 - **Papéis:** o token de sessão dá acesso total à própria sessão. Ainda não há separação de
   papéis (pessoa monitorada, cuidador). Rate limiting, CORS de produção e TLS também ficam
   para o deploy.

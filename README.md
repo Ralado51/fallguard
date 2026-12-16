@@ -113,8 +113,9 @@ aciona o detector de ponta a ponta.
 
 ## Dados
 
-Nenhum dataset é versionado ou redistribuído aqui, e nenhuma licença foi confirmada na fonte
-ainda: [docs/DATASET_CANDIDATES.md](docs/DATASET_CANDIDATES.md).
+Nenhum dataset é versionado ou redistribuído aqui. As licenças dos candidatos foram verificadas
+na fonte em 16/12/2026, mas nenhum dataset foi aprovado nem obtido pelo PO:
+[docs/DATASET_CANDIDATES.md](docs/DATASET_CANDIDATES.md).
 
 ## Segurança e privacidade
 
