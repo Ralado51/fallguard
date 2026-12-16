@@ -1,7 +1,9 @@
-"""Armazenamento EM MEMÓRIA do slice G1 (perde tudo ao reiniciar).
+"""Persistência em PostgreSQL (PRD §8).
 
-PostgreSQL (PRD §8) fica para depois; ver docs/LIMITATIONS.md. As operações
-são serializadas por um lock: idempotência e criação de incidente são atômicas.
+Mesma interface do slice G1, agora durável. Atomicidade por transação; locks
+consultivos por evento (idempotência, RF20) e por fluxo da fonte (ordem e
+sequência, RF21), para valer também com várias requisições concorrentes e
+vários processos.
 """
 
 from __future__ import annotations
@@ -9,15 +11,18 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
-import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
+
 from .models import EvidenceIn, EvidenceRecord, Incident, TimelineEntry
 from .validation import VALIDATION_VERSION
 
-SESSION_TTL = timedelta(hours=24)  # limpeza proposta em até 24 h (PRD §10)
+SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
 INCIDENT_RULE_VERSION = "incident-rules-v1"
 POLICY_VERSION = "policy-demo-v1"
 CANDIDATE_KINDS = {"POSSIBLE_POSTURE_TRANSITION"}
@@ -58,14 +63,8 @@ class Conflict(Exception):
 
 
 class Store:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self.sessions: dict[str, Session] = {}
-        self._by_token: dict[str, str] = {}
-        self.evidence: dict[tuple[str, str], StoredEvidence] = {}
-        self.incidents: dict[str, StoredIncident] = {}
-        # Fluxo (sessão, fonte, source_id) → sequências vistas e a maior.
-        self._streams: dict[tuple[str, str, str], tuple[int, set[int]]] = {}
+    def __init__(self, pool: ConnectionPool) -> None:
+        self.pool = pool
 
     # --- sessões -----------------------------------------------------------
     def create_session(self) -> tuple[Session, str]:
@@ -73,59 +72,100 @@ class Store:
         now = _now()
         s = Session(
             session_id=f"session-{uuid.uuid4().hex[:16]}",
-            subject_ref=f"subject-demo-{secrets.token_hex(3)}",
+            subject_ref=f"subject-demo-{secrets.token_hex(4)}",
             token_hash=_sha256(token),
             created_at=now,
             expires_at=now + SESSION_TTL,
         )
-        with self._lock:
-            self.sessions[s.session_id] = s
-            self._by_token[s.token_hash] = s.session_id
+        with self.pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO sessions (session_id, subject_ref, token_hash, created_at, expires_at) VALUES (%s,%s,%s,%s,%s)",
+                (s.session_id, s.subject_ref, s.token_hash, s.created_at, s.expires_at),
+            )
         return s, token
 
     def session_for_token(self, token: str) -> Session | None:
-        with self._lock:
-            sid = self._by_token.get(_sha256(token))
-            s = self.sessions.get(sid) if sid else None
-        if s is None or s.expires_at <= _now():
-            return None
-        return s
+        with self.pool.connection() as conn:
+            row = (
+                conn.cursor(row_factory=dict_row)
+                .execute(
+                    "SELECT session_id, subject_ref, token_hash, created_at, expires_at FROM sessions "
+                    "WHERE token_hash = %s AND expires_at > now()",
+                    (_sha256(token),),
+                )
+                .fetchone()
+            )
+        return Session(**row) if row else None
 
     # --- evidências --------------------------------------------------------
     def ingest_evidence(self, ev: EvidenceIn) -> tuple[StoredEvidence, bool]:
-        """Retorna (registro, criado_agora). Levanta Conflict se o id já existe com outro conteúdo."""
+        """Retorna (registro, criado_agora). Levanta Conflict se o id já existe com outro conteúdo
+        ou se a sequência do fluxo já foi usada por outro evento."""
         payload_hash = _sha256(json.dumps(ev.model_dump(mode="json"), sort_keys=True))
-        key = (ev.session_id, ev.event_id)
-        with self._lock:
-            existing = self.evidence.get(key)
-            if existing is not None:
-                if existing.payload_hash != payload_hash:
+        with self.pool.connection() as conn, conn.transaction():
+            cur = conn.cursor(row_factory=dict_row)
+            # Ordem fixa dos locks (evento → fluxo) evita deadlock.
+            cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (f"evt|{ev.session_id}|{ev.event_id}",))
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 2))",
+                (f"stream|{ev.session_id}|{ev.source}|{ev.source_id}",),
+            )
+            existing = cur.execute(
+                "SELECT payload_hash, record, incident_id FROM evidence WHERE session_id = %s AND event_id = %s",
+                (ev.session_id, ev.event_id),
+            ).fetchone()
+            if existing:
+                if existing["payload_hash"] != payload_hash:
                     raise Conflict(ev.event_id)
-                return existing, False
+                return (
+                    StoredEvidence(
+                        payload_hash=payload_hash,
+                        record=EvidenceRecord.model_validate(existing["record"]),
+                        incident_id=existing["incident_id"],
+                    ),
+                    False,
+                )
 
             stream = (ev.session_id, ev.source, ev.source_id)
-            max_seq, seen = self._streams.get(stream, (-1, set()))
-            if ev.sequence in seen:
+            if cur.execute(
+                "SELECT 1 FROM evidence WHERE session_id=%s AND source=%s AND source_id=%s AND sequence=%s",
+                (*stream, ev.sequence),
+            ).fetchone():
                 raise Conflict(f"sequence_reused:{ev.sequence}")
-            ordering = "in_order" if ev.sequence > max_seq else "out_of_order"
+            max_seq = cur.execute(
+                "SELECT coalesce(max(sequence), -1) AS m FROM evidence WHERE session_id=%s AND source=%s AND source_id=%s",
+                stream,
+            ).fetchone()["m"]
 
             now = _now()
             record = EvidenceRecord(
                 **ev.model_dump(),
                 received_at=now,
                 delay_s=round((now - ev.observed_at).total_seconds(), 3),
-                ordering=ordering,
+                ordering="in_order" if ev.sequence > max_seq else "out_of_order",
                 validation_version=VALIDATION_VERSION,
             )
-            self._streams[stream] = (max(max_seq, ev.sequence), seen | {ev.sequence})
             incident_id = None
             if ev.kind in CANDIDATE_KINDS and ev.quality.state == "VALID":
-                incident_id = self._create_candidate(record, now)
-            stored = StoredEvidence(payload_hash=payload_hash, record=record, incident_id=incident_id)
-            self.evidence[key] = stored
-            return stored, True
+                incident_id = self._create_candidate(cur, record, now)
+            cur.execute(
+                "INSERT INTO evidence (session_id, event_id, payload_hash, source, source_id, sequence, received_at, record, incident_id) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    ev.session_id,
+                    ev.event_id,
+                    payload_hash,
+                    ev.source,
+                    ev.source_id,
+                    ev.sequence,
+                    now,
+                    Jsonb(record.model_dump(mode="json")),
+                    incident_id,
+                ),
+            )
+            return StoredEvidence(payload_hash=payload_hash, record=record, incident_id=incident_id), True
 
-    def _create_candidate(self, record: EvidenceRecord, now: datetime) -> str:
+    def _create_candidate(self, cur, record: EvidenceRecord, now: datetime) -> str:
         incident_id = f"inc-{uuid.uuid4().hex[:16]}"
         reasons = [f"{record.source.lower()}:{record.kind}", f"input:{record.input_mode}"]
         if record.provenance_ref == "unverified-local-file":
@@ -140,7 +180,7 @@ class Store:
             source_event_ids=[record.event_id],
             rule_version=INCIDENT_RULE_VERSION,
             policy_version=POLICY_VERSION,
-            # Módulo de cobertura ainda não existe (G2): estado é desconhecido, não "ok".
+            # Módulo de cobertura ainda não existe: estado é desconhecido, não "ok".
             coverage_snapshot={"VISION": "UNKNOWN", "IMU": "UNKNOWN"},
             reasons=reasons,
             created_at=now,
@@ -149,33 +189,49 @@ class Store:
             actor_type="SYSTEM",
             audit_version=1,
         )
-        self.incidents[incident_id] = StoredIncident(
-            incident=inc,
-            timeline=[
-                TimelineEntry(at=record.received_at, type="EVIDENCE", actor_type="SYSTEM", evidence=record),
-                TimelineEntry(
-                    at=now,
-                    type="TRANSITION",
-                    actor_type="SYSTEM",
-                    from_status=None,
-                    to_status="CANDIDATE",
-                    rule_version=INCIDENT_RULE_VERSION,
-                    reasons=reasons,
-                ),
-            ],
+        cur.execute(
+            "INSERT INTO incidents (incident_id, session_id, status, audit_version, created_at, updated_at, data) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (incident_id, inc.session_id, inc.status, inc.audit_version, now, now, Jsonb(inc.model_dump(mode="json"))),
         )
+        for entry in (
+            TimelineEntry(at=record.received_at, type="EVIDENCE", actor_type="SYSTEM", evidence=record),
+            TimelineEntry(
+                at=now,
+                type="TRANSITION",
+                actor_type="SYSTEM",
+                from_status=None,
+                to_status="CANDIDATE",
+                rule_version=INCIDENT_RULE_VERSION,
+                reasons=reasons,
+            ),
+        ):
+            cur.execute(
+                "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
+                (incident_id, entry.at, Jsonb(entry.model_dump(mode="json"))),
+            )
         return incident_id
 
     # --- incidentes --------------------------------------------------------
     def list_incidents(self, session_id: str) -> list[Incident]:
-        with self._lock:
-            items = [s.incident for s in self.incidents.values() if s.incident.session_id == session_id]
-        return sorted(items, key=lambda i: i.created_at, reverse=True)
+        with self.pool.connection() as conn:
+            rows = conn.execute(
+                "SELECT data FROM incidents WHERE session_id = %s ORDER BY created_at DESC", (session_id,)
+            ).fetchall()
+        return [Incident.model_validate(r[0]) for r in rows]
 
     def get_incident(self, session_id: str, incident_id: str) -> StoredIncident | None:
-        with self._lock:
-            s = self.incidents.get(incident_id)
-        # Incidente de outra sessão é indistinguível de inexistente (RF25).
-        if s is None or s.incident.session_id != session_id:
-            return None
-        return s
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT data FROM incidents WHERE incident_id = %s AND session_id = %s", (incident_id, session_id)
+            ).fetchone()
+            # Incidente de outra sessão é indistinguível de inexistente (RF25).
+            if row is None:
+                return None
+            entries = conn.execute(
+                "SELECT entry FROM incident_timeline WHERE incident_id = %s ORDER BY entry_id", (incident_id,)
+            ).fetchall()
+        return StoredIncident(
+            incident=Incident.model_validate(row[0]),
+            timeline=[TimelineEntry.model_validate(e[0]) for e in entries],
+        )

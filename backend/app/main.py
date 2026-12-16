@@ -6,20 +6,42 @@ com timeline. Nenhum contato real é acionado (PRD §4).
 
 from __future__ import annotations
 
+import os
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from psycopg_pool import ConnectionPool
+
+from .db.migrate import migrate
 from .models import EvidenceAck, EvidenceIn, Incident, SessionOut, TimelineEntry
 from .store import Conflict, Session, Store, _now
 from .validation import VALIDATION_VERSION, validate_semantics
 
 MAX_BODY_BYTES = 16 * 1024  # evidência é pequena; bloqueia payloads com mídia (ADR-0003)
 
-app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.2.0")
-app.state.store = Store()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # PostgreSQL é obrigatório (PRD §8): sem URL, a aplicação não sobe (nada de fallback em memória).
+    url = os.environ.get("FG_DATABASE_URL")
+    if not url:
+        raise RuntimeError("FG_DATABASE_URL não definida (ver README: banco local de desenvolvimento)")
+    if os.environ.get("FG_AUTO_MIGRATE", "1") == "1":
+        migrate(url)
+    pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("FG_DB_POOL_MAX", "10")), open=True)
+    app.state.store = Store(pool)
+    try:
+        yield
+    finally:
+        pool.close()
+
+
+app = FastAPI(title="FallGuard (experimental, modo TESTE)", version="0.3.0", lifespan=lifespan)
 
 _bearer = HTTPBearer(auto_error=False)
 

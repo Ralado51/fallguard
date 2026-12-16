@@ -9,12 +9,12 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .test_api import auth, client, new_session  # noqa: F401
+from .test_api import auth, new_session
 
 CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "vision-evidence.v1.json"
 
 
-def test_client_generated_evidence_is_accepted_by_backend(client):  # noqa: F811
+def test_client_generated_evidence_is_accepted_by_backend(client):
     assert CONTRACT.exists(), f"contrato ausente: {CONTRACT} (gerado por `npm test` em web/)"
     ev = json.loads(CONTRACT.read_text())
     s = new_session(client)

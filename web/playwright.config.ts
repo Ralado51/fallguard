@@ -12,7 +12,7 @@ export default defineConfig({
   webServer: [
     {
       // Backend real (armazenamento em memória: estado novo a cada execução).
-      command: "uv run uvicorn app.main:app --port 8000",
+      command: "./run-dev.sh",
       cwd: "../backend",
       url: "http://localhost:8000/healthz",
       reuseExistingServer: true,

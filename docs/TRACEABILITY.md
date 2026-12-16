@@ -40,7 +40,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF17 | P0 | 1 | — | — | — |
 | RF18 | P0 | 1 | — | — | — |
 | RF19 | P0 | 1 | — | — | — |
-| RF20 | P0 | 4 (escopo: memória) | `backend/app/store.py` | pytest idempotência; e2e care | Revalidar sobre PostgreSQL e sob concorrência |
+| RF20 | P0 | 4 | `backend/app/store.py`, `backend/app/db/migrations/0001_initial.sql` | pytest idempotência; `test_postgres.py` (20 entregas simultâneas → 1 incidente; corrida de sequência; mutação sem locks falha); e2e care | Revalidar quando houver alertas (sem alerta duplicado) |
 | RF21 | P0 | 2 | `backend/app/store.py` (`delay_s`, `ordering`), `backend/app/validation.py` | pytest `test_regressive_sequence_is_accepted_as_out_of_order_with_delay`, `test_reusing_sequence_*` | Atraso e ordem registrados. Falta: não regredir estado reconhecido/resolvido (depende do ciclo de vida RF14–RF19) |
 | RF22 | P0 | 2 | `web/src/care/CarePage.tsx`, `SpikePosePage.tsx` | e2e `backend indisponível…` | Falha de entrega no spike; SSE com reconexão |
 | RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care | Ausência de sinais; ação humana; rota `/incidents/{id}` |
@@ -64,7 +64,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 
 | Desvio | Situação |
 |---|---|
-| Persistência em memória em vez de PostgreSQL | Em correção |
+| Persistência em memória em vez de PostgreSQL | **Resolvido** (ADR-0004): PostgreSQL 16 real, migrações versionadas, timeline append-only no banco |
 | Polling em vez de SSE | Em correção |
 | Backend não modular (gateway/coverage/detection/fusion/incidents/alerts/benchmark) | Em correção, módulo a módulo |
 | Rotas `/demo`, `/monitor`, `/incidents/{id}`, `/benchmark` inexistentes; `/spike.html` fora do desenho | Pendente |

@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from .test_api import auth, client, evidence, new_session  # noqa: F401  (fixture)
+from .test_api import auth, evidence, new_session
 
 
 def _iso(dt: datetime) -> str:
@@ -74,7 +74,7 @@ REJECT = {
 
 
 @pytest.mark.parametrize("name", list(REJECT))
-def test_semantically_invalid_evidence_is_rejected_without_incident(client, name):  # noqa: F811
+def test_semantically_invalid_evidence_is_rejected_without_incident(client, name):
     over, expected = REJECT[name]
     s = new_session(client)
     r = client.post("/v1/evidence", json=evidence(s, **over), headers=auth(s))
@@ -86,13 +86,13 @@ def test_semantically_invalid_evidence_is_rejected_without_incident(client, name
     assert client.get("/v1/incidents", headers=auth(s)).json() == []
 
 
-def test_valid_live_evidence_is_accepted(client):  # noqa: F811
+def test_valid_live_evidence_is_accepted(client):
     s = new_session(client)
     ev = evidence(s, input_mode="LIVE", provenance_ref="live-webcam", features=feats(media_offset_s=None))
     assert client.post("/v1/evidence", json=ev, headers=auth(s)).status_code == 201
 
 
-def test_unverified_replay_is_accepted_but_flagged_on_incident(client):  # noqa: F811
+def test_unverified_replay_is_accepted_but_flagged_on_incident(client):
     s = new_session(client)
     ev = evidence(s, input_mode="REPLAY", provenance_ref="unverified-local-file", source_id="unverified-abc")
     inc_id = client.post("/v1/evidence", json=ev, headers=auth(s)).json()["incident_id"]
@@ -101,7 +101,7 @@ def test_unverified_replay_is_accepted_but_flagged_on_incident(client):  # noqa:
     assert "input:REPLAY" in inc["reasons"]
 
 
-def test_synthetic_input_is_marked_on_incident(client):  # noqa: F811
+def test_synthetic_input_is_marked_on_incident(client):
     s = new_session(client)
     inc_id = client.post("/v1/evidence", json=evidence(s), headers=auth(s)).json()["incident_id"]
     inc = client.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s)).json()["incident"]
@@ -111,7 +111,7 @@ def test_synthetic_input_is_marked_on_incident(client):  # noqa: F811
 # --- RF21 (parcial): ordem e atraso ------------------------------------------
 
 
-def test_regressive_sequence_is_accepted_as_out_of_order_with_delay(client):  # noqa: F811
+def test_regressive_sequence_is_accepted_as_out_of_order_with_delay(client):
     s = new_session(client)
     now = datetime.now(UTC)
     a = evidence(s, "evt-a", sequence=5, observed_at=_iso(now))
@@ -127,7 +127,7 @@ def test_regressive_sequence_is_accepted_as_out_of_order_with_delay(client):  # 
     assert "arrival:out_of_order" in tl["incident"]["reasons"]
 
 
-def test_reusing_sequence_for_another_event_conflicts(client):  # noqa: F811
+def test_reusing_sequence_for_another_event_conflicts(client):
     s = new_session(client)
     assert client.post("/v1/evidence", json=evidence(s, "evt-a", sequence=1), headers=auth(s)).status_code == 201
     r = client.post("/v1/evidence", json=evidence(s, "evt-b", sequence=1), headers=auth(s))

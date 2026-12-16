@@ -21,10 +21,12 @@ docs/      PRD, ADRs, limitações e verificação de datasets
 Pré-requisitos: Node ≥ 20 e [uv](https://docs.astral.sh/uv/) com Python ≥ 3.12.
 
 ```bash
-# backend (http://localhost:8000, docs em /docs)
+# backend (http://localhost:8000, docs em /docs) — PostgreSQL obrigatório (ADR-0004)
 cd backend
 uv sync
-uv run uvicorn app.main:app --reload
+./run-dev.sh --reload        # inicia o PostgreSQL local de dev (tools/devdb) e o uvicorn
+# ou, com um PostgreSQL seu:  FG_DATABASE_URL=postgresql://… ./run-dev.sh
+# parar o PostgreSQL local:   uv run --no-project --python 3.12 --with pgserver python ../tools/devdb/pg.py stop
 
 # web (http://localhost:5173) — /v1 vai por proxy ao backend (mesma origem)
 cd web
@@ -48,7 +50,7 @@ que abre um incidente `CANDIDATE`. `/care`, no mesmo navegador, mostra o inciden
 ### Testes
 
 ```bash
-cd backend && uv run pytest            # API (27)
+cd backend && uv run pytest            # API sobre PostgreSQL real (banco descartável)
 cd web && npm test                     # qualidade RF05 + detector + contrato (21)
 cd web && npx playwright install chromium && npm run e2e   # privacidade + /care (8, ~4 min)
 ```

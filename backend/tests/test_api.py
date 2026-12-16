@@ -8,15 +8,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import MAX_BODY_BYTES, app
-from app.store import Store
-
-
-@pytest.fixture
-def client() -> TestClient:
-    app.state.store = Store()  # isolamento entre testes
-    return TestClient(app)
-
+from app.main import MAX_BODY_BYTES
 
 def new_session(client: TestClient) -> dict:
     r = client.post("/v1/demo/sessions")
@@ -75,10 +67,11 @@ def test_session_creation_returns_ephemeral_credentials_without_personal_data(cl
     assert set(s) == {"session_id", "subject_ref", "token", "expires_at", "mode"}
 
 
-def test_token_is_not_stored_in_plaintext(client):
+def test_token_is_not_stored_in_plaintext(client, db):
     s = new_session(client)
-    stored = app.state.store.sessions[s["session_id"]]
-    assert s["token"] not in repr(stored)
+    row = db.execute("SELECT * FROM sessions WHERE session_id = %s", (s["session_id"],)).fetchone()
+    assert row is not None
+    assert s["token"] not in repr(row)
 
 
 # --- autenticação / isolamento (RF25) --------------------------------------

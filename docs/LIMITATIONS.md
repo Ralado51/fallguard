@@ -49,10 +49,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 
 ## Backend (G1)
 
-- **Armazenamento em memória:** sessões, evidências e incidentes somem ao reiniciar o
-  processo, e não há limpeza ativa das sessões expiradas (só são recusadas após 24 h). O
-  PostgreSQL do PRD §8 ainda não existe. Um processo só (lock em memória): não escala
-  horizontalmente.
+- **Persistência:** PostgreSQL (ADR-0004). Em desenvolvimento, servidor local via `pgserver`
+  (só para dev/teste). Não há ainda limpeza ativa das sessões expiradas (só são recusadas
+  após 24 h).
 - **Um incidente por evidência candidata:** ainda não há agrupamento de várias evidências num
   mesmo incidente, nem fusão com IMU (G2). Duplicatas exatas são idempotentes; eventos
   distintos geram incidentes distintos.
