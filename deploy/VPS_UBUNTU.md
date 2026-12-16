@@ -14,7 +14,7 @@ repositório**: exige VPS, domínio e credenciais do PO. Não coloque segredos n
 
 ```bash
 sudo apt-get update && sudo apt-get upgrade -y
-sudo apt-get install -y ca-certificates curl gnupg ufw
+sudo apt-get install -y ca-certificates curl gnupg ufw dnsutils iproute2
 sudo install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 sudo chmod a+r /etc/apt/keyrings/docker.gpg
@@ -61,12 +61,26 @@ sudoedit /etc/fallguard/deploy.env
 Preencha `FG_DB_PASSWORD` (senha longa e única) e `FG_PUBLIC_HOST` (domínio). As demais
 variáveis são opcionais e têm padrão no Compose. **Nunca** copie esse arquivo para o repo.
 
-## 5. Subir
+## 5. Ordem exata: preflight → build na VPS → up → smoke
 
 ```bash
 cd /opt/fallguard
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
+
+# 5.1 Preflight (DNS, portas 80/443, docker/compose, nomes no env; nunca imprime valores)
+./deploy/preflight.sh "$FG_PUBLIC_HOST" "<IP-DA-VPS>" /etc/fallguard/deploy.env
+
+# 5.2 Build na VPS (as imagens são construídas localmente; fixtures sintéticas e assets
+#     do MediaPipe são gerados no build — 2 GB de RAM recomendado)
+sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env build
+
+# 5.3 Subir
+sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d
+
+# 5.4 Aguardar healthchecks e conferir
 sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env ps
+
+# 5.5 Smoke (HTTPS, CSP, 401 sem token, sessão com dois papéis, benchmark SYNTHETIC, redirect)
+./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"
 ```
 
 Os healthchecks devem ficar `healthy`:
@@ -76,14 +90,27 @@ Os healthchecks devem ficar `healthy`:
 
 ## 6. Verificar o deploy
 
-```bash
-./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"
-```
-
 O `smoke.sh` confere `/healthz`, `/demo` + CSP, `401` em rota protegida sem token, criação
 de sessão com dois papéis, `/v1/benchmark` rotulado SYNTHETIC e redirecionamento HTTP→HTTPS.
 Siga também o checklist de `docs/TLS_GUIDE.md` e abra a URL em um navegador limpo (sessão
 pública nova; PRD §12).
+
+### Se o certificado HTTPS falhar
+
+1. **DNS ainda em propagação:** rode `dig +short A "$FG_PUBLIC_HOST"` e compare com o IP da
+   VPS. O Caddy só emite o certificado quando o domínio já resolve para esta máquina.
+   Verifique também se há registro `AAAA` apontando para outro lugar.
+2. **Portas 80/443 bloqueadas:** `sudo ufw status` deve mostrar 80 e 443 liberadas; libere
+   também no firewall do provedor. `./deploy/preflight.sh` detecta porta em uso.
+3. **Logs do Caddy:** `sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env logs web | tail -100`
+   — procure `obtaining certificate`, `challenge failed` ou `timeout`.
+4. **Limites do Let's Encrypt:** repetidas tentativas falhas geram bloqueio temporário
+   (erro `too many failed authorizations`). Corrija a causa (DNS/porta) e aguarde; não
+   reinicie em loop.
+5. **Volumes do Caddy:** não apague `caddy_data`/`caddy_config` sem necessidade; se o estado
+   de emissão ficar corrompido, pare o `web`, remova apenas os volumes do Caddy e suba de novo.
+6. **CAA/DNSSEC:** se o domínio tiver registro CAA, ele precisa permitir `letsencrypt.org`.
+7. Depois de corrigir, `up -d` de novo e rode `./deploy/smoke.sh "https://${FG_PUBLIC_HOST}"`.
 
 ## 7. Operação
 

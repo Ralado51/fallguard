@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.ratelimit import SlidingWindowLimiter, retry_after_header
+from app.ratelimit import SlidingWindowLimiter, build_rate_limiters, retry_after_header
 
 
 class FakeClock:
@@ -65,3 +65,13 @@ def test_api_returns_429_with_retry_after(client: TestClient, app_client):
         assert r2.status_code == 429
     finally:
         app.state.ratelimit = original
+
+
+def test_production_defaults_are_strict():
+    """Sem variáveis, o backend usa 120/min geral e 20/min para criar sessão (não os limites do E2E)."""
+    lim = build_rate_limiters({})
+    assert lim["general"].limit == 120 and lim["general"].window_s == 60
+    assert lim["session"].limit == 20 and lim["session"].window_s == 60
+    custom = build_rate_limiters({"FG_RATE_LIMIT_RPM": "30", "FG_RATE_LIMIT_SESSION_RPM": "5", "FG_RATE_LIMIT_WINDOW_S": "10"})
+    assert custom["general"].limit == 30 and custom["general"].window_s == 10
+    assert custom["session"].limit == 5

@@ -5,6 +5,7 @@ verificado neste repositório**: exige host/VPS, domínio com DNS e credenciais 
 
 Arquivos:
 - `VPS_UBUNTU.md` — passo a passo para VPS Ubuntu limpa com Docker, firewall, healthchecks e operação.
+- `preflight.sh` — verifica DNS (dig), portas 80/443, Docker/Compose e nomes do `.env` (sem imprimir valores).
 - `smoke.sh` — verificação pós-deploy (`./deploy/smoke.sh https://<host>`), sem usar segredos.
 - `docker-compose.yml` — `db`, `backend`, `web` com healthchecks; só 80/443 publicados.
 - `.env.example` (raiz do repo) — **somente nomes** de variáveis, sem valores.

@@ -23,7 +23,7 @@ from . import incidents as life
 from .benchmark import run_benchmark
 from .db.migrate import migrate
 from .events import session_events
-from .ratelimit import SlidingWindowLimiter, retry_after_header
+from .ratelimit import build_rate_limiters, retry_after_header
 from .models import (
     CheckInIn,
     EvidenceAck,
@@ -54,11 +54,7 @@ async def lifespan(app: FastAPI):
     store = Store(pool)
     app.state.store = store
     app.state.database_url = url
-    window_s = float(os.environ.get("FG_RATE_LIMIT_WINDOW_S", "60"))
-    app.state.ratelimit = {
-        "general": SlidingWindowLimiter(int(os.environ.get("FG_RATE_LIMIT_RPM", "120")), window_s),
-        "session": SlidingWindowLimiter(int(os.environ.get("FG_RATE_LIMIT_SESSION_RPM", "20")), window_s),
-    }
+    app.state.ratelimit = build_rate_limiters()
     stop = threading.Event()
     purger = threading.Thread(target=_purge_loop, args=(store, stop), name="session-purger", daemon=True)
     purger.start()

@@ -50,3 +50,18 @@ class SlidingWindowLimiter:
 
 def retry_after_header(retry_after_s: float) -> str:
     return str(max(1, math.ceil(retry_after_s)))
+
+
+def build_rate_limiters(env: dict[str, str] | None = None) -> dict[str, SlidingWindowLimiter]:
+    """Limites de produção/locais a partir do ambiente (padrões PRD §10: 120/min e 20/min).
+
+    O ambiente E2E (web/playwright.config.ts) sobe os limites apenas no servidor de teste.
+    """
+    import os
+
+    e = os.environ if env is None else env
+    window_s = float(e.get("FG_RATE_LIMIT_WINDOW_S", "60"))
+    return {
+        "general": SlidingWindowLimiter(int(e.get("FG_RATE_LIMIT_RPM", "120")), window_s),
+        "session": SlidingWindowLimiter(int(e.get("FG_RATE_LIMIT_SESSION_RPM", "20")), window_s),
+    }
