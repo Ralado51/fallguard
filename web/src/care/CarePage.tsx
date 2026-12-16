@@ -25,8 +25,8 @@ import {
   type TimelineEntry,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
-import { Brand } from "../ui/Brand";
 import { SiteFooter } from "../ui/SiteFooter";
+import { SiteHeader } from "../ui/SiteHeader";
 
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
@@ -204,253 +204,286 @@ export function CarePage() {
   }, [session, selected, incidents]);
 
   return (
-    <main id="conteudo" tabIndex={-1} className="fg-page">
+    <>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <Brand />
-      <div role="status" aria-live="polite" className="fg-banner">
-        MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
-      </div>
-      <h1>Painel do cuidador</h1>
+      <SiteHeader />
+      <main id="conteudo" tabIndex={-1} className="fg-page">
+        <div role="status" aria-live="polite" className="fg-banner">
+          MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
+        </div>
+        <h1>Painel do cuidador</h1>
 
-      {!session ? (
-        <p data-testid="no-session">
-          Nenhuma sessão de demonstração neste navegador. Abra <a href="/spike.html">o spike de captura</a> para iniciar
-          uma.
-        </p>
-      ) : (
-        <>
-          <p style={{ fontSize: 13, opacity: 0.8 }}>
-            Sessão <code data-testid="session-id">{session.session_id}</code> · sujeito fictício{" "}
-            <code>{session.subject_ref}</code> ·{" "}
-            <button type="button" onClick={restart} disabled={restarting}>
-              Reiniciar demo
-            </button>{" "}
-            <button
-                          type="button"
-              data-testid="manual-help"
-              onClick={() => runAction(() => requestManualHelp(session, "pedido manual de teste"))}
-            >
-              Pedir ajuda (teste, sem sensores)
-            </button>
+        {!session ? (
+          <p data-testid="no-session" className="fg-section-card">
+            Nenhuma sessão de demonstração neste navegador. Abra <a href="/spike.html">o spike de captura</a> para iniciar
+            uma.
           </p>
-          {actionError && (
-            <p data-testid="action-error" role="alert" aria-live="assertive" className="fg-alert">
-              Falha na ação: {actionError}
-            </p>
-          )}
-
-          {ended ? (
-            <p data-testid="session-ended" role="alert" aria-live="assertive" className="fg-alert">
-              Esta sessão de demonstração foi encerrada ou expirou. Use "Reiniciar demo" para começar outra.
-            </p>
-          ) : commError || conn === "down" ? (
-            <p data-testid="comm-error" role="alert" aria-live="assertive" className="fg-alert">
-              ⚠ Comunicação indisponível: {commError ?? "reconectando"}. Tentando reconectar. Os dados abaixo podem
-              estar desatualizados{lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
-            </p>
-          ) : (
-            <p data-testid="conn-state" style={{ fontSize: 12, opacity: 0.7 }}>
-              {conn === "live" ? "● Conectado em tempo real" : "Conectando…"}
-              {lastOk ? ` · último sinal ${fmt(lastOk.toISOString())}` : ""}
-            </p>
-          )}
-
-          {coverage && (
-            <section aria-label="Cobertura dos sensores" aria-live="polite" data-testid="coverage" style={{ margin: "12px 0" }}>
-              <h2 style={{ fontSize: 16, margin: "4px 0" }}>Cobertura dos sensores</h2>
-              {coverage.overall === "NO_COVERAGE" && (
-                <p
-                  data-testid="no-coverage"
-                  role="alert" aria-live="assertive"
-                  className="fg-alert-strong"
-                >
-                  SEM COBERTURA: nenhum sensor está observando agora. Possíveis incidentes NÃO seriam detectados.
-                  Incidentes já abertos continuam abertos.
-                </p>
-              )}
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(["VISION", "IMU"] as const).map((m) => {
-                  const c = coverage.modalities[m];
-                  const st = COVERAGE_STYLE[c.state];
-                  return (
-                    <div
-                      key={m}
-                      data-testid={`coverage-${m}`}
-                      style={{ background: st.bg, color: st.fg, padding: "8px 12px", borderRadius: 6, minWidth: 260 }}
-                    >
-                      <div style={{ fontWeight: 700 }}>
-                        {st.icon} {MODALITY_LABEL[m]}: <span data-testid={`coverage-${m}-state`}>{COVERAGE_LABEL[c.state]}</span>
-                      </div>
-                      <div style={{ fontSize: 12 }}>
-                        {c.state === "UNKNOWN"
-                          ? "Nenhum sinal recebido desta fonte nesta sessão."
-                          : `Último sinal às ${new Date(
-                              new Date(coverage.evaluated_at).getTime() - (c.age_s ?? 0) * 1000,
-                            ).toLocaleTimeString("pt-BR", { hour12: false })} · ${c.input_mode ?? ""}`}
-                        {c.reasons.length > 0 && c.state !== "UNKNOWN" && (
-                          <>
-                            {" "}
-                            · motivo: <code>{c.reasons.join(", ")}</code>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p style={{ fontSize: 11, opacity: 0.7, margin: "4px 0" }}>
-                Regras {coverage.policy.rules_version}: degradada após {coverage.policy.stale_after_s} s sem sinal,
-                indisponível após {coverage.policy.unavailable_after_s} s (valores de demonstração, não clínicos).
+        ) : (
+          <>
+            <section className="fg-section-card" aria-label="Sessão de demonstração">
+              <p className="fg-muted" style={{ fontSize: 13, margin: 0 }}>
+                Sessão <code data-testid="session-id">{session.session_id}</code> · sujeito fictício{" "}
+                <code>{session.subject_ref}</code>
               </p>
-            </section>
-          )}
-
-          {incidents === null ? (
-            <p>Carregando…</p>
-          ) : incidents.length === 0 ? (
-            <p data-testid="no-incidents">
-              Nenhum incidente identificado nesta sessão. <strong>Isso não significa que a pessoa está segura</strong>: a
-              cobertura dos sensores pode estar ausente.
-            </p>
-          ) : (
-            <ul style={{ listStyle: "none", padding: 0 }}>
-              {incidents.map((inc) => (
-                <li
-                  key={inc.incident_id}
-                  data-testid="incident"
-                  className="fg-card" style={{ borderColor: "var(--fg-alert-border)", marginBottom: 12 }}
+              <div className="fg-demo-actions">
+                <button type="button" className="fg-btn fg-btn-secondary" onClick={restart} disabled={restarting}>
+                  Reiniciar demo
+                </button>
+                <button
+                  type="button"
+                  data-testid="manual-help"
+                  className="fg-btn fg-btn-danger"
+                  onClick={() => runAction(() => requestManualHelp(session, "pedido manual de teste"))}
                 >
-                  <div style={{ fontSize: 18, fontWeight: 700 }}>
-                    <span data-testid="incident-status">{inc.status}</span>: {STATUS_LABEL[inc.status] ?? inc.status}
-                  </div>
-                  <a
-                    data-testid="incident-page-link"
-                    href={`/incidents/${encodeURIComponent(inc.incident_id)}`}
-                    style={{ fontSize: 13 }}
-                  >
-                    Abrir página do incidente (timeline completa)
-                  </a>
-                  <div style={{ fontSize: 14 }}>
-                    Criado {fmt(inc.created_at)} · motivo: <code>{inc.reasons.join(", ")}</code> · regra{" "}
-                    <code>{inc.rule_version}</code>
-                  </div>
-                  <div style={{ fontSize: 14 }}>
-                    Cobertura no momento:{" "}
-                    {Object.entries(inc.coverage_snapshot).map(([k, v]) => (
-                      <span key={k} style={{ marginRight: 8 }}>
-                        {k}: <strong>{v === "UNKNOWN" ? "DESCONHECIDA" : v}</strong>
-                      </span>
-                    ))}
-                  </div>
-                  <div style={{ fontSize: 14 }}>
-                    Entrega de alerta: <strong>{inc.delivery_status === "NOT_APPLICABLE" ? "nenhum alerta enviado (candidato)" : inc.delivery_status}</strong>
-                  </div>
-                  {inc.resolution_reason && (
-                    <div style={{ fontSize: 14 }} data-testid="resolution-reason">
-                      Motivo da resolução: <strong>{inc.resolution_reason}</strong>
-                    </div>
-                  )}
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                    {inc.status === "CHECK_IN" && (
-                      <>
-                        <button
-                          type="button"
-                          data-testid="checkin-ok"
-                          onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"))}
-                        >
-                          Estou bem (teste)
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="checkin-help"
-                          onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"))}
-                        >
-                          Preciso de ajuda (teste)
-                        </button>
-                      </>
-                    )}
-                    {inc.status === "RECEIVED" && (
-                      <button
-                          type="button"
-                        data-testid="ack-button"
-                        onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id))}
+                  <span aria-hidden="true">⚠</span> Pedir ajuda (teste, sem sensores)
+                </button>
+              </div>
+            </section>
+
+            {actionError && (
+              <p data-testid="action-error" role="alert" aria-live="assertive" className="fg-alert">
+                <span aria-hidden="true">⚠</span> Falha na ação: {actionError}
+              </p>
+            )}
+
+            {ended ? (
+              <p data-testid="session-ended" role="alert" aria-live="assertive" className="fg-alert">
+                <span aria-hidden="true">⛔</span> Esta sessão de demonstração foi encerrada ou expirou. Use "Reiniciar demo"
+                para começar outra.
+              </p>
+            ) : commError || conn === "down" ? (
+              <p data-testid="comm-error" role="alert" aria-live="assertive" className="fg-alert">
+                <span aria-hidden="true">⚠</span> Comunicação indisponível: {commError ?? "reconectando"}. Tentando
+                reconectar. Os dados abaixo podem estar desatualizados
+                {lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
+              </p>
+            ) : (
+              <p data-testid="conn-state" className="fg-muted" style={{ fontSize: 12 }}>
+                {conn === "live" ? "● Conectado em tempo real" : "Conectando…"}
+                {lastOk ? ` · último sinal ${fmt(lastOk.toISOString())}` : ""}
+              </p>
+            )}
+
+            {coverage && (
+              <section aria-label="Cobertura dos sensores" aria-live="polite" data-testid="coverage" className="fg-section">
+                <h2>Cobertura dos sensores</h2>
+                {coverage.overall === "NO_COVERAGE" && (
+                  <p data-testid="no-coverage" role="alert" aria-live="assertive" className="fg-alert-strong">
+                    <span aria-hidden="true">⛔</span> SEM COBERTURA: nenhum sensor está observando agora. Possíveis
+                    incidentes NÃO seriam detectados. Incidentes já abertos continuam abertos.
+                  </p>
+                )}
+                <div className="fg-coverage-grid">
+                  {(["VISION", "IMU"] as const).map((m) => {
+                    const c = coverage.modalities[m];
+                    const st = COVERAGE_STYLE[c.state];
+                    return (
+                      <div
+                        key={m}
+                        data-testid={`coverage-${m}`}
+                        className="fg-coverage-tile"
+                        style={{ background: st.bg, color: st.fg }}
                       >
-                        Reconhecer alerta (não é atendimento)
-                      </button>
-                    )}
-                    {inc.status !== "RESOLVED" && (
-                      <>
-                        <input
-                          data-testid="resolve-reason"
-                          aria-label={`Motivo da resolução do incidente ${inc.incident_id}`}
-                          placeholder="Motivo da resolução (teste)"
-                          value={resolveReasons[inc.incident_id] ?? ""}
-                          onChange={(e) => setResolveReasons((r) => ({ ...r, [inc.incident_id]: e.target.value }))}
-                        />
-                        <button
-                          type="button"
-                          data-testid="resolve-button"
-                          disabled={!(resolveReasons[inc.incident_id] ?? "").trim()}
-                          onClick={() =>
-                            runAction(() =>
-                              resolveIncident(session, inc.incident_id, (resolveReasons[inc.incident_id] ?? "").trim()),
-                            )
-                          }
-                        >
-                          Registrar resolução
-                        </button>
-                      </>
-                    )}
-                    <button
-                          type="button"
-                      onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
-                      aria-expanded={selected === inc.incident_id}
-                    >
-                      {selected === inc.incident_id ? "Ocultar timeline" : "Ver timeline e evidências"}
-                    </button>
-                  </div>
-                  {selected === inc.incident_id && timeline && (
-                    <ol data-testid="timeline" style={{ fontSize: 13 }}>
-                      {timeline.map((e, i) => (
-                        <li key={i} style={{ marginTop: 6 }}>
-                          <strong>{fmt(e.at)}</strong> · {e.actor_type} ·{" "}
-                          {e.type === "EVIDENCE" && e.evidence ? (
+                        <div style={{ fontWeight: 700 }}>
+                          <span aria-hidden="true">{st.icon}</span> {MODALITY_LABEL[m]}:{" "}
+                          <span data-testid={`coverage-${m}-state`}>{COVERAGE_LABEL[c.state]}</span>
+                        </div>
+                        <div style={{ fontSize: 12 }}>
+                          {c.state === "UNKNOWN"
+                            ? "Nenhum sinal recebido desta fonte nesta sessão."
+                            : `Último sinal às ${new Date(
+                                new Date(coverage.evaluated_at).getTime() - (c.age_s ?? 0) * 1000,
+                              ).toLocaleTimeString("pt-BR", { hour12: false })} · ${c.input_mode ?? ""}`}
+                          {c.reasons.length > 0 && c.state !== "UNKNOWN" && (
                             <>
-                              evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
-                              {String(e.evidence.input_mode)}, fonte <code>{String(e.evidence.source_id)}</code>,
-                              detector <code>{String(e.evidence.detector_version)}</code>
-                              {e.evidence.ordering === "out_of_order" && (
-                                <>
-                                  {" "}· <strong data-testid="evidence-out-of-order">fora de ordem</strong> (atraso{" "}
-                                  {String(e.evidence.delay_s ?? "?")} s)
-                                </>
-                              )}
-                              )
-                              <pre style={{ fontSize: 11, padding: 6, overflowX: "auto" }}>
-                                {JSON.stringify(e.evidence.features, null, 2)}
-                              </pre>
-                            </>
-                          ) : e.type === "FUSION" ? (
-                            <>
-                              fusão (regra <code>{e.rule_version}</code>): {e.reasons.join(", ")}
-                            </>
-                          ) : (
-                            <>
-                              transição {e.from_status ?? "∅"} → <strong>{e.to_status}</strong> (regra{" "}
-                              <code>{e.rule_version}</code>; {e.reasons.join(", ")})
+                              {" "}· motivo: <code>{c.reasons.join(", ")}</code>
                             </>
                           )}
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-      <SiteFooter />
-    </main>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }}>
+                  Regras {coverage.policy.rules_version}: degradada após {coverage.policy.stale_after_s} s sem sinal,
+                  indisponível após {coverage.policy.unavailable_after_s} s (valores de demonstração, não clínicos).
+                </p>
+              </section>
+            )}
+
+            {incidents === null ? (
+              <p>Carregando…</p>
+            ) : incidents.length === 0 ? (
+              <p data-testid="no-incidents" className="fg-section-card">
+                Nenhum incidente identificado nesta sessão.{" "}
+                <strong>Isso não significa que a pessoa está segura</strong>: a cobertura dos sensores pode estar
+                ausente.
+              </p>
+            ) : (
+              <ul className="fg-incident-list">
+                {incidents.map((inc) => (
+                  <li key={inc.incident_id} data-testid="incident" className="fg-incident-card">
+                    <div className="fg-incident-head">
+                      <span aria-hidden="true" className="fg-incident-icon">⚠</span>
+                      <div>
+                        <div style={{ fontSize: 18, fontWeight: 700 }}>
+                          <span data-testid="incident-status">{inc.status}</span>:{" "}
+                          {STATUS_LABEL[inc.status] ?? inc.status}
+                        </div>
+                        <a data-testid="incident-page-link" href={`/incidents/${encodeURIComponent(inc.incident_id)}`}>
+                          Abrir página do incidente (timeline completa)
+                        </a>
+                      </div>
+                    </div>
+                    <div className="fg-incident-meta">
+                      <span>Criado {fmt(inc.created_at)}</span>
+                      <span>
+                        motivo: <code>{inc.reasons.join(", ")}</code>
+                      </span>
+                      <span>
+                        regra <code>{inc.rule_version}</code>
+                      </span>
+                    </div>
+                    <div className="fg-incident-meta">
+                      <span>
+                        Cobertura no momento:{" "}
+                        {Object.entries(inc.coverage_snapshot).map(([k, v]) => (
+                          <span key={k} style={{ marginRight: 8 }}>
+                            {k}: <strong>{v === "UNKNOWN" ? "DESCONHECIDA" : v}</strong>
+                          </span>
+                        ))}
+                      </span>
+                      <span>
+                        Entrega de alerta:{" "}
+                        <strong>
+                          {inc.delivery_status === "NOT_APPLICABLE"
+                            ? "nenhum alerta enviado (candidato)"
+                            : inc.delivery_status}
+                        </strong>
+                      </span>
+                    </div>
+                    {inc.resolution_reason && (
+                      <div className="fg-incident-meta" data-testid="resolution-reason">
+                        Motivo da resolução: <strong>{inc.resolution_reason}</strong>
+                      </div>
+                    )}
+                    <div className="fg-incident-actions">
+                      {inc.status === "CHECK_IN" && (
+                        <>
+                          <button
+                            type="button"
+                            className="fg-btn fg-btn-secondary"
+                            data-testid="checkin-ok"
+                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"))}
+                          >
+                            Estou bem (teste)
+                          </button>
+                          <button
+                            type="button"
+                            className="fg-btn fg-btn-primary"
+                            data-testid="checkin-help"
+                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"))}
+                          >
+                            Preciso de ajuda (teste)
+                          </button>
+                        </>
+                      )}
+                      {inc.status === "RECEIVED" && (
+                        <button
+                          type="button"
+                          className="fg-btn fg-btn-primary"
+                          data-testid="ack-button"
+                          onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id))}
+                        >
+                          Reconhecer alerta (não é atendimento)
+                        </button>
+                      )}
+                      {inc.status !== "RESOLVED" && (
+                        <>
+                          <input
+                            data-testid="resolve-reason"
+                            aria-label={`Motivo da resolução do incidente ${inc.incident_id}`}
+                            placeholder="Motivo da resolução (teste)"
+                            value={resolveReasons[inc.incident_id] ?? ""}
+                            onChange={(e) => setResolveReasons((r) => ({ ...r, [inc.incident_id]: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            className="fg-btn fg-btn-primary"
+                            data-testid="resolve-button"
+                            disabled={!(resolveReasons[inc.incident_id] ?? "").trim()}
+                            onClick={() =>
+                              runAction(() =>
+                                resolveIncident(session, inc.incident_id, (resolveReasons[inc.incident_id] ?? "").trim()),
+                              )
+                            }
+                          >
+                            Registrar resolução
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="fg-btn fg-btn-secondary"
+                        onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
+                        aria-expanded={selected === inc.incident_id}
+                      >
+                        {selected === inc.incident_id ? "Ocultar timeline" : "Ver timeline e evidências"}
+                      </button>
+                    </div>
+                    {selected === inc.incident_id && timeline && (
+                      <ol data-testid="timeline" className="fg-timeline">
+                        {timeline.map((e, i) => (
+                          <li
+                            key={i}
+                            className={
+                              e.type === "FUSION"
+                                ? "fg-timeline-fusion"
+                                : e.type === "TRANSITION" && e.to_status === "RESOLVED"
+                                  ? ""
+                                  : "fg-timeline-alert"
+                            }
+                          >
+                            <span aria-hidden="true">
+                              {e.type === "EVIDENCE" ? "▣ " : e.type === "FUSION" ? "◈ " : "➜ "}
+                            </span>
+                            <strong>{fmt(e.at)}</strong> · {e.actor_type} ·{" "}
+                            {e.type === "EVIDENCE" && e.evidence ? (
+                              <>
+                                evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
+                                {String(e.evidence.input_mode)}, fonte <code>{String(e.evidence.source_id)}</code>,
+                                detector <code>{String(e.evidence.detector_version)}</code>
+                                {e.evidence.ordering === "out_of_order" && (
+                                  <>
+                                    {" "}· <strong data-testid="evidence-out-of-order">fora de ordem</strong> (atraso{" "}
+                                    {String(e.evidence.delay_s ?? "?")} s)
+                                  </>
+                                )}
+                                )
+                                <pre>{JSON.stringify(e.evidence.features, null, 2)}</pre>
+                              </>
+                            ) : e.type === "FUSION" ? (
+                              <>
+                                fusão (regra <code>{e.rule_version}</code>): {e.reasons.join(", ")}
+                              </>
+                            ) : (
+                              <>
+                                transição {e.from_status ?? "∅"} → <strong>{e.to_status}</strong> (regra{" "}
+                                <code>{e.rule_version}</code>; {e.reasons.join(", ")})
+                              </>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        <SiteFooter />
+      </main>
+    </>
   );
 }

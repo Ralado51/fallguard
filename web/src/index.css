@@ -1025,3 +1025,104 @@ body {
     transition: none;
   }
 }
+
+/* ---- /care e /incidents: cobertura, incidentes e timeline ---- */
+.fg-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--fg-space-3);
+  margin-top: var(--fg-space-2);
+}
+.fg-coverage-tile {
+  padding: var(--fg-space-3);
+  border-radius: var(--fg-radius-md);
+  border: 1px solid var(--fg-border);
+  min-width: 0;
+}
+.fg-incident-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--fg-space-4);
+}
+.fg-incident-card {
+  background: var(--fg-surface);
+  border: 1px solid var(--fg-alert-border);
+  border-left: 5px solid var(--fg-alert-border);
+  border-radius: var(--fg-radius-lg);
+  padding: var(--fg-space-4);
+  box-shadow: var(--fg-shadow);
+}
+.fg-incident-head {
+  display: flex;
+  gap: var(--fg-space-3);
+  align-items: flex-start;
+}
+.fg-incident-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fg-alert-bg);
+  color: var(--fg-alert-text);
+  border: 1px solid var(--fg-alert-border);
+  font-size: 18px;
+}
+.fg-incident-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fg-space-1) var(--fg-space-3);
+  font-size: var(--fg-text-sm);
+  margin-top: var(--fg-space-2);
+}
+.fg-incident-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fg-space-2);
+  align-items: center;
+  margin-top: var(--fg-space-3);
+}
+.fg-incident-actions .fg-btn {
+  min-height: 44px;
+  padding: var(--fg-space-2) var(--fg-space-4);
+  border-radius: var(--fg-radius-pill);
+  font-size: var(--fg-text-sm);
+  cursor: pointer;
+  font-family: inherit;
+}
+.fg-incident-actions input {
+  min-height: 44px;
+}
+.fg-section-card + .fg-alert,
+.fg-alert + .fg-alert,
+.fg-alert + .fg-section {
+  margin-top: var(--fg-space-3);
+}
+.fg-section > h2 {
+  font-size: var(--fg-text-lg);
+  margin: 0 0 var(--fg-space-2);
+  color: var(--fg-text);
+}
+.fg-summary-grid {
+  display: grid;
+  gap: var(--fg-space-2);
+  font-size: var(--fg-text-sm);
+}
+.fg-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .fg-incident-actions .fg-btn {
+    width: 100%;
+  }
+  .fg-incident-actions input {
+    width: 100%;
+  }
+}

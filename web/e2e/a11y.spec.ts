@@ -93,9 +93,24 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   // Banner e cobertura com contraste adequado.
   expect(await contrastRatio(page, '[role="status"]')).toBeGreaterThanOrEqual(4.5);
 
-  // Foco visível ao navegar por teclado até um botão.
+  // Foco visível ao navegar por teclado: skip link → navegação do cabeçalho → botão.
   await page.keyboard.press("Tab"); // skip link
-  await page.keyboard.press("Tab"); // reiniciar demo
+  const skipFocus = await page.evaluate(() => ({
+    cls: document.activeElement?.className,
+    outline: getComputedStyle(document.activeElement!).outlineStyle,
+  }));
+  expect(skipFocus.cls).toContain("skip-link");
+  expect(skipFocus.outline).toBe("solid");
+  await page.keyboard.press("Tab"); // primeiro link da navegação (Início)
+  const navFocus = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    cls: document.activeElement?.className,
+    outline: getComputedStyle(document.activeElement!).outlineStyle,
+  }));
+  expect(navFocus.tag).toBe("A");
+  expect(navFocus.cls).toContain("fg-nav-link");
+  expect(navFocus.outline).toBe("solid");
+  await page.getByRole("button", { name: "Reiniciar demo" }).focus();
   const focus = await page.evaluate(() => ({
     tag: document.activeElement?.tagName,
     outline: getComputedStyle(document.activeElement!).outlineStyle,
