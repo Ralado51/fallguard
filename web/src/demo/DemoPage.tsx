@@ -53,8 +53,9 @@ export function DemoPage() {
   };
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+    <main id="conteudo" tabIndex={-1} style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <div role="status" aria-live="polite" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
         MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
       </div>
       <h1>FallGuard — demonstração</h1>
@@ -64,7 +65,7 @@ export function DemoPage() {
       </p>
 
       {error && (
-        <p data-testid="demo-error" role="alert" style={{ color: "#a00000" }}>
+        <p data-testid="demo-error" role="alert" aria-live="assertive" style={{ color: "#a00000" }}>
           {error}
         </p>
       )}
@@ -78,15 +79,15 @@ export function DemoPage() {
             <code>{session.subject_ref}</code> · sem dados pessoais · expira em {new Date(session.expires_at).toLocaleString("pt-BR", { hour12: false })}
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={restart} disabled={busy}>
+            <button type="button" onClick={restart} disabled={busy}>
               Reiniciar demo
             </button>
-            <button data-testid="demo-manual-help" onClick={askHelp} disabled={busy}>
+            <button type="button" data-testid="demo-manual-help" onClick={askHelp} disabled={busy}>
               Pedir ajuda (teste, sem sensores)
             </button>
           </div>
           {manual && (
-            <p data-testid="demo-manual-result" role="status">
+            <p data-testid="demo-manual-result" role="status" aria-live="polite">
               Pedido manual registrado: incidente <code>{manual.incident_id}</code> · estado{" "}
               <strong>{manual.status}</strong> · alerta de TESTE (nenhum contato real).
             </p>

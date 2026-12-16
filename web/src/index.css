@@ -109,3 +109,46 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Acessibilidade (PRD §10): foco visível por teclado, contraste e link de pulo.
+   As páginas de demo usam fundos claros; fixa o esquema claro para manter contraste
+   previsível em qualquer preferência do sistema. */
+:root {
+  color-scheme: light;
+}
+body {
+  color: #1f2328;
+  background: #ffffff;
+}
+:focus-visible {
+  outline: 3px solid #1a5fb4;
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: #ffffff;
+  color: #1a5fb4;
+  padding: 8px 12px;
+  border: 2px solid #1a5fb4;
+  border-radius: 4px;
+  z-index: 1000;
+  font-weight: 700;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+button,
+input,
+a {
+  font: inherit;
+}
+button {
+  min-height: 32px;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}

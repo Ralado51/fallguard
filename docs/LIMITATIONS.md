@@ -98,6 +98,13 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - `docs/BUILD_EVIDENCE.md` é apenas um **esqueleto**: nenhum uso do Nexus, consumo, screenshot
   privado ou vídeo foi registrado ainda. O G0 continua não aprovado por esse motivo.
 
+## Acessibilidade
+
+- Verificado tecnicamente em Chromium headless (`a11y.spec.ts`): navegação por teclado, foco
+  visível, link de pulo, nomes acessíveis, `aria-live`/`role=alert` nos avisos e contraste
+  calculado ≥ 4,5 nos banners/alertas principais. **Não** houve teste com leitor de tela real
+  (NVDA/VoiceOver), zoom de 200% ou pessoa idosa (HV-05 pendente).
+
 ## Rotulagem de entradas e testes de câmera (correção pós-auditoria)
 
 - **Rotulagem por manifesto (RF02):** só arquivos cujo SHA-256 consta em `samples/catalog.json`

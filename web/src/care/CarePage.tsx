@@ -196,8 +196,9 @@ export function CarePage() {
   }, [session, selected, incidents]);
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+    <main id="conteudo" tabIndex={-1} style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <div role="status" aria-live="polite" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
         MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
       </div>
       <h1>Painel do cuidador</h1>
@@ -212,10 +213,11 @@ export function CarePage() {
           <p style={{ fontSize: 13, opacity: 0.8 }}>
             Sessão <code data-testid="session-id">{session.session_id}</code> · sujeito fictício{" "}
             <code>{session.subject_ref}</code> ·{" "}
-            <button onClick={restart} disabled={restarting}>
+            <button type="button" onClick={restart} disabled={restarting}>
               Reiniciar demo
             </button>{" "}
             <button
+                          type="button"
               data-testid="manual-help"
               onClick={() => runAction(() => requestManualHelp(session, "pedido manual de teste"))}
             >
@@ -223,17 +225,17 @@ export function CarePage() {
             </button>
           </p>
           {actionError && (
-            <p data-testid="action-error" role="alert" style={{ color: "#a00000" }}>
+            <p data-testid="action-error" role="alert" aria-live="assertive" style={{ color: "#a00000" }}>
               Falha na ação: {actionError}
             </p>
           )}
 
           {ended ? (
-            <p data-testid="session-ended" role="alert" style={{ color: "#a00000", fontWeight: 600 }}>
+            <p data-testid="session-ended" role="alert" aria-live="assertive" style={{ color: "#a00000", fontWeight: 600 }}>
               Esta sessão de demonstração foi encerrada ou expirou. Use "Reiniciar demo" para começar outra.
             </p>
           ) : commError || conn === "down" ? (
-            <p data-testid="comm-error" role="alert" style={{ color: "#a00000", fontWeight: 600 }}>
+            <p data-testid="comm-error" role="alert" aria-live="assertive" style={{ color: "#a00000", fontWeight: 600 }}>
               ⚠ Comunicação indisponível: {commError ?? "reconectando"}. Tentando reconectar. Os dados abaixo podem
               estar desatualizados{lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
             </p>
@@ -245,12 +247,12 @@ export function CarePage() {
           )}
 
           {coverage && (
-            <section aria-label="Cobertura dos sensores" data-testid="coverage" style={{ margin: "12px 0" }}>
+            <section aria-label="Cobertura dos sensores" aria-live="polite" data-testid="coverage" style={{ margin: "12px 0" }}>
               <h2 style={{ fontSize: 16, margin: "4px 0" }}>Cobertura dos sensores</h2>
               {coverage.overall === "NO_COVERAGE" && (
                 <p
                   data-testid="no-coverage"
-                  role="alert"
+                  role="alert" aria-live="assertive"
                   style={{ background: "#611a15", color: "#fff", padding: "8px 12px", borderRadius: 6, fontWeight: 700 }}
                 >
                   SEM COBERTURA: nenhum sensor está observando agora. Possíveis incidentes NÃO seriam detectados.
@@ -343,12 +345,14 @@ export function CarePage() {
                     {inc.status === "CHECK_IN" && (
                       <>
                         <button
+                          type="button"
                           data-testid="checkin-ok"
                           onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"))}
                         >
                           Estou bem (teste)
                         </button>
                         <button
+                          type="button"
                           data-testid="checkin-help"
                           onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"))}
                         >
@@ -358,6 +362,7 @@ export function CarePage() {
                     )}
                     {inc.status === "RECEIVED" && (
                       <button
+                          type="button"
                         data-testid="ack-button"
                         onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id))}
                       >
@@ -374,6 +379,7 @@ export function CarePage() {
                           onChange={(e) => setResolveReasons((r) => ({ ...r, [inc.incident_id]: e.target.value }))}
                         />
                         <button
+                          type="button"
                           data-testid="resolve-button"
                           disabled={!(resolveReasons[inc.incident_id] ?? "").trim()}
                           onClick={() =>
@@ -387,6 +393,7 @@ export function CarePage() {
                       </>
                     )}
                     <button
+                          type="button"
                       onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
                       aria-expanded={selected === inc.incident_id}
                     >

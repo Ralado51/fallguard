@@ -60,6 +60,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | Validação semântica de evidências (`evidence-validation-v1`) | 4 | `backend/app/validation.py` | pytest `test_semantics.py` (19 rejeições + aceitações); sonda da auditoria: 10/10 rejeitadas |
 | Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json` | Vitest (gera) + pytest `test_contract.py` (backend aceita) |
 | Limpeza de sessões expiradas (PRD §10, ≤ 24 h) | 4 | `backend/app/main.py` (`_purge_loop`, `FG_PURGE_INTERVAL_S`=600 s), `store.purge_expired` | pytest `test_purge_*`, `test_background_purger_*` |
+| Acessibilidade /care e /demo (PRD §10) | 4 (técnico) | `web/src/index.css`, `CarePage.tsx`, `DemoPage.tsx` | e2e `a11y.spec.ts` (teclado, foco visível, link de pulo, aria-live/alert, contraste ≥ 4,5) | Leitor de tela real e teste com pessoa idosa (HV-05) pendentes |
 | Rate limiting (PRD §10) | 4 | `backend/app/ratelimit.py`, middleware em `backend/app/main.py` | pytest `test_ratelimit.py` (janela deslizante, 429 + Retry-After, `/healthz` isento) |
 | Orientação de TLS (PRD §10) | 3 (documentação) | `docs/TLS_GUIDE.md`, `deploy/Caddyfile`, `deploy/docker-compose.yml` | `docker compose config` validado; TLS/URL pública não verificados (sem host/domínio) |
 | Evidência de uso do Nexus (M10) | 2 (esqueleto) | `docs/BUILD_EVIDENCE.md` | — | preencher com provas privadas fora do Git; G0 continua não aprovado |
