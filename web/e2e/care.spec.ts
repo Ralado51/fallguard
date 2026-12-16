@@ -21,7 +21,7 @@ function evidence(s: { session_id: string; subject_ref: string }, eventId: strin
     subject_ref: s.subject_ref,
     source: "VISION",
     input_mode: "SYNTHETIC",
-    source_id: "local-file-0000abcd",
+    source_id: "synthetic-walk-fall-v1",
     observed_at: new Date().toISOString(),
     sequence: 1,
     quality: { state: "VALID", reasons: [] },
@@ -37,7 +37,7 @@ function evidence(s: { session_id: string; subject_ref: string }, eventId: strin
       quality_rules: "quality-v1",
     },
     detector_version: "vision-rules-v1",
-    provenance_ref: "local-file-unmanifested",
+    provenance_ref: "manifest:synthetic-walk-fall-v1@sha256:0123456789ab",
   };
 }
 

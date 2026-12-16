@@ -13,7 +13,8 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .models import EvidenceAck, EvidenceIn, Incident, SessionOut, TimelineEntry
-from .store import Conflict, Session, Store
+from .store import Conflict, Session, Store, _now
+from .validation import VALIDATION_VERSION, validate_semantics
 
 MAX_BODY_BYTES = 16 * 1024  # evidência é pequena; bloqueia payloads com mídia (ADR-0003)
 
@@ -83,9 +84,18 @@ def ingest_evidence(ev: EvidenceIn, session: SessionDep, store: StoreDep) -> JSO
     if ev.subject_ref != session.subject_ref:
         # RF09: sem associação confiável com o sujeito da sessão, não correlaciona.
         raise HTTPException(status.HTTP_403_FORBIDDEN, "subject_ref não pertence a esta sessão")
+    violations = validate_semantics(ev, session_created_at=session.created_at, now=_now())
+    if violations:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            {"code": "semantic_validation_failed", "validation_version": VALIDATION_VERSION, "violations": violations},
+        )
     try:
         stored, created = store.ingest_evidence(ev)
-    except Conflict:
+    except Conflict as c:
+        msg = str(c)
+        if msg.startswith("sequence_reused"):
+            raise HTTPException(status.HTTP_409_CONFLICT, f"sequência já usada por outro evento neste fluxo ({msg})") from None
         raise HTTPException(status.HTTP_409_CONFLICT, "event_id já usado com conteúdo diferente") from None
 
     note = None

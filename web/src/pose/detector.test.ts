@@ -145,3 +145,22 @@ describe("buildVisionEvidence (contrato PRD §8.3)", () => {
     expect(JSON.stringify(ev)).not.toMatch(/landmarks|image|frame/i);
   });
 });
+
+describe("contrato cliente ↔ backend", () => {
+  it("evidência do detector = contracts/vision-evidence.v1.json (o pytest a envia ao backend)", async () => {
+    const [d] = run([{ dur: 1, from: STAND }, { dur: 0.6, from: STAND, to: LYING }, { dur: 2, from: LYING }]);
+    const ev = buildVisionEvidence(d, {
+      sessionId: "SESSION_ID",
+      subjectRef: "SUBJECT_REF",
+      inputMode: "SYNTHETIC",
+      sourceId: "synthetic-walk-fall-v1",
+      provenanceRef: "manifest:synthetic-walk-fall-v1@sha256:0123456789ab",
+      qualityRulesVersion: QUALITY_RULES_VERSION,
+      mediaOffsetS: Math.round(d.detectedAtT * 100) / 100,
+      sequence: 1,
+      now: () => new Date("2026-12-16T12:00:00Z"),
+      newId: () => "contract-0001",
+    });
+    await expect(JSON.stringify(ev, null, 2) + "\n").toMatchFileSnapshot("../../../contracts/vision-evidence.v1.json");
+  });
+});

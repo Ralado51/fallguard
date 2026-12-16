@@ -90,3 +90,16 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `NotSupportedError`, que também tem mensagem própria. Firefox e Safari não foram testados.
 - **Fixtures:** geradas por `npm run fixtures` (gerador versionado em `tools/fixtures/`, requer
   `uv`). Fixture ausente faz o teste **falhar**, não pular.
+
+## Validação semântica (correção pós-auditoria)
+
+- **Limiares do detector espelhados:** o backend confere se a evidência respeita as regras
+  declaradas pela própria versão do detector (`vision-rules-v1`). Os valores estão duplicados
+  em `web/src/pose/detector.ts` e `backend/app/validation.py`; mudar um exige nova versão nos
+  dois lados. O teste de contrato (`contracts/vision-evidence.v1.json`) detecta divergência de
+  formato, mas não de limiar.
+- **Plausibilidade temporal:** tolerância de 5 min sobre o relógio do servidor (futuro) e
+  sobre o início da sessão (passado). Não há medição de desvio de relógio do cliente (PRD §8.3,
+  modo LIVE).
+- **Validação não prova veracidade:** um cliente que siga o contrato consegue forjar uma
+  evidência coerente. A validação barra incoerência, não fraude.

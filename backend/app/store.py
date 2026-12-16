@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from .models import EvidenceIn, EvidenceRecord, Incident, TimelineEntry
+from .validation import VALIDATION_VERSION
 
 SESSION_TTL = timedelta(hours=24)  # limpeza proposta em até 24 h (PRD §10)
 INCIDENT_RULE_VERSION = "incident-rules-v1"
@@ -53,7 +54,7 @@ class StoredIncident:
 
 
 class Conflict(Exception):
-    """Mesmo (session_id, event_id) com conteúdo diferente."""
+    """Mesmo (session_id, event_id) com conteúdo diferente, ou sequência reutilizada."""
 
 
 class Store:
@@ -63,6 +64,8 @@ class Store:
         self._by_token: dict[str, str] = {}
         self.evidence: dict[tuple[str, str], StoredEvidence] = {}
         self.incidents: dict[str, StoredIncident] = {}
+        # Fluxo (sessão, fonte, source_id) → sequências vistas e a maior.
+        self._streams: dict[tuple[str, str, str], tuple[int, set[int]]] = {}
 
     # --- sessões -----------------------------------------------------------
     def create_session(self) -> tuple[Session, str]:
@@ -100,8 +103,21 @@ class Store:
                     raise Conflict(ev.event_id)
                 return existing, False
 
+            stream = (ev.session_id, ev.source, ev.source_id)
+            max_seq, seen = self._streams.get(stream, (-1, set()))
+            if ev.sequence in seen:
+                raise Conflict(f"sequence_reused:{ev.sequence}")
+            ordering = "in_order" if ev.sequence > max_seq else "out_of_order"
+
             now = _now()
-            record = EvidenceRecord(**ev.model_dump(), received_at=now)
+            record = EvidenceRecord(
+                **ev.model_dump(),
+                received_at=now,
+                delay_s=round((now - ev.observed_at).total_seconds(), 3),
+                ordering=ordering,
+                validation_version=VALIDATION_VERSION,
+            )
+            self._streams[stream] = (max(max_seq, ev.sequence), seen | {ev.sequence})
             incident_id = None
             if ev.kind in CANDIDATE_KINDS and ev.quality.state == "VALID":
                 incident_id = self._create_candidate(record, now)
@@ -111,7 +127,11 @@ class Store:
 
     def _create_candidate(self, record: EvidenceRecord, now: datetime) -> str:
         incident_id = f"inc-{uuid.uuid4().hex[:16]}"
-        reasons = [f"{record.source.lower()}:{record.kind}"]
+        reasons = [f"{record.source.lower()}:{record.kind}", f"input:{record.input_mode}"]
+        if record.provenance_ref == "unverified-local-file":
+            reasons.append("source:unverified")
+        if record.ordering == "out_of_order":
+            reasons.append("arrival:out_of_order")
         inc = Incident(
             incident_id=incident_id,
             session_id=record.session_id,

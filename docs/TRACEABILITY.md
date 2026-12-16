@@ -29,7 +29,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF06 | P0 | 1 | — | — | Replay IMU |
 | RF07 | P0 | 1 | — | — | — |
 | RF08 | P0 | 1 | — | — | Fusão tardia |
-| RF09 | P0 | 1 | — | — | — |
+| RF09 | P0 | 2 | `backend/app/main.py` (subject_ref da sessão), `backend/app/validation.py` (fonte × tipo, modo × proveniência) | pytest `test_subject_must_belong_to_session`, `test_semantics.py` | Associação temporal entre modalidades (fusão) não iniciada |
 | RF10 | P0 | 1 | — | — | — |
 | RF11 | P0 | 1 | — | — | Heartbeat e cobertura |
 | RF12 | P0 | 1 | — | — | — |
@@ -41,7 +41,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF18 | P0 | 1 | — | — | — |
 | RF19 | P0 | 1 | — | — | — |
 | RF20 | P0 | 4 (escopo: memória) | `backend/app/store.py` | pytest idempotência; e2e care | Revalidar sobre PostgreSQL e sob concorrência |
-| RF21 | P0 | 1 | — | — | — |
+| RF21 | P0 | 2 | `backend/app/store.py` (`delay_s`, `ordering`), `backend/app/validation.py` | pytest `test_regressive_sequence_is_accepted_as_out_of_order_with_delay`, `test_reusing_sequence_*` | Atraso e ordem registrados. Falta: não regredir estado reconhecido/resolvido (depende do ciclo de vida RF14–RF19) |
 | RF22 | P0 | 2 | `web/src/care/CarePage.tsx`, `SpikePosePage.tsx` | e2e `backend indisponível…` | Falha de entrega no spike; SSE com reconexão |
 | RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care | Ausência de sinais; ação humana; rota `/incidents/{id}` |
 | RF24 | P0 | 1 | — | — | `DELETE /v1/demo/session` e reinício |
@@ -51,6 +51,14 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF28 | P1 | 1 | — | — | — |
 | RF29 | P1 | 1 | — | — | — |
 | RF30 | P1 | 1 | — | — | — |
+
+
+## Verificações transversais
+
+| Item | Status | Arquivos | Testes |
+|---|---|---|---|
+| Validação semântica de evidências (`evidence-validation-v1`) | 4 | `backend/app/validation.py` | pytest `test_semantics.py` (19 rejeições + aceitações); sonda da auditoria: 10/10 rejeitadas |
+| Contrato cliente ↔ backend | 4 | `contracts/vision-evidence.v1.json` | Vitest (gera) + pytest `test_contract.py` (backend aceita) |
 
 ## Desvios de arquitetura abertos (PRD §8)
 

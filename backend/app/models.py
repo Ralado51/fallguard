@@ -58,6 +58,10 @@ class EvidenceIn(BaseModel):
 
 class EvidenceRecord(EvidenceIn):
     received_at: datetime
+    # RF21: atraso medido (servidor − observação) e ordem de chegada no fluxo da fonte.
+    delay_s: float
+    ordering: Literal["in_order", "out_of_order"]
+    validation_version: str
 
 
 IncidentStatus = Literal[

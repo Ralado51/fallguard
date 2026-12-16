@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "event_id": "evt-contract-0001",
+  "session_id": "SESSION_ID",
+  "subject_ref": "SUBJECT_REF",
+  "source": "VISION",
+  "input_mode": "SYNTHETIC",
+  "source_id": "synthetic-walk-fall-v1",
+  "observed_at": "2026-12-16T12:00:00.000Z",
+  "sequence": 1,
+  "quality": {
+    "state": "VALID",
+    "reasons": []
+  },
+  "kind": "POSSIBLE_POSTURE_TRANSITION",
+  "features": {
+    "trunk_orientation": "near_horizontal",
+    "tracking_state": "adequate",
+    "trunk_inclination_deg": 85,
+    "hip_drop_torso": 0.51,
+    "transition_s": 0.27,
+    "hold_s": 1,
+    "media_offset_s": 2.43,
+    "quality_rules": "quality-v1"
+  },
+  "detector_version": "vision-rules-v1",
+  "provenance_ref": "manifest:synthetic-walk-fall-v1@sha256:0123456789ab"
+}

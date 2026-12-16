@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,7 +28,12 @@ def auth(s: dict) -> dict:
     return {"Authorization": f"Bearer {s['token']}"}
 
 
+def now_iso() -> str:
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
 def evidence(s: dict, event_id: str = "evt-0001", **over) -> dict:
+    """Evidência válida, no formato que o spike envia (fixture SINTÉTICA de contrato)."""
     ev = {
         "schema_version": "1.0",
         "event_id": event_id,
@@ -36,7 +42,7 @@ def evidence(s: dict, event_id: str = "evt-0001", **over) -> dict:
         "source": "VISION",
         "input_mode": "SYNTHETIC",
         "source_id": "synthetic-walk-fall",
-        "observed_at": "2026-12-16T13:00:00Z",
+        "observed_at": now_iso(),
         "sequence": 1,
         "quality": {"state": "VALID", "reasons": []},
         "kind": "POSSIBLE_POSTURE_TRANSITION",
@@ -45,10 +51,13 @@ def evidence(s: dict, event_id: str = "evt-0001", **over) -> dict:
             "tracking_state": "adequate",
             "trunk_inclination_deg": 84.2,
             "hip_drop_torso": 1.07,
+            "transition_s": 0.6,
+            "hold_s": 1.0,
             "media_offset_s": 4.1,
+            "quality_rules": "quality-v1",
         },
         "detector_version": "vision-rules-v1",
-        "provenance_ref": "local-file:synthetic-walk-fall.webm",
+        "provenance_ref": "manifest:synthetic-walk-fall-v1@sha256:0123456789ab",
     }
     ev.update(over)
     return ev
@@ -135,16 +144,16 @@ def test_candidate_evidence_creates_candidate_incident_with_timeline(client):
     assert tr["actor_type"] == "SYSTEM" and tr["rule_version"] == "incident-rules-v1"
 
 
-def test_degraded_evidence_is_recorded_but_creates_no_incident(client):
+def test_candidate_with_degraded_quality_is_contradictory_and_rejected(client):
+    # O detector só emite candidata com tracking adequado: DEGRADED aqui é incoerente.
     s = new_session(client)
     r = client.post(
         "/v1/evidence",
         json=evidence(s, quality={"state": "DEGRADED", "reasons": ["core_out_of_frame:23"]}),
         headers=auth(s),
     )
-    assert r.status_code == 201
-    assert r.json()["incident_id"] is None
-    assert "DEGRADED" in r.json()["note"]
+    assert r.status_code == 422
+    assert "candidate_requires_valid_quality" in r.json()["detail"]["violations"]
     assert client.get("/v1/incidents", headers=auth(s)).json() == []
 
 
@@ -153,8 +162,9 @@ def test_degraded_evidence_is_recorded_but_creates_no_incident(client):
 
 def test_same_event_twice_is_idempotent_no_duplicate_incident(client):
     s = new_session(client)
-    first = client.post("/v1/evidence", json=evidence(s), headers=auth(s))
-    second = client.post("/v1/evidence", json=evidence(s), headers=auth(s))
+    ev = evidence(s)  # o MESMO payload reenviado (retry)
+    first = client.post("/v1/evidence", json=ev, headers=auth(s))
+    second = client.post("/v1/evidence", json=ev, headers=auth(s))
     assert first.status_code == 201 and second.status_code == 200
     assert second.json()["status"] == "duplicate"
     assert second.json()["incident_id"] == first.json()["incident_id"]
@@ -164,15 +174,17 @@ def test_same_event_twice_is_idempotent_no_duplicate_incident(client):
 
 def test_many_retries_still_one_incident(client):
     s = new_session(client)
-    for _ in range(10):
-        client.post("/v1/evidence", json=evidence(s), headers=auth(s))
+    ev = evidence(s)
+    codes = [client.post("/v1/evidence", json=ev, headers=auth(s)).status_code for _ in range(10)]
+    assert codes == [201] + [200] * 9
     assert len(client.get("/v1/incidents", headers=auth(s)).json()) == 1
 
 
 def test_same_event_id_with_different_content_conflicts(client):
     s = new_session(client)
-    client.post("/v1/evidence", json=evidence(s), headers=auth(s))
-    r = client.post("/v1/evidence", json=evidence(s, sequence=2), headers=auth(s))
+    ev = evidence(s)
+    client.post("/v1/evidence", json=ev, headers=auth(s))
+    r = client.post("/v1/evidence", json={**ev, "sequence": 2}, headers=auth(s))
     assert r.status_code == 409
     assert len(client.get("/v1/incidents", headers=auth(s)).json()) == 1
 
