@@ -211,3 +211,34 @@ export async function resolveIncident(session: DemoSession, incidentId: string, 
     session,
   )).body;
 }
+
+export interface BenchmarkDetectorMetrics {
+  tp: number;
+  fp: number;
+  fn: number;
+  tn: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  denominators: { FALL: number; ADL: number };
+}
+
+export interface BenchmarkReport {
+  benchmark_version: string;
+  input_mode: "SYNTHETIC" | "REPLAY" | "LIVE";
+  dataset: { name: string; file: string; sha256: string; label: string; note: string };
+  splits: { strategy: string; note: string };
+  config: Record<string, unknown>;
+  reproduce: { command: string; commit: string; manifest_ref: string };
+  denominators: { FALL: number; ADL: number; total: number };
+  detectors: Record<string, BenchmarkDetectorMetrics>;
+  fusion: { fused_pairs: number; divergence_retained: number };
+  errors: { scenario_id: string; detector: string; type: string; description: string }[];
+  latency: { status: string; note: string };
+  limitations: string[];
+}
+
+/** RF26: relatório do benchmark sobre cenários SINTÉTICOS (público, sem dados pessoais). */
+export async function getBenchmark(): Promise<BenchmarkReport> {
+  return (await call<BenchmarkReport>("/v1/benchmark")).body;
+}

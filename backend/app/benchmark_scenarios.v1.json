@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "name": "synthetic-benchmark-scenarios-v1",
+  "input_mode": "SYNTHETIC",
+  "description": "Cenários SINTÉTICOS autorais para exercitar as regras determinísticas (vision-rules-v1, imu-rules-v1, fusion-rules-v1). Sem pessoa real, sem dataset, sem valor clínico ou de desempenho.",
+  "scenarios": [
+    {
+      "id": "syn-fall-01", "label": "FALL", "description": "Visão candidata + IMU com impacto na mesma janela",
+      "vision": {"candidate": true}, "imu": {"kind": "POSSIBLE_IMPACT_TRANSITION", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-fall-02", "label": "FALL", "description": "Somente visão candidata (IMU ausente)",
+      "vision": {"candidate": true}, "imu": null, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-fall-03", "label": "FALL", "description": "Somente IMU com impacto (visão ausente)",
+      "vision": null, "imu": {"kind": "POSSIBLE_IMPACT_TRANSITION", "offset_s": 0.0}
+    },
+    {
+      "id": "syn-fall-04", "label": "FALL", "description": "Visão e IMU fora da janela temporal de fusão",
+      "vision": {"candidate": true}, "imu": {"kind": "POSSIBLE_IMPACT_TRANSITION", "offset_s": 5.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-fall-05", "label": "FALL", "description": "Visão candidata + IMU com impacto na mesma janela",
+      "vision": {"candidate": true}, "imu": {"kind": "POSSIBLE_IMPACT_TRANSITION", "offset_s": 0.5}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-fall-06", "label": "FALL", "description": "Somente IMU com impacto",
+      "vision": null, "imu": {"kind": "POSSIBLE_IMPACT_TRANSITION", "offset_s": 0.0}
+    },
+    {
+      "id": "syn-adl-01", "label": "ADL", "description": "Atividade cotidiana sem candidato nem impacto",
+      "vision": {"candidate": false}, "imu": {"kind": "NO_IMPACT_OBSERVED", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-adl-02", "label": "ADL", "description": "Falso positivo sintético da visão com IMU sem impacto",
+      "vision": {"candidate": true}, "imu": {"kind": "NO_IMPACT_OBSERVED", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-adl-03", "label": "ADL", "description": "Atividade cotidiana sem candidato nem impacto",
+      "vision": {"candidate": false}, "imu": {"kind": "NO_IMPACT_OBSERVED", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-adl-04", "label": "ADL", "description": "Visão sem candidato; janela IMU inválida por gap",
+      "vision": {"candidate": false}, "imu": {"kind": "INVALID_WINDOW", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-adl-05", "label": "ADL", "description": "IMU válido abaixo dos limiares de impacto",
+      "vision": {"candidate": false}, "imu": {"kind": "NO_IMPACT_OBSERVED", "offset_s": 0.0}, "vision_offset_s": 0.0
+    },
+    {
+      "id": "syn-adl-06", "label": "ADL", "description": "Visão candidata divergente com IMU válido sem impacto (RF10)",
+      "vision": {"candidate": true}, "imu": {"kind": "NO_IMPACT_OBSERVED", "offset_s": 0.0}, "vision_offset_s": 0.0
+    }
+  ]
+}

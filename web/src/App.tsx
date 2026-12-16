@@ -1,3 +1,4 @@
+import { BenchmarkPage } from "./benchmark/BenchmarkPage";
 import { CarePage } from "./care/CarePage";
 import { DemoPage } from "./demo/DemoPage";
 import { IncidentPage } from "./incidents/IncidentPage";
@@ -9,6 +10,7 @@ export default function App() {
   if (path === "/care") return <CarePage />;
   if (path === "/demo") return <DemoPage />;
   if (path === "/monitor") return <MonitorPage />;
+  if (path === "/benchmark") return <BenchmarkPage />;
   const incident = path.match(/^\/incidents\/([^/]+)$/);
   if (incident) return <IncidentPage incidentId={decodeURIComponent(incident[1])} />;
   return (
@@ -27,6 +29,9 @@ export default function App() {
         </li>
         <li>
           <a href="/care">Painel do cuidador (/care)</a>
+        </li>
+        <li>
+          <a href="/benchmark">Benchmark sintético (/benchmark)</a>
         </li>
       </ul>
     </main>

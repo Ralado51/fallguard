@@ -46,7 +46,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF23 | P0 | 4 | `store.py`, `CarePage.tsx`, `web/src/incidents/IncidentPage.tsx` | pytest timeline; e2e care; e2e `routes.spec` (`/incidents/{id}` mostra timeline e nega outra sessão) | Cobertura `UNKNOWN` exibida como DESCONHECIDA (ausência de sinal ≠ segurança); compreensão pelo cuidador (HV-06) |
 | RF24 | P0 | 4 | `backend/app/main.py` (`DELETE /v1/demo/session`, purgador), `backend/app/store.py`, `web/src/api.ts` (`restartDemo`), `CarePage.tsx` | pytest `test_cleanup.py` (cascata total, outra sessão intacta, purga só expiradas, purgador em background); e2e `RF24: reiniciar…`, `RF24: falha de rede…` | Botão também na rota `/demo` quando ela existir |
 | RF25 | P0 | 4 (escopo: sem papéis) | `backend/app/main.py` | pytest isolamento; e2e RF25 | Papéis de demo distintos (PRD §8.5) |
-| RF26 | P0 | 1 | — | — | Benchmark |
+| RF26 | P0 | 4 | `backend/app/benchmark.py`, `backend/app/benchmark_scenarios.v1.json`, `backend/app/main.py` (`GET /v1/benchmark`), `web/src/benchmark/BenchmarkPage.tsx` | pytest `test_benchmark.py` (determinismo, matriz fecha, CLI, rota); e2e `routes.spec` (`/benchmark` com rótulo SYNTHETIC, denominadores, comando) | Só cenários SINTÉTICOS autorais; sem split por participante (não há participantes); benchmark em dataset licenciado depende do PO |
 | RF27 | P1 | 1 | — | — | — |
 | RF28 | P1 | 1 | — | — | — |
 | RF29 | P1 | 1 | — | — | — |
@@ -69,6 +69,6 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | Persistência em memória em vez de PostgreSQL | **Resolvido** (ADR-0004): PostgreSQL 16 real, migrações versionadas, timeline append-only no banco |
 | Polling em vez de SSE | **Resolvido**: `GET /v1/events/stream` (LISTEN/NOTIFY, snapshot na (re)conexão, heartbeat, `session_ended`); /care sem polling |
 | Backend não modular (gateway/coverage/detection/fusion/incidents/alerts/benchmark) | Em correção, módulo a módulo |
-| Rotas `/demo`, `/monitor`, `/incidents/{id}` e `/benchmark` | `/demo`, `/monitor`, `/incidents/{id}` implementadas; `/benchmark` pendente (RF26); `/spike.html` permanece como captura de pose |
+| Rotas `/demo`, `/monitor`, `/incidents/{id}` e `/benchmark` | Implementadas; `/spike.html` permanece como captura de pose |
 | MediaPipe fora de Web Worker ("quando viável") | Não avaliado |
 | `received_at` carimbado só pelo servidor (exemplo do §8.3 o inclui no payload) | Interpretação a confirmar com o PO |

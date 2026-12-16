@@ -77,3 +77,17 @@ test("RF23/RF25: /incidents/{id} mostra timeline da própria sessão e nega outr
   await expect(page.getByTestId("incident-error")).toBeVisible();
   await expect(page.getByTestId("incident-page-status")).toHaveCount(0);
 });
+
+test("RF26: /benchmark mostra métricas rotuladas SYNTHETIC, denominadores e comando de reprodução", async ({ page }) => {
+  await page.goto("/benchmark");
+  await expect(page.getByText("dados SINTÉTICOS")).toBeVisible();
+  await expect(page.getByTestId("benchmark-label")).toContainText("SYNTHETIC");
+  await expect(page.getByTestId("benchmark-label")).toContainText("synthetic-benchmark-scenarios-v1");
+  const table = page.getByTestId("benchmark-table");
+  for (const det of ["VISION", "IMU", "FUSION"]) {
+    await expect(table).toContainText(det);
+  }
+  await expect(page.getByText("6 FALL · 6 ADL · total 12")).toBeVisible();
+  await expect(page.getByText("uv run python -m app.benchmark")).toBeVisible();
+  await expect(page.getByTestId("benchmark-errors")).toContainText("syn-adl-02");
+});

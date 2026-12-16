@@ -19,6 +19,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg_pool import ConnectionPool
 
 from . import incidents as life
+from .benchmark import run_benchmark
 from .db.migrate import migrate
 from .events import session_events
 from .models import (
@@ -228,6 +229,12 @@ def events_stream(request: Request, session: SessionDep, store: StoreDep) -> Str
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+@app.get("/v1/benchmark")
+def benchmark() -> dict:
+    """RF26: benchmark reprodutível sobre cenários SINTÉTICOS (sem métricas clínicas)."""
+    return run_benchmark()
 
 
 @app.get("/v1/incidents")

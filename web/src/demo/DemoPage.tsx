@@ -108,6 +108,9 @@ export function DemoPage() {
         <li>
           <strong>Painel do cuidador (alertas e timeline em tempo real):</strong> <a href="/care">/care</a>.
         </li>
+        <li>
+          <strong>Benchmark reproduzível (cenários sintéticos):</strong> <a href="/benchmark">/benchmark</a>.
+        </li>
       </ul>
       <p style={{ fontSize: 12, opacity: 0.75 }}>
         A demonstração pública usa apenas dados fictícios/sintéticos. Nenhum dataset ou gravação humana é redistribuído

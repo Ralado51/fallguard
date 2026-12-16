@@ -127,6 +127,21 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   (`fusion:divergent_signal`) e mantém o incidente aberto (RF10).
 - **Desempenho:** a fixture sintética prova regras e contrato; não mede acurácia nem recall.
 
+## Benchmark (RF26)
+
+- **Somente cenários SINTÉTICOS autorais** (`backend/app/benchmark_scenarios.v1.json`): 12
+  cenários (6 FALL / 6 ADL) exercitam as regras determinísticas `vision-rules-v1`,
+  `imu-rules-v1` e `fusion-rules-v1`. Os números medem coerência das regras sobre a fixture,
+  **não** desempenho clínico, e não substituem avaliação em dataset licenciado.
+- **Sem split por participante:** não há participantes reais. O protocolo do PRD §9.2.2 só se
+  aplica quando houver dataset autorizado.
+- **Latência não medida** (`latency.status = not_measured`); métricas derivadas de contagens
+  TP/FP/FN/TN, denominadores explícitos, seed 0 e nenhuma aleatoriedade.
+- **Reprodução:** `cd backend && uv run python -m app.benchmark [saida.json]`; o relatório inclui
+  commit (ou `unknown` se fora de um checkout Git), hash da fixture e configuração das regras.
+- **Alerta de TESTE da fusão no benchmark:** qualquer modalidade candidata (OR); não alega
+  ganho de fusão (H02).
+
 ## Cobertura (RF11, RF12)
 
 - **IMU sem fonte:** não há replay IMU nem relógio ainda, então a modalidade fica
