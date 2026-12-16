@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { getBenchmark, type BenchmarkReport } from "../api";
 import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 import { InputModeBadge } from "../ui/InputModeBadge";
 
 const pct = (v: number | null) => (v === null ? "—" : v.toFixed(4));
@@ -101,6 +102,7 @@ export function BenchmarkPage() {
           </ul>
         </>
       )}
+      <SiteFooter />
     </main>
   );
 }

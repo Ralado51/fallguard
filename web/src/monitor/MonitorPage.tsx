@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type EvidenceAck } from "../api";
 import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { loadManifest } from "../samples";
 import type { SampleEntry } from "../samples";
@@ -165,6 +166,7 @@ export function MonitorPage() {
           )}
         </section>
       )}
+      <SiteFooter />
     </main>
   );
 }

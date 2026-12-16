@@ -183,6 +183,17 @@ O que **não** foi corrigido / segue em aberto:
 
 ## Identidade visual e página inicial
 
+- Tokens CSS em `web/src/index.css` (`--fg-*`, paleta escuro-teal para o hero e superfícies
+  claras para as rotas internas; trocar a paleta só pelos tokens). Hero da home com degradê
+  teal, ilustração SVG **original** de esqueleto de pose (pontos/linhas, sem fotos, pessoas
+  reais ou logotipos de terceiros), trio de ícones SVG originais, cartões com leve vidro
+  (`backdrop-filter`) e faixa de fatos estáticos verdadeiros — sem números inventados,
+  depoimentos, avaliações ou selos. Brilhos/neon são decorativos (`aria-hidden`) e as
+  animações respeitam `prefers-reduced-motion`; o contraste é fixado por tokens e não muda
+  com `prefers-color-scheme`. Cabeçalho (logo) e rodapé (somente texto) consistentes nas
+  rotas; `/spike.html` também importa o CSS global. **Sem revisão visual com pessoas**; a
+  comparação foi feita por capturas de tela em Chromium headless (desktop tema escuro e
+  celular 390×844), fora do Git.
 - Tokens CSS em `web/src/index.css` (`--fg-*`); logo/favicon SVG originais em `web/public/`.
   Rótulos LIVE/REPLAY/SYNTHETIC usam selos com cor, ícone e texto. A página inicial `/`
   descreve o que o código faz hoje (sessão efêmera de 24 h, limpeza periódica, reinício

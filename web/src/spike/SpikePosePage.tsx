@@ -20,6 +20,8 @@ import { visionHeartbeatQuality } from "../pose/heartbeat";
 import { cameraErrorMessage } from "./cameraError";
 import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 
 type SourceMode = "none" | "replay" | "webcam";
 
@@ -377,7 +379,8 @@ export function SpikePosePage() {
         : "DEGRADADO — tracking insuficiente; nada é inferido destes frames (RF05)";
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+    <main className="fg-page" style={{ maxWidth: 900 }}>
+      <Brand />
       <h1>FallGuard — Spike: Pose Landmarker local</h1>
       <p>
         <strong>MODO TESTE.</strong> Protótipo experimental; sem validação clínica; nenhum
@@ -519,6 +522,7 @@ export function SpikePosePage() {
           );
         })}
       </section>
+      <SiteFooter />
     </main>
   );
 }

@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 import {
   ensureSession,
   loadSession,
@@ -119,6 +120,7 @@ export function DemoPage() {
         A demonstração pública usa apenas dados fictícios/sintéticos. Nenhum dataset ou gravação humana é redistribuído
         aqui.
       </p>
+      <SiteFooter />
     </main>
   );
 }

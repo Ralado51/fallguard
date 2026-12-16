@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { getTimeline, loadSession, type DemoSession, type Incident, type TimelineEntry } from "../api";
 import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { hour12: false });
 
@@ -119,6 +120,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
           </ol>
         </>
       )}
+      <SiteFooter />
     </main>
   );
 }

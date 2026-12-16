@@ -26,6 +26,7 @@ import {
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
 import { Brand } from "../ui/Brand";
+import { SiteFooter } from "../ui/SiteFooter";
 
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
@@ -449,6 +450,7 @@ export function CarePage() {
           )}
         </>
       )}
+      <SiteFooter />
     </main>
   );
 }
