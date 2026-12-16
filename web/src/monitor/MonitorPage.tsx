@@ -1,0 +1,149 @@
+/**
+ * /monitor — sensores em MODO TESTE: replay IMU local (RF06/RF07) e cobertura.
+ * O arquivo é identificado pelo manifesto (hash), nunca por escolha manual; o nome do
+ * arquivo nunca sai do navegador. Só features são enviadas ao backend.
+ */
+import { useEffect, useRef, useState } from "react";
+import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type EvidenceAck } from "../api";
+import { loadManifest } from "../samples";
+import type { SampleEntry } from "../samples";
+import { replayImuFile } from "../imu/replay";
+import type { ImuEvidence, ImuWindowAnalysis } from "../imu/imu";
+
+export function MonitorPage() {
+  const [session, setSession] = useState<DemoSession | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState("Escolha um arquivo CSV de IMU (rotulado pelo manifesto) para replay local.");
+  const [manifest, setManifest] = useState<SampleEntry[]>([]);
+  const [analysis, setAnalysis] = useState<ImuWindowAnalysis | null>(null);
+  const [evidence, setEvidence] = useState<ImuEvidence | null>(null);
+  const [delivery, setDelivery] = useState<EvidenceAck | null>(null);
+  const [label, setLabel] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const streamIdRef = useRef(`imu-${crypto.randomUUID()}`);
+
+  useEffect(() => {
+    ensureSession()
+      .then(setSession)
+      .catch((e) => setError(`Sessão indisponível: ${String((e as Error).message)}`));
+    loadManifest()
+      .then(setManifest)
+      .catch(() => setManifest([]));
+  }, []);
+
+  const onFile = async (file: File) => {
+    if (!session) return;
+    setError(null);
+    setDelivery(null);
+    setStatus("Identificando entrada pelo manifesto…");
+    try {
+      const r = await replayImuFile(file, manifest, {
+        sessionId: session.session_id,
+        subjectRef: session.subject_ref,
+        eventId: `evt-imu-${crypto.randomUUID()}`,
+        sequence: ++seqRef.current,
+      });
+      setLabel(
+        `${r.identity.inputMode} · ${r.identity.sourceId}${r.identity.verified ? "" : " (FONTE NÃO VERIFICADA)"} · proveniência ${r.identity.provenanceRef}`,
+      );
+      setAnalysis(r.analysis);
+      setEvidence(r.evidence);
+      // Heartbeat IMU: cobertura reflete a janela analisada (VALID → disponível; INVALID → degradada).
+      await sendHeartbeat(session, {
+        schema_version: "1.0",
+        modality: "IMU",
+        input_mode: r.identity.inputMode,
+        source_id: r.identity.sourceId,
+        stream_id: streamIdRef.current,
+        sent_at: new Date().toISOString(),
+        sequence: seqRef.current,
+        active: true,
+        quality:
+          r.analysis.state === "VALID"
+            ? { state: "VALID", reasons: [] }
+            : { state: "DEGRADED", reasons: r.analysis.reasons.slice(0, 16) },
+      }).catch(() => undefined);
+      const ack = await postEvidence(session, r.evidence);
+      setDelivery(ack);
+      setStatus("Janela IMU processada localmente; só features foram enviadas.");
+    } catch (e) {
+      setStatus(`Falha no replay IMU: ${String((e as Error).message)}`);
+    }
+  };
+
+  return (
+    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
+      <div role="status" style={{ background: "#fff3cd", color: "#5c4400", padding: "8px 12px", borderRadius: 6, fontWeight: 600 }}>
+        MODO TESTE · protótipo experimental · sem validação clínica
+      </div>
+      <h1>Monitor de sensores (replay IMU)</h1>
+      <p>
+        <a href="/demo">/demo</a> · <a href="/care">/care</a> · <a href="/spike.html">captura de pose (visão)</a>
+      </p>
+      {error && <p role="alert" style={{ color: "#a00000" }}>{error}</p>}
+      <p style={{ fontSize: 13 }}>
+        Sessão: <code>{session?.session_id ?? "conectando…"}</code>
+      </p>
+
+      <label style={{ border: "1px solid #555", padding: "8px 12px", borderRadius: 6, cursor: "pointer", display: "inline-block" }}>
+        Escolher CSV de IMU (replay local)
+        <input
+          data-testid="imu-file"
+          type="file"
+          accept=".csv,text/csv"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void onFile(f);
+          }}
+        />
+      </label>
+
+      <p data-testid="imu-status" role="status" style={{ marginTop: 12 }}>
+        {status}
+      </p>
+
+      {label && (
+        <p data-testid="imu-label" style={{ fontSize: 13, padding: 8, background: "#eef6ee", borderRadius: 6 }}>
+          Entrada <strong>{label}</strong>
+        </p>
+      )}
+
+      {analysis && (
+        <section data-testid="imu-analysis" aria-label="Análise da janela IMU" style={{ fontSize: 13 }}>
+          <h2 style={{ fontSize: 16 }}>Janela analisada (imu-rules-v1)</h2>
+          <p>
+            Estado: <strong>{analysis.state}</strong>
+            {analysis.reasons.length > 0 && (
+              <>
+                {" "}· motivos: <code>{analysis.reasons.join(", ")}</code>
+              </>
+            )}
+          </p>
+          <p>
+            Taxa efetiva: {analysis.sampling_rate_hz ?? "—"} Hz · janela: {analysis.window_s ?? "—"} s · pico de
+            aceleração: {analysis.magnitude_peak_ms2 ?? "—"} m/s² · pico angular:{" "}
+            {analysis.angular_velocity_peak_rad_s ?? "—"} rad/s · recuperação: {analysis.recovery_s ?? "—"} s
+          </p>
+          <p>
+            Classificação: <strong>{analysis.state === "VALID" ? (analysis.impact_detected ? "POSSIBLE_IMPACT_TRANSITION" : "NO_IMPACT_OBSERVED") : "janela inválida (não gera candidato)"}</strong>
+          </p>
+        </section>
+      )}
+
+      {evidence && (
+        <section data-testid="imu-delivery" style={{ fontSize: 13 }}>
+          <h2 style={{ fontSize: 16 }}>Entrega ao backend</h2>
+          <p>
+            {delivery
+              ? `Evidência ${delivery.status} (${evidence.event_id}) · incidente ${delivery.incident_id ?? "nenhum (janela inválida/observação)"}`
+              : "Enviando…"}
+          </p>
+          {evidence.quality.state !== "VALID" && (
+            <p role="alert">Janela inválida registrada com motivo; nenhum dado ausente foi tratado como normal (RF07).</p>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}

@@ -55,9 +55,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Reinício em uma aba:** se a demo for reiniciada no /care, uma aba do spike aberta continua
   com a credencial antiga em memória; os envios dela passam a falhar com "FALHA NA ENTREGA"
   (visível, sem entrega falsa) até recarregar a página.
-- **Um incidente por evidência candidata:** ainda não há agrupamento de várias evidências num
-  mesmo incidente, nem fusão com IMU (G2). Duplicatas exatas são idempotentes; eventos
-  distintos geram incidentes distintos.
+- **Agrupamento:** evidências VISION e IMU candidatas na mesma janela (±2 s, mesmo sujeito)
+  fundem em um incidente (RF08); duas evidências da mesma modalidade ou fora da janela geram
+  incidentes distintos. Duplicatas exatas são idempotentes.
 - **Cobertura:** o módulo de cobertura existe (`backend/app/coverage.py`, migração
   `0002_coverage.sql`), com estados UNKNOWN/AVAILABLE/DEGRADED/UNAVAILABLE e agregado
   NO_COVERAGE (RF11, RF12). `coverage_snapshot` do incidente registra o estado conhecido no
@@ -82,8 +82,8 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   em até 35 s (watchdog), ou na hora se o navegador sinalizar `offline`. A latência medida em
   teste local (notify → evento) foi < 1 s, sem valor de desempenho (PRD §9.2.8).
 - **Ciclo de vida:** check-in, alerta de teste, recebimento técnico, reconhecimento e resolução existem (RF13–RF19), com papéis ainda não separados: o mesmo token de sessão faz todas as ações. O timeout de check-in (padrão 10 s, `FG_CHECKIN_TIMEOUT_S`) é de demonstração. Recebimento é confirmado pelo próprio painel ao ver o alerta via SSE; reconhecer não registra atendimento.
-- **Rota `/care` em produção:** depende do fallback SPA do servidor (o Vite dev/preview já
-  faz isso). O servidor de produção ainda não existe.
+- **Rotas em produção:** o fallback SPA existe no Vite dev/preview e no Caddy de `deploy/`.
+  O deploy público **não foi executado nem verificado** (exige host/domínio/credenciais do PO).
 
 ## Rotulagem de entradas e testes de câmera (correção pós-auditoria)
 

@@ -312,6 +312,13 @@ export function CarePage() {
                   <div style={{ fontSize: 18, fontWeight: 700 }}>
                     <span data-testid="incident-status">{inc.status}</span>: {STATUS_LABEL[inc.status] ?? inc.status}
                   </div>
+                  <a
+                    data-testid="incident-page-link"
+                    href={`/incidents/${encodeURIComponent(inc.incident_id)}`}
+                    style={{ fontSize: 13 }}
+                  >
+                    Abrir página do incidente (timeline completa)
+                  </a>
                   <div style={{ fontSize: 14 }}>
                     Criado {fmt(inc.created_at)} · motivo: <code>{inc.reasons.join(", ")}</code> · regra{" "}
                     <code>{inc.rule_version}</code>

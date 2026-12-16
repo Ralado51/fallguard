@@ -1,0 +1,25 @@
+{$FG_PUBLIC_HOST} {
+	encode gzip
+
+	# CSP também como cabeçalho HTTP (PRD §10; ADR-0003): nenhuma conexão externa.
+	header {
+		Content-Security-Policy "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# API na mesma origem (SSE sem buffer).
+	handle /v1/* {
+		reverse_proxy backend:8000 {
+			flush_interval -1
+		}
+	}
+
+	# SPA: /demo, /monitor, /care, /incidents/{id} → index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

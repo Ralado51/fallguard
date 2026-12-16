@@ -20,9 +20,12 @@ Limitações conhecidas: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 | Pose local no navegador (MediaPipe), CSP sem conexões externas | Implementado; validado tecnicamente com entrada **sintética** e câmera **fake** |
 | Qualidade de tracking (RF05) e detector visual por regras | Implementado; validado só com landmarks **sintéticos**; validação humana pendente |
 | Sessões de demo, evidências (validação de formato e semântica), incidente CANDIDATE, timeline | Implementado sobre PostgreSQL |
-| Painel do cuidador `/care` em tempo real (SSE) | Implementado: lista e timeline; sem reconhecer/resolver ainda |
+| Painel do cuidador `/care` em tempo real (SSE) | Implementado: cobertura, timeline, check-in, alerta de teste, recebimento, reconhecimento e resolução (RF13–RF19) |
+| Replay IMU (RF06/RF07) e fusão tardia determinística (RF08–RF10) | Implementado e validado só com fixture **SINTÉTICA**; sem dataset pareado |
+| Cobertura por modalidade e heartbeat (RF11/RF12) | Implementado; IMU alimentada pelo replay sintético |
+| Rotas `/demo`, `/monitor`, `/care`, `/incidents/{id}` | Implementado; `/benchmark` **não implementado** (RF26) |
 | Reinício da demo e limpeza de sessões expiradas | Implementado |
-| Replay IMU, fusão, cobertura/heartbeat, check-in, alertas, ACK/resolução, benchmark | **Não implementado ainda** |
+| Deploy público (RF01) | Artefatos em `deploy/` (Docker Compose + Caddy/HTTPS); **não executado nem verificado** |
 | Fluxo ponta a ponta com entrada humana real (G1) | **Não verificado** (HV-01) |
 
 Gates G0 e G1: **não aprovados** (ver TRACEABILITY).
@@ -30,11 +33,12 @@ Gates G0 e G1: **não aprovados** (ver TRACEABILITY).
 ## Estrutura
 
 ```
-web/        React + TypeScript + Vite: captura (/spike.html), painel do cuidador (/care)
-backend/    FastAPI único sobre PostgreSQL: sessões, evidências, incidentes, timeline, SSE
+web/        React + TypeScript + Vite: /demo, /monitor, /care, /incidents/{id}, /spike.html
+backend/    FastAPI único sobre PostgreSQL: gateway, cobertura, fusão, incidentes, timeline, SSE
 contracts/  Contrato de evidência gerado pelo cliente e verificado pelo backend
+deploy/     Docker Compose + Caddy (HTTPS) — artefatos de deploy inicial (não executados)
 samples/    Catálogo de entradas autorizadas (só metadados; mídia fora do Git)
-tools/      Gerador de fixtures sintéticas; PostgreSQL local de desenvolvimento
+tools/      Geradores de fixtures sintéticas (vídeo e IMU); PostgreSQL local de desenvolvimento
 docs/       PRD, ADRs, rastreabilidade, backlog humano, limitações, auditoria, datasets
 ```
 
@@ -69,13 +73,14 @@ chega ao backend pela API.
 |---|---|---|
 | POST | `/v1/demo/sessions` | Cria sessão efêmera (token Bearer, 24 h) com sujeito fictício |
 | DELETE | `/v1/demo/session` | Encerra a sessão e apaga todos os dados dela (RF24) |
-| POST | `/v1/evidence` | Ingestão idempotente por `(session_id, event_id)`, com validação semântica: 201 nova, 200 duplicata, 409 conflito, 422 incoerente |
-| GET | `/v1/incidents` | Incidentes da própria sessão |
-| GET | `/v1/incidents/{id}/timeline` | Evidências e transições (outra sessão → 404) |
-| GET | `/v1/events/stream` | SSE da sessão: snapshot ao conectar, incidentes em tempo real, heartbeat |
+| POST | `/v1/evidence` | Ingestão idempotente por `(session_id, event_id)`, validação semântica e fusão tardia: 201 nova, 200 duplicata, 409 conflito, 422 incoerente |
+| POST | `/v1/coverage/heartbeat` · GET `/v1/coverage` | Heartbeat e cobertura por modalidade (RF11/RF12) |
+| POST | `/v1/incidents/manual` | Pedido manual de ajuda em modo TESTE (RF13) |
+| GET | `/v1/incidents` · GET `/v1/incidents/{id}/timeline` | Incidentes da própria sessão e timeline (outra sessão → 404) |
+| POST | `/v1/incidents/{id}/check-in` · `/receipt` · `/ack` · `/resolve` | Check-in, recebimento técnico, reconhecimento e resolução (RF15–RF19) |
+| GET | `/v1/events/stream` | SSE da sessão: snapshot ao conectar, incidentes/cobertura em tempo real, heartbeat |
 
-As demais rotas do PRD §8.5 (heartbeat de cobertura, pedido manual, check-in, recebimento,
-reconhecimento, resolução) ainda não existem.
+Todas as rotas do PRD §8.5 existem. O benchmark (RF26) ainda não existe.
 
 ### Testes
 
@@ -108,8 +113,9 @@ O wasm e o modelo do MediaPipe são servidos pela própria origem (`npm run asse
 fixado). A CSP `connect-src 'self'` bloqueia conexões externas, inclusive a telemetria do
 MediaPipe (ADR-0003).
 
-A única amostra catalogada hoje é **sintética** (figura animada, `tools/fixtures/`); ela **não**
-aciona o detector de ponta a ponta.
+As únicas amostras catalogadas são **sintéticas** (figura animada e série IMU, `tools/fixtures/`).
+A figura animada **não** aciona o detector de ponta a ponta; a série IMU exercita RF06–RF10 em
+`/monitor`. Nenhuma é validação em humanos.
 
 ## Dados
 
@@ -121,4 +127,4 @@ na fonte em 16/12/2026, mas nenhum dataset foi aprovado nem obtido pelo PO:
 
 Câmera só com permissão explícita (liberada ao parar), sem áudio, sem gravação de vídeo bruto,
 nome de arquivo nunca sai do navegador, sujeitos fictícios, segredos fora do Git. A URL pública
-da demo ainda não existe.
+da demo ainda não foi publicada: os artefatos estão em `deploy/` (ver `deploy/README.md`).

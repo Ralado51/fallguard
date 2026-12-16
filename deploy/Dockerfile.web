@@ -1,0 +1,27 @@
+# FallGuard web (build estático React/Vite) — servido pelo Caddy (HTTPS) na mesma origem do /v1.
+# O build gera as fixtures SINTÉTICAS autorais (vídeo e IMU) e os assets do MediaPipe
+# self-hosted; nenhum dataset é baixado ou redistribuído.
+FROM node:24-bookworm-slim AS build
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --break-system-packages --no-cache-dir numpy imageio imageio-ffmpeg
+
+WORKDIR /app
+COPY web/package.json web/package-lock.json ./web/
+RUN cd web && npm ci
+
+COPY tools ./tools
+COPY samples ./samples
+COPY web ./web
+
+# Fixtures sintéticas + assets self-hosted + manifesto de amostras (hashes locais).
+RUN mkdir -p data/samples \
+    && python3 tools/fixtures/gen_synthetic_imu.py data/samples \
+    && python3 tools/fixtures/gen_synthetic_video.py data/samples \
+    && cd web && npm run build
+
+FROM caddy:2-alpine
+COPY --from=build /app/web/dist /srv
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+EXPOSE 80 443

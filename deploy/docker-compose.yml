@@ -1,0 +1,55 @@
+# FallGuard — deploy inicial (PRD §8: Docker Compose, HTTPS, infraestrutura isolada).
+# Segredos NUNCA ficam no repositório: use --env-file com um arquivo fora do Git.
+# Variáveis obrigatórias: FG_DB_PASSWORD, FG_PUBLIC_HOST (domínio com DNS apontando para o host).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fallguard
+      POSTGRES_USER: fallguard
+      POSTGRES_PASSWORD: ${FG_DB_PASSWORD:?defina FG_DB_PASSWORD fora do Git}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fallguard -d fallguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FG_DATABASE_URL: postgresql://fallguard:${FG_DB_PASSWORD}@db:5432/fallguard
+      FG_PURGE_INTERVAL_S: "600"
+      FG_CHECKIN_TIMEOUT_S: "10"
+      FG_SSE_HEARTBEAT_S: "15"
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      FG_PUBLIC_HOST: ${FG_PUBLIC_HOST:?defina FG_PUBLIC_HOST (domínio público)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,35 @@
+# Deploy inicial (protótipo, modo TESTE)
+
+Artefatos de deploy para a URL pública da demo (RF01, M10). **Ainda não executado nem
+verificado neste repositório**: exige host/VPS, domínio com DNS e credenciais próprios do PO.
+
+## O que sobe
+
+- `db` — PostgreSQL 16 (dados efêmeros; sessões expiram e são apagadas em ≤ 24 h).
+- `backend` — FastAPI (`deploy/Dockerfile.backend`), migrações aplicadas na subida.
+- `web` — build estático Vite + Caddy com HTTPS automático (`deploy/Dockerfile.web`),
+  proxy same-origin `/v1/*` com SSE sem buffer, fallback SPA para `/demo`, `/monitor`,
+  `/care`, `/incidents/{id}`, e CSP também como cabeçalho HTTP.
+
+O build web gera as fixtures **SINTÉTICAS** autorais (vídeo e série IMU) e os assets
+self-hosted do MediaPipe; nenhum dataset é baixado ou redistribuído.
+
+## Subir
+
+1. Crie um arquivo de ambiente **fora do Git** (ex.: `/etc/fallguard/deploy.env`) com:
+   ```
+   FG_DB_PASSWORD=<senha forte>
+   FG_PUBLIC_HOST=demo.exemplo.org
+   ```
+2. Aponte o DNS do domínio para o host e libere as portas 80/443.
+3. No host, a partir da raiz do repositório:
+   ```bash
+   docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
+   ```
+4. Verifique `https://<FG_PUBLIC_HOST>/healthz` e abra `https://<FG_PUBLIC_HOST>/demo`.
+
+## Limitações deste deploy
+
+- Não há CI/CD nem backup: o banco é descartável por desenho (dados de demo).
+- Sem rate limiting; papéis de demo ainda não separados (ver `docs/LIMITATIONS.md`).
+- O deploy real precisa ser validado em nova sessão pública (PRD §12, DoD) pelo PO.
