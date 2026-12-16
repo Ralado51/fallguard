@@ -14,7 +14,7 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 
 | Gate | Status | Motivo |
 |---|---|---|
-| G0 | **Não aprovado** | Nenhuma licença confirmada na fonte; captura validada só com sintético; nenhuma fonte humana autorizada; evidência Nexus não registrada; aprovação no evento não confirmada |
+| G0 | **Não aprovado** | Licenças verificadas na fonte em 16/12 (FallAllD CC BY 4.0; UR Fall CC BY-NC-SA 4.0; UP-Fall, UMAFall, KFall sem licença; SisFall, FARSEEING não verificados), mas nenhum dataset aprovado e obtido pelo PO; captura validada só com sintético; nenhuma fonte humana autorizada; evidência Nexus não registrada; aprovação no evento não confirmada |
 | G1 | **Não aprovado** | Cadeia entrada → evidência → incidente → cuidador implementada, mas nenhuma entrada real passou por ela (HV-01) |
 
 ## Requisitos
