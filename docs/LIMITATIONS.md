@@ -193,7 +193,11 @@ O que **não** foi corrigido / segue em aberto:
   com `prefers-color-scheme`. Cabeçalho (logo) e rodapé (somente texto) consistentes nas
   rotas; `/spike.html` também importa o CSS global. **Sem revisão visual com pessoas**; a
   comparação foi feita por capturas de tela em Chromium headless (desktop tema escuro e
-  celular 390×844), fora do Git.
+  celular 390×844), fora do Git. A identidade (cabeçalho escuro-teal com navegação, rodapé
+  com links ao repositório público, botões primário/secundário/perigo com ícone+texto,
+  cartões, tabelas e timelines) foi aplicada em todas as rotas (`/`, `/demo`, `/care`,
+  `/monitor`, `/incidents/{id}`, `/benchmark`, `/spike.html`); o conteúdo operacional segue
+  em fundo claro de alto contraste. **Sem revisão com pessoas** nem leitor de tela.
 - Tokens CSS em `web/src/index.css` (`--fg-*`); logo/favicon SVG originais em `web/public/`.
   Rótulos LIVE/REPLAY/SYNTHETIC usam selos com cor, ícone e texto. A página inicial `/`
   descreve o que o código faz hoje (sessão efêmera de 24 h, limpeza periódica, reinício

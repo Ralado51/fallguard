@@ -5,8 +5,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type EvidenceAck } from "../api";
-import { Brand } from "../ui/Brand";
 import { SiteFooter } from "../ui/SiteFooter";
+import { SiteHeader } from "../ui/SiteHeader";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { loadManifest } from "../samples";
 import type { SampleEntry } from "../samples";
@@ -89,84 +89,110 @@ export function MonitorPage() {
   };
 
   return (
-    <main className="fg-page">
-      <Brand />
-      <div role="status" className="fg-banner">
-        MODO TESTE · protótipo experimental · sem validação clínica
-      </div>
-      <h1>Monitor de sensores (replay IMU)</h1>
-      <p>
-        <a href="/demo">/demo</a> · <a href="/care">/care</a> · <a href="/spike.html">captura de pose (visão)</a>
-      </p>
-      {error && <p role="alert" className="fg-alert">{error}</p>}
-      <p style={{ fontSize: 13 }}>
-        Sessão: <code>{session?.session_id ?? "conectando…"}</code>
-      </p>
-
-      <label className="fg-card" style={{ cursor: "pointer", display: "inline-block" }}>
-        Escolher CSV de IMU (replay local)
-        <input
-          data-testid="imu-file"
-          type="file"
-          accept=".csv,text/csv"
-          style={{ display: "none" }}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void onFile(f);
-          }}
-        />
-      </label>
-
-      <p data-testid="imu-status" role="status" style={{ marginTop: 12 }}>
-        {status}
-      </p>
-
-      {label && (
-        <p data-testid="imu-label" className="fg-card" style={{ fontSize: 13 }}>
-          Entrada <InputModeBadge mode={inputMode} verified={verified} /> · <strong>{label}</strong>
+    <>
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <SiteHeader />
+      <main id="conteudo" tabIndex={-1} className="fg-page">
+        <div role="status" className="fg-banner">
+          MODO TESTE · protótipo experimental · sem validação clínica
+        </div>
+        <h1>Monitor de sensores (replay IMU)</h1>
+        {error && (
+          <p role="alert" className="fg-alert">
+            <span aria-hidden="true">⚠</span> {error}
+          </p>
+        )}
+        <p className="fg-muted" style={{ fontSize: 13 }}>
+          Sessão: <code>{session?.session_id ?? "conectando…"}</code>
         </p>
-      )}
 
-      {analysis && (
-        <section data-testid="imu-analysis" aria-label="Análise da janela IMU" style={{ fontSize: 13 }}>
-          <h2 style={{ fontSize: 16 }}>Janela analisada (imu-rules-v1)</h2>
-          <p>
-            Estado: <strong>{analysis.state}</strong>
-            {analysis.reasons.length > 0 && (
-              <>
-                {" "}· motivos: <code>{analysis.reasons.join(", ")}</code>
-              </>
-            )}
+        <section className="fg-section-card">
+          <h2 className="fg-card-title">Replay IMU local</h2>
+          <p className="fg-muted" style={{ fontSize: 13 }}>
+            O arquivo é identificado pelo manifesto (hash); o nome do arquivo nunca sai do navegador. Só features são
+            enviadas ao backend.
           </p>
-          <p>
-            Taxa efetiva: {analysis.sampling_rate_hz ?? "—"} Hz · janela: {analysis.window_s ?? "—"} s · pico de
-            aceleração: {analysis.magnitude_peak_ms2 ?? "—"} m/s² · pico angular:{" "}
-            {analysis.angular_velocity_peak_rad_s ?? "—"} rad/s · recuperação: {analysis.recovery_s ?? "—"} s
-          </p>
-          <p>
-            Classificação: <strong>{analysis.state === "VALID" ? (analysis.impact_detected ? "POSSIBLE_IMPACT_TRANSITION" : "NO_IMPACT_OBSERVED") : "janela inválida (não gera candidato)"}</strong>
+          <label className="fg-btn fg-btn-primary fg-file-btn">
+            Escolher CSV de IMU (replay local)
+            <input
+              data-testid="imu-file"
+              type="file"
+              accept=".csv,text/csv"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void onFile(f);
+              }}
+            />
+          </label>
+          <p data-testid="imu-status" role="status" style={{ marginTop: 12 }}>
+            {status}
           </p>
         </section>
-      )}
 
-      {evidence && (
-        <section data-testid="imu-delivery" style={{ fontSize: 13 }}>
-          <h2 style={{ fontSize: 16 }}>Entrega ao backend</h2>
-          <p data-testid="imu-delivery-state" role={delivery?.state === "failed" ? "alert" : undefined} style={{ fontWeight: 600, color: delivery?.state === "failed" ? "#a00000" : undefined }}>
-            {!delivery
-              ? "Enviando…"
-              : delivery.state === "sending"
+        {label && (
+          <p data-testid="imu-label" className="fg-card" style={{ fontSize: 13, marginTop: 12 }}>
+            Entrada <InputModeBadge mode={inputMode} verified={verified} /> · <strong>{label}</strong>
+          </p>
+        )}
+
+        {analysis && (
+          <section data-testid="imu-analysis" aria-label="Análise da janela IMU" className="fg-section-card" style={{ fontSize: 13, marginTop: 12 }}>
+            <h2 className="fg-card-title">Janela analisada (imu-rules-v1)</h2>
+            <p>
+              Estado: <strong>{analysis.state}</strong>
+              {analysis.reasons.length > 0 && (
+                <>
+                  {" "}· motivos: <code>{analysis.reasons.join(", ")}</code>
+                </>
+              )}
+            </p>
+            <p>
+              Taxa efetiva: {analysis.sampling_rate_hz ?? "—"} Hz · janela: {analysis.window_s ?? "—"} s · pico de
+              aceleração: {analysis.magnitude_peak_ms2 ?? "—"} m/s² · pico angular:{" "}
+              {analysis.angular_velocity_peak_rad_s ?? "—"} rad/s · recuperação: {analysis.recovery_s ?? "—"} s
+            </p>
+            <p>
+              Classificação:{" "}
+              <strong>
+                {analysis.state === "VALID"
+                  ? analysis.impact_detected
+                    ? "POSSIBLE_IMPACT_TRANSITION"
+                    : "NO_IMPACT_OBSERVED"
+                  : "janela inválida (não gera candidato)"}
+              </strong>
+            </p>
+          </section>
+        )}
+
+        {evidence && (
+          <section data-testid="imu-delivery" className="fg-section-card" style={{ fontSize: 13, marginTop: 12 }}>
+            <h2 className="fg-card-title">Entrega ao backend</h2>
+            <p
+              data-testid="imu-delivery-state"
+              role={delivery?.state === "failed" ? "alert" : undefined}
+              className={delivery?.state === "failed" ? "fg-alert" : undefined}
+              style={{ fontWeight: 600 }}
+            >
+              {delivery?.state === "failed" && <span aria-hidden="true">⚠ </span>}
+              {!delivery
                 ? "Enviando…"
-                : delivery.state === "failed"
-                  ? `FALHA NA ENTREGA: ${delivery.reason}`
-                  : `${delivery.state === "accepted" ? "Evidência aceita" : "Evidência já recebida (duplicata, idempotente)"} (${evidence.event_id}) · incidente ${delivery.ack.incident_id ?? "nenhum (janela inválida/observação)"}`}
-          </p>
-          {evidence.quality.state !== "VALID" && (
-            <p role="alert">Janela inválida registrada com motivo; nenhum dado ausente foi tratado como normal (RF07).</p>
-          )}
-        </section>
-      )}
-      <SiteFooter />
-    </main>
+                : delivery.state === "sending"
+                  ? "Enviando…"
+                  : delivery.state === "failed"
+                    ? `FALHA NA ENTREGA: ${delivery.reason}`
+                    : `${delivery.state === "accepted" ? "Evidência aceita" : "Evidência já recebida (duplicata, idempotente)"} (${evidence.event_id}) · incidente ${delivery.ack.incident_id ?? "nenhum (janela inválida/observação)"}`}
+            </p>
+            {evidence.quality.state !== "VALID" && (
+              <p role="alert" className="fg-alert">
+                <span aria-hidden="true">⚠</span> Janela inválida registrada com motivo; nenhum dado ausente foi tratado
+                como normal (RF07).
+              </p>
+            )}
+          </section>
+        )}
+        <SiteFooter />
+      </main>
+    </>
   );
 }
