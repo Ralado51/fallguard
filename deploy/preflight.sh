@@ -43,17 +43,20 @@ if ! command -v openssl >/dev/null 2>&1; then
   fail "openssl não instalado (apt-get install -y openssl)"
 else
   # Handshake TLS usando o IP esperado e SNI do host (não depende da propagação completa).
-  if openssl s_client -servername "$HOST" -connect "${EXPECTED_IP}:443" -brief </dev/null 2>/dev/null | grep -q "Protocol version"; then
-    ok "TLS responde em ${EXPECTED_IP}:443 para $HOST (Traefik compartilhado)"
+  # FAIL só se o Traefik não responder; certificado ainda não emitido é AVISO (o roteador só
+  # existe depois do primeiro `up`). Evita SIGPIPE do pipefail capturando a saída primeiro.
+  tls_out=$(openssl s_client -servername "$HOST" -connect "${EXPECTED_IP}:443" -brief </dev/null 2>&1 || true)
+  if printf '%s' "$tls_out" | grep -q "Protocol version"; then
+    ok "Traefik responde por TLS em ${EXPECTED_IP}:443 para $HOST"
   else
-    fail "não foi possível completar TLS em ${EXPECTED_IP}:443 para $HOST (Traefik/porta 443?)"
+    fail "Traefik não respondeu por TLS em ${EXPECTED_IP}:443 para $HOST (verifique rede/porta 443)"
   fi
-  # Certificado válido para o host: antes do primeiro up o Traefik pode servir o certificado
-  # padrão; nesse caso avisa. O smoke.sh exige certificado válido após o deploy.
+  # Certificado válido para o host: antes do primeiro up o Traefik serve o certificado
+  # padrão; isso é AVISO. O smoke.sh exige certificado válido após o deploy.
   if openssl s_client -servername "$HOST" -connect "${EXPECTED_IP}:443" -verify_hostname "$HOST" -verify_return_error </dev/null >/dev/null 2>&1; then
     ok "certificado TLS válido para $HOST"
   else
-    warn "certificado TLS ainda não válido para $HOST (esperado antes do primeiro up; confira após o smoke)"
+    warn "certificado TLS ainda não válido para $HOST (AVISO: esperado antes do primeiro up; confira com smoke.sh depois)"
   fi
 fi
 

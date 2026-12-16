@@ -32,6 +32,8 @@ services:
       FG_SSE_HEARTBEAT_S: "15"
       # Atrás do Caddy: IP real de X-Forwarded-For no rate limiting (ver docs/TLS_GUIDE.md).
       FG_TRUST_PROXY: "1"
+      # Traefik + nginx do web = 2 proxies confiáveis (IP do cliente contado da direita).
+      FG_TRUSTED_PROXY_HOPS: "2"
       FG_RATE_LIMIT_RPM: "120"
       FG_RATE_LIMIT_SESSION_RPM: "20"
     expose:

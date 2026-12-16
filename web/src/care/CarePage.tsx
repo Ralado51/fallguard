@@ -7,7 +7,7 @@
  *   a lista anterior fica marcada como possivelmente desatualizada (RF22), nunca vazia.
  * - "Nenhum incidente identificado" NÃO significa "pessoa segura" (PRD §10).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   acknowledgeIncident,
   ApiError,
@@ -76,23 +76,29 @@ export function CarePage() {
   const receiptSent = useRef<Set<string>>(new Set());
   const lastEventAt = useRef(0);
 
-  const upsertIncident = (inc: Incident) =>
-    setIncidents((prev) => {
-      const rest = (prev ?? []).filter((i) => i.incident_id !== inc.incident_id);
-      return [inc, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
-    });
+  const upsertIncident = useCallback(
+    (inc: Incident) =>
+      setIncidents((prev) => {
+        const rest = (prev ?? []).filter((i) => i.incident_id !== inc.incident_id);
+        return [inc, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      }),
+    [],
+  );
 
   // RF17: "recebido" só após confirmação técnica. O painel confirma ao receber o alerta pelo stream.
-  const maybeConfirmReceipt = (inc: Incident) => {
-    if (inc.status !== "ALERT_SENT" || receiptSent.current.has(inc.incident_id) || !session) return;
-    receiptSent.current.add(inc.incident_id);
-    sendReceipt(session, inc.incident_id)
-      .then((updated) => upsertIncident(updated))
-      .catch((e) => {
-        receiptSent.current.delete(inc.incident_id);
-        setActionError(`falha ao confirmar recebimento: ${String((e as Error).message)}`);
-      });
-  };
+  const maybeConfirmReceipt = useCallback(
+    (inc: Incident) => {
+      if (inc.status !== "ALERT_SENT" || receiptSent.current.has(inc.incident_id) || !session) return;
+      receiptSent.current.add(inc.incident_id);
+      sendReceipt(session, inc.incident_id)
+        .then((updated) => upsertIncident(updated))
+        .catch((e) => {
+          receiptSent.current.delete(inc.incident_id);
+          setActionError(`falha ao confirmar recebimento: ${String((e as Error).message)}`);
+        });
+    },
+    [session, upsertIncident],
+  );
 
   const runAction = async (fn: () => Promise<Incident>) => {
     setActionError(null);
@@ -187,7 +193,7 @@ export function CarePage() {
       window.removeEventListener("offline", onOffline);
       ctrl?.abort();
     };
-  }, [session]);
+  }, [session, maybeConfirmReceipt, upsertIncident]);
 
   useEffect(() => {
     if (!session || !selected) return;

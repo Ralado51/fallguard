@@ -69,7 +69,10 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Rate limiting:** janela deslizante em memória por IP (`FG_RATE_LIMIT_RPM`=120/min nas
   rotas `/v1`; `FG_RATE_LIMIT_SESSION_RPM`=20/min em `POST /v1/demo/sessions`), 429 com
   `Retry-After`. Por processo/instância única; atrás de proxy confiável exige
-  `FG_TRUST_PROXY=1` (ver `docs/TLS_GUIDE.md`). Não substitui WAF nem proteção DDoS.
+  `FG_TRUST_PROXY=1`, e o IP do cliente é o **último salto confiável** contado da direita
+  (`FG_TRUSTED_PROXY_HOPS`, padrão 2 = Traefik + nginx), ignorando X-Forwarded-For forjado
+  à esquerda (teste `test_spoofed_first_xff_is_ignored_by_rate_limit`). Não substitui WAF
+  nem proteção DDoS.
 - **TLS e deploy:** orientação em `docs/TLS_GUIDE.md`; passo a passo de VPS Ubuntu em
   `deploy/VPS_UBUNTU.md` (ordem preflight → build na VPS → up → smoke); `deploy/preflight.sh`
   (DNS via dig, portas 80/443, docker/compose, nomes do env sem imprimir valores) e

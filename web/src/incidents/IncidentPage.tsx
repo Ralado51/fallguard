@@ -14,18 +14,23 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => {
+  useEffect(() => {
     if (!session) return;
-    setError(null);
+    let cancelled = false;
     getTimeline(session, incidentId)
       .then((r) => {
+        if (cancelled) return;
         setIncident(r.incident);
         setTimeline(r.timeline);
+        setError(null);
       })
-      .catch((e) => setError(String((e as Error).message || e)));
-  };
-
-  useEffect(load, [session, incidentId]);
+      .catch((e) => {
+        if (!cancelled) setError(String((e as Error).message || e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, incidentId]);
 
   return (
     <main className="fg-page">

@@ -23,7 +23,7 @@ from . import incidents as life
 from .benchmark import run_benchmark
 from .db.migrate import migrate
 from .events import session_events
-from .ratelimit import build_rate_limiters, retry_after_header
+from .ratelimit import build_rate_limiters, client_ip_from_forwarded, retry_after_header
 from .models import (
     CheckInIn,
     EvidenceAck,
@@ -108,11 +108,11 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def _client_ip(request: Request) -> str:
+    remote = request.client.host if request.client else "unknown"
     if os.environ.get("FG_TRUST_PROXY") == "1":
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+        hops = int(os.environ.get("FG_TRUSTED_PROXY_HOPS", "2"))
+        return client_ip_from_forwarded(remote, request.headers.get("x-forwarded-for"), hops)
+    return remote
 
 
 @app.middleware("http")
