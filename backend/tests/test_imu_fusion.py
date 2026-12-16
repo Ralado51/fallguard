@@ -248,3 +248,116 @@ def test_rf10_divergent_signal_does_not_touch_resolved_incident(client):
     assert after["status"] == "RESOLVED"
     assert after["audit_version"] == before["audit_version"]
     assert after["updated_at"] == before["updated_at"]
+
+
+# --- bordas da fusão (RF08–RF10, RF20, RF21) -----------------------------------
+
+
+def test_duplicate_evidence_does_not_duplicate_fusion(client):
+    s = new_session(client)
+    t = now_iso()
+    rv = client.post("/v1/evidence", json=evidence(s, "evt-vis", observed_at=t), headers=auth(s))
+    inc_id = rv.json()["incident_id"]
+    ri = client.post("/v1/evidence", json=imu_evidence(s, "evt-imu", observed_at=t), headers=auth(s))
+    assert ri.status_code == 201 and ri.json()["incident_id"] == inc_id
+    # Reenvio idêntico da evidência IMU: 200 duplicate, sem novo incidente nem nova entrada de fusão.
+    dup = client.post("/v1/evidence", json=imu_evidence(s, "evt-imu", observed_at=t), headers=auth(s))
+    assert dup.status_code == 200 and dup.json()["status"] == "duplicate"
+    assert dup.json()["incident_id"] == inc_id
+    assert len(client.get("/v1/incidents", headers=auth(s)).json()) == 1
+    tl = client.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s)).json()["timeline"]
+    assert sum(1 for e in tl if e["type"] == "FUSION") == 1
+    # Mesmo event_id com conteúdo diferente → 409 (sem efeito colateral).
+    changed = imu_evidence(s, "evt-imu", observed_at=t, sequence=2)
+    assert client.post("/v1/evidence", json=changed, headers=auth(s)).status_code == 409
+    tl2 = client.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s)).json()["timeline"]
+    assert len(tl2) == len(tl)
+
+
+def test_late_cross_modality_evidence_outside_window_is_not_fused(client):
+    s = new_session(client)
+    t = datetime.now(UTC)
+    # Visão observada em t; IMU chega depois mas foi observado 30 s antes (fora da janela de 2 s).
+    rv = client.post("/v1/evidence", json=evidence(s, "evt-vis", observed_at=t.isoformat()), headers=auth(s))
+    inc_v = rv.json()["incident_id"]
+    late_t = (t - timedelta(seconds=30)).isoformat()
+    ri = client.post("/v1/evidence", json=imu_evidence(s, "evt-imu", observed_at=late_t), headers=auth(s))
+    assert ri.status_code == 201, ri.text
+    assert ri.json()["incident_id"] != inc_v
+    assert len(client.get("/v1/incidents", headers=auth(s)).json()) == 2
+    tl = client.get(f"/v1/incidents/{ri.json()['incident_id']}/timeline", headers=auth(s)).json()["timeline"]
+    ev = tl[0]["evidence"]
+    assert ev["delay_s"] >= 25  # atraso registrado
+    assert not any(e["type"] == "FUSION" for e in tl)
+
+
+def test_out_of_order_cross_modality_still_fuses_within_window(client):
+    s = new_session(client)
+    t = datetime.now(UTC)
+    # IMU observado em t+0.5 chega primeiro; visão observada em t chega depois (ordem invertida).
+    ri = client.post(
+        "/v1/evidence",
+        json=imu_evidence(s, "evt-imu", observed_at=(t + timedelta(seconds=0.5)).isoformat()),
+        headers=auth(s),
+    )
+    inc_id = ri.json()["incident_id"]
+    rv = client.post("/v1/evidence", json=evidence(s, "evt-vis", observed_at=t.isoformat()), headers=auth(s))
+    assert rv.status_code == 201, rv.text
+    assert rv.json()["incident_id"] == inc_id
+    assert len(client.get("/v1/incidents", headers=auth(s)).json()) == 1
+    tl = client.get(f"/v1/incidents/{inc_id}/timeline", headers=auth(s)).json()["timeline"]
+    assert any(e["type"] == "FUSION" and "fusion:candidate_pair" in e["reasons"] for e in tl)
+
+
+def test_out_of_order_same_stream_late_evidence_does_not_fuse_or_regress(client):
+    s = new_session(client)
+    t = datetime.now(UTC)
+    rv = client.post("/v1/evidence", json=evidence(s, "evt-vis-2", sequence=2, observed_at=t.isoformat()), headers=auth(s))
+    inc_id = rv.json()["incident_id"]
+    # Mesma fonte/stream com sequência regressiva e observação antiga: fora de ordem, fora da janela.
+    old = evidence(s, "evt-vis-1", sequence=1, observed_at=(t - timedelta(seconds=60)).isoformat())
+    r = client.post("/v1/evidence", json=old, headers=auth(s))
+    assert r.status_code == 201, r.text
+    tl_new = client.get(f"/v1/incidents/{r.json()['incident_id']}/timeline", headers=auth(s)).json()["timeline"]
+    ev = tl_new[0]["evidence"]
+    assert ev["ordering"] == "out_of_order"
+    assert ev["delay_s"] >= 55
+    # Incidente original intocado.
+    orig = [i for i in client.get("/v1/incidents", headers=auth(s)).json() if i["incident_id"] == inc_id][0]
+    assert orig["audit_version"] == 2
+
+
+def test_divergence_after_acknowledged_keeps_state(client):
+    s = new_session(client)
+    t = now_iso()
+    inc_id = client.post("/v1/evidence", json=evidence(s, "evt-vis", observed_at=t), headers=auth(s)).json()["incident_id"]
+    headers = {"Authorization": f"Bearer {s['caregiver_token']}"}
+    assert client.post(f"/v1/incidents/{inc_id}/check-in", json={"response": "need_help"}, headers=auth(s)).status_code == 200
+    assert client.post(f"/v1/incidents/{inc_id}/receipt", headers=headers).status_code == 200
+    assert client.post(f"/v1/incidents/{inc_id}/ack", headers=headers).status_code == 200
+    before = client.get("/v1/incidents", headers=auth(s)).json()[0]
+    assert before["status"] == "ACKNOWLEDGED"
+    r = client.post("/v1/evidence", json=no_impact_evidence(s, "evt-imu-ni", observed_at=t), headers=auth(s))
+    assert r.status_code == 201, r.text
+    after = client.get("/v1/incidents", headers=auth(s)).json()[0]
+    assert after["status"] == "ACKNOWLEDGED"
+    assert after["audit_version"] == before["audit_version"] + 1
+
+
+def test_divergence_outside_window_is_not_attached(client):
+    s = new_session(client)
+    t = datetime.now(UTC)
+    inc_id = client.post(
+        "/v1/evidence", json=evidence(s, "evt-vis", observed_at=t.isoformat()), headers=auth(s)
+    ).json()["incident_id"]
+    before = client.get("/v1/incidents", headers=auth(s)).json()[0]
+    r = client.post(
+        "/v1/evidence",
+        json=no_impact_evidence(s, "evt-imu-ni", observed_at=(t - timedelta(seconds=30)).isoformat()),
+        headers=auth(s),
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["incident_id"] is None
+    after = client.get("/v1/incidents", headers=auth(s)).json()[0]
+    assert after["status"] == before["status"]
+    assert after["audit_version"] == before["audit_version"]

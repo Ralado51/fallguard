@@ -126,6 +126,39 @@ export function SpikePosePage() {
       .catch((e) => setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: String((e as Error).message) } })));
   }, []);
 
+  /** Evidência SINTÉTICA explícita para testar o estado de entrega sem depender de detecção. */
+  const sendSyntheticTest = useCallback(() => {
+    seqRef.current += 1;
+    const ev = buildVisionEvidence(
+      {
+        kind: "POSSIBLE_POSTURE_TRANSITION",
+        transitionStartT: 0,
+        transitionEndT: 0.6,
+        detectedAtT: 1.6,
+        features: {
+          trunk_orientation: "near_horizontal",
+          tracking_state: "adequate",
+          trunk_inclination_deg: 84.2,
+          hip_drop_torso: 1.07,
+          transition_s: 0.6,
+          hold_s: 1.0,
+        },
+      },
+      {
+        sessionId: sessionRef.current?.session_id ?? NO_SESSION,
+        subjectRef: sessionRef.current?.subject_ref ?? NO_SUBJECT,
+        inputMode: "SYNTHETIC",
+        sourceId: "synthetic-test-evidence",
+        provenanceRef: "manifest:synthetic-test-evidence@sha256:test",
+        qualityRulesVersion: QUALITY_RULES_VERSION,
+        mediaOffsetS: 0,
+        sequence: seqRef.current,
+      },
+    );
+    setEvidences((prev) => [ev, ...prev].slice(0, 20));
+    send(ev);
+  }, [send]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -378,6 +411,14 @@ export function SpikePosePage() {
         </label>
         <button onClick={startWebcam}>Habilitar webcam</button>
         <button onClick={teardown}>Parar / liberar câmera</button>
+        <button
+          type="button"
+          data-testid="spike-test-evidence"
+          onClick={sendSyntheticTest}
+          title="Evidência SINTÉTICA de teste; não vem de detecção real"
+        >
+          Simular evidência SINTÉTICA de teste (entrega, sem detecção)
+        </button>
       </div>
 
       <div style={{ position: "relative", background: "#111", minHeight: 120 }}>

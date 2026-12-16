@@ -138,9 +138,10 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   (e2e `camera-denied.spec`, `camera-absent.spec`; Chromium headless; Firefox/Safari não testados).
 - **Backend fora:** `/care` mostra "Comunicação indisponível" e nunca lista vazia (e2e
   `care.spec`); `/demo` mostra erro sem criar sessão falsa; `/monitor` mostra
-  "FALHA NA ENTREGA" sem confirmar envio (e2e `failures.spec`). O estado de falha de entrega
-  do `/spike.html` usa o mesmo padrão visual, mas não tem e2e direto porque depende de o
-  detector disparar.
+  "FALHA NA ENTREGA" sem confirmar envio (e2e `failures.spec`). No `/spike.html`, o botão
+  "Simular evidência SINTÉTICA de teste (entrega, sem detecção)" envia uma evidência
+  explicitamente rotulada SYNTHETIC para exercitar o estado de entrega sem depender do
+  detector (e2e de falha e de aceite em `failures.spec`); não é detecção real nem validação.
 - **Queda do SSE:** reconexão com backoff, snapshot ao reconectar e watchdog de heartbeat
   (e2e `care.spec`: queda, reconexão com incidente criado no intervalo, fim de sessão).
 - **Evidência duplicada/tardia:** reenvio idempotente não duplica incidente (pytest
