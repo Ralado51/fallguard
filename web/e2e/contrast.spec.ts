@@ -131,7 +131,7 @@ async function newSession(page: Page) {
   return (await r.json()) as { session_id: string; subject_ref: string; token: string; caregiver_token: string };
 }
 
-async function useSession(page: Page, s: object) {
+async function installSession(page: Page, s: object) {
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
 }
 
@@ -193,7 +193,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   const rv = await page.request.post("/v1/evidence", { data: visionEvidence(s), headers });
   expect(rv.status()).toBe(201);
   const incId = (await rv.json()).incident_id as string;
-  await useSession(page, s);
+  await installSession(page, s);
 
   // 3) /care (com incidente e cobertura)
   await page.goto("/care");
