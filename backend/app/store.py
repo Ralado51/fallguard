@@ -26,6 +26,7 @@ SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
 INCIDENT_RULE_VERSION = "incident-rules-v1"
 POLICY_VERSION = "policy-demo-v1"
 CANDIDATE_KINDS = {"POSSIBLE_POSTURE_TRANSITION"}
+EVENTS_CHANNEL = "fg_events"  # LISTEN/NOTIFY → SSE (/v1/events/stream)
 
 
 def _now() -> datetime:
@@ -96,6 +97,22 @@ class Store:
                 .fetchone()
             )
         return Session(**row) if row else None
+
+    def session_alive(self, session_id: str) -> bool:
+        with self.pool.connection() as conn:
+            return (
+                conn.execute(
+                    "SELECT 1 FROM sessions WHERE session_id = %s AND expires_at > now()", (session_id,)
+                ).fetchone()
+                is not None
+            )
+
+    def get_incident_data(self, session_id: str, incident_id: str) -> Incident | None:
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT data FROM incidents WHERE incident_id = %s AND session_id = %s", (incident_id, session_id)
+            ).fetchone()
+        return Incident.model_validate(row[0]) if row else None
 
     def delete_session(self, session_id: str) -> bool:
         """Encerra a sessão e apaga TUDO dela (evidências, incidentes, timeline) em cascata (RF24)."""
@@ -203,6 +220,11 @@ class Store:
             "INSERT INTO incidents (incident_id, session_id, status, audit_version, created_at, updated_at, data) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s)",
             (incident_id, inc.session_id, inc.status, inc.audit_version, now, now, Jsonb(inc.model_dump(mode="json"))),
+        )
+        # Notificação entregue só no COMMIT (nunca anuncia incidente não persistido).
+        cur.execute(
+            "SELECT pg_notify(%s, %s)",
+            (EVENTS_CHANNEL, json.dumps({"session_id": inc.session_id, "incident_id": incident_id, "type": "incident"})),
         )
         for entry in (
             TimelineEntry(at=record.received_at, type="EVIDENCE", actor_type="SYSTEM", evidence=record),

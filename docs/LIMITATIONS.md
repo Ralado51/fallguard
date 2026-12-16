@@ -74,7 +74,11 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   humano (pendente; ver "Qualidade e detector").
 - **Sessão no `localStorage`:** spike e /care precisam estar no mesmo navegador. Ainda não há
   papel separado de cuidador nem acesso de outro dispositivo.
-- **Atualização por polling de 2 s,** não SSE (PRD §8.5 prevê `/v1/events/stream`).
+- **SSE:** cada painel aberto mantém uma conexão `LISTEN` dedicada no PostgreSQL (adequado à
+  escala da demo; para muitos espectadores, trocar por um único ouvinte com fan-out). Fim de
+  sessão é percebido no próximo heartbeat (até 15 s). Conexão silenciosamente morta é percebida
+  em até 35 s (watchdog), ou na hora se o navegador sinalizar `offline`. A latência medida em
+  teste local (notify → evento) foi < 1 s, sem valor de desempenho (PRD §9.2.8).
 - **Só leitura:** recebimento, reconhecimento e resolução (RF17–RF19) ainda não existem.
 - **Rota `/care` em produção:** depende do fallback SPA do servidor (o Vite dev/preview já
   faz isso). O servidor de produção ainda não existe.

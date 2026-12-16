@@ -7,4 +7,5 @@ if [ -z "${FG_DATABASE_URL:-}" ]; then
   FG_DATABASE_URL="$(uv run --no-project --python 3.12 --with pgserver python ../tools/devdb/pg.py start | tail -1)"
 fi
 export FG_DATABASE_URL
-exec uv run uvicorn app.main:app --port "${PORT:-8000}" "$@"
+# SSE são conexões longas: limita a espera do shutdown gracioso.
+exec uv run uvicorn app.main:app --port "${PORT:-8000}" --timeout-graceful-shutdown 3 "$@"

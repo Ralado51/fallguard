@@ -94,10 +94,63 @@ test("evidência candidata → incidente CANDIDATE com timeline no /care", async
 
 test("backend indisponível: mostra falha de comunicação, nunca lista vazia", async ({ page }) => {
   await useSession(page, await newSession(page));
-  await page.route("**/v1/incidents", (r) => r.abort());
+  await page.route("**/v1/events/stream", (r) => r.abort());
   await page.goto("/care");
   await expect(page.getByTestId("comm-error")).toContainText("Comunicação indisponível");
   await expect(page.getByTestId("no-incidents")).toHaveCount(0);
+});
+
+test("SSE: incidente aparece em tempo real, sem recarregar e sem polling", async ({ page }) => {
+  const s = await newSession(page);
+  const listCalls: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/v1/incidents") listCalls.push(r.url());
+  });
+  await useSession(page, s);
+  await page.goto("/care");
+  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("no-incidents")).toBeVisible();
+
+  const r = await page.request.post("/v1/evidence", {
+    data: evidence(s, `evt-sse-${Date.now()}`),
+    headers: { Authorization: `Bearer ${s.token}` },
+  });
+  expect(r.status()).toBe(201);
+  await expect(page.getByTestId("incident-status")).toHaveText("CANDIDATE", { timeout: 5_000 });
+  expect(listCalls, "nenhum polling de /v1/incidents").toEqual([]);
+});
+
+test("SSE: após queda, reconecta e recupera incidente criado no intervalo (snapshot)", async ({ page }) => {
+  const s = await newSession(page);
+  await useSession(page, s);
+  await page.goto("/care");
+  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+
+  // Derruba a conexão atual e bloqueia reconexões.
+  await page.route("**/v1/events/stream", (r) => r.abort());
+  await page.context().setOffline(true);
+  await expect(page.getByTestId("comm-error")).toBeVisible({ timeout: 10_000 });
+  await page.context().setOffline(false);
+
+  // Enquanto o painel está desconectado, nasce um incidente.
+  const r = await page.request.post("/v1/evidence", {
+    data: evidence(s, `evt-gap-${Date.now()}`),
+    headers: { Authorization: `Bearer ${s.token}` },
+  });
+  expect(r.status()).toBe(201);
+
+  await page.unroute("**/v1/events/stream");
+  await expect(page.getByTestId("incident-status")).toHaveText("CANDIDATE", { timeout: 20_000 });
+  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+});
+
+test("SSE: sessão apagada em outro lugar encerra o painel com aviso", async ({ page }) => {
+  const s = await newSession(page);
+  await useSession(page, s);
+  await page.goto("/care");
+  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  expect((await page.request.delete("/v1/demo/session", { headers: { Authorization: `Bearer ${s.token}` } })).status()).toBe(204);
+  await expect(page.getByTestId("session-ended")).toBeVisible({ timeout: 20_000 });
 });
 
 test("outra sessão não vê o incidente (RF25)", async ({ page }) => {

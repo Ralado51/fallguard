@@ -13,12 +13,13 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from psycopg_pool import ConnectionPool
 
 from .db.migrate import migrate
+from .events import session_events
 from .models import EvidenceAck, EvidenceIn, Incident, SessionOut, TimelineEntry
 from .store import Conflict, Session, Store, _now
 from .validation import VALIDATION_VERSION, validate_semantics
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
     pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("FG_DB_POOL_MAX", "10")), open=True)
     store = Store(pool)
     app.state.store = store
+    app.state.database_url = url
     stop = threading.Event()
     purger = threading.Thread(target=_purge_loop, args=(store, stop), name="session-purger", daemon=True)
     purger.start()
@@ -163,6 +165,16 @@ def ingest_evidence(ev: EvidenceIn, session: SessionDep, store: StoreDep) -> JSO
         note=note,
     )
     return JSONResponse(ack.model_dump(mode="json"), status_code=201 if created else 200)
+
+
+@app.get("/v1/events/stream", response_class=StreamingResponse)
+def events_stream(request: Request, session: SessionDep, store: StoreDep) -> StreamingResponse:
+    """SSE da sessão: snapshot ao conectar, depois incidentes em tempo real (PRD §8.5)."""
+    return StreamingResponse(
+        session_events(request, store, session.session_id, request.app.state.database_url),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.get("/v1/incidents")

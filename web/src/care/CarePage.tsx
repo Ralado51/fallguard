@@ -1,24 +1,27 @@
 /**
- * /care — painel mínimo do cuidador (G1). Modo TESTE: nenhum contato real.
+ * /care — painel do cuidador. Modo TESTE: nenhum contato real.
  *
- * - Mostra incidentes da sessão de demo deste navegador (polling de 2 s).
+ * - Incidentes da sessão de demo deste navegador em TEMPO REAL via SSE (PRD §8.5):
+ *   snapshot ao conectar/reconectar, depois eventos. Sem polling.
+ * - Conexão caiu ou sem heartbeat → "comunicação indisponível" e reconexão com backoff;
+ *   a lista anterior fica marcada como possivelmente desatualizada (RF22), nunca vazia.
  * - "Nenhum incidente identificado" NÃO significa "pessoa segura" (PRD §10).
- * - Backend fora do ar → "comunicação indisponível", nunca lista vazia (RF22).
- * - Recebimento/reconhecimento/resolução chegam nos próximos passos.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   getTimeline,
-  listIncidents,
   loadSession,
   restartDemo,
   type DemoSession,
   type Incident,
   type TimelineEntry,
 } from "../api";
+import { StreamError, streamSessionEvents } from "../sse";
 
-const POLL_MS = 2000;
+/** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
+const STALE_MS = 35_000;
+const BACKOFF_MAX_MS = 15_000;
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { hour12: false });
 
@@ -26,47 +29,101 @@ const STATUS_LABEL: Record<string, string> = {
   CANDIDATE: "CANDIDATO: possível incidente, ainda não confirmado",
 };
 
+type Conn = "connecting" | "live" | "down";
+
 export function CarePage() {
   const [session, setSession] = useState<DemoSession | null>(() => loadSession());
   const [restarting, setRestarting] = useState(false);
+  const [incidents, setIncidents] = useState<Incident[] | null>(null);
+  const [commError, setCommError] = useState<string | null>(null);
+  const [conn, setConn] = useState<Conn>("connecting");
+  const [lastOk, setLastOk] = useState<Date | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
+  const [ended, setEnded] = useState(false);
+  const lastEventAt = useRef(0);
 
   const restart = async () => {
     if (!confirm("Reiniciar a demo apaga todos os dados desta sessão de teste. Continuar?")) return;
     setRestarting(true);
     try {
       const s = await restartDemo(session);
-      setSession(s);
       setIncidents(null);
       setSelected(null);
       setTimeline(null);
+      setEnded(false);
+      setSession(s);
     } catch (e) {
       setCommError(`não foi possível reiniciar: ${String((e as Error).message)}`);
     } finally {
       setRestarting(false);
     }
   };
-  const [incidents, setIncidents] = useState<Incident[] | null>(null);
-  const [commError, setCommError] = useState<string | null>(null);
-  const [lastOk, setLastOk] = useState<Date | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!session) return;
-    try {
-      setIncidents(await listIncidents(session));
-      setCommError(null);
-      setLastOk(new Date());
-    } catch (e) {
-      setCommError(e instanceof ApiError && e.status === 401 ? "sessão expirada ou inválida" : String((e as Error).message));
-    }
-  }, [session]);
-
+  // Stream SSE com reconexão (backoff exponencial) e watchdog de heartbeat.
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, POLL_MS);
-    return () => clearInterval(id);
-  }, [refresh]);
+    if (!session) return;
+    let cancelled = false;
+    let ctrl: AbortController | null = null;
+    let attempt = 0;
+    const watchdog = setInterval(() => {
+      if (ctrl && lastEventAt.current && Date.now() - lastEventAt.current > STALE_MS) ctrl.abort(); // conexão morta
+    }, 5_000);
+    // O navegador avisa que ficou offline: derruba já, sem esperar o watchdog (RF22).
+    const onOffline = () => ctrl?.abort();
+    window.addEventListener("offline", onOffline);
+
+    (async () => {
+      while (!cancelled) {
+        ctrl = new AbortController();
+        setConn((c) => (c === "down" ? "down" : "connecting"));
+        try {
+          await streamSessionEvents(
+            session,
+            (e) => {
+              lastEventAt.current = Date.now();
+              attempt = 0;
+              setConn("live");
+              setCommError(null);
+              setLastOk(new Date());
+              if (e.event === "snapshot") {
+                setIncidents((e.data as { incidents: Incident[] }).incidents);
+              } else if (e.event === "incident") {
+                const inc = e.data as Incident;
+                setIncidents((prev) => {
+                  const rest = (prev ?? []).filter((i) => i.incident_id !== inc.incident_id);
+                  return [inc, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
+                });
+              } else if (e.event === "session_ended") {
+                cancelled = true;
+                setEnded(true);
+              }
+            },
+            ctrl.signal,
+          );
+          if (cancelled) break;
+          throw new Error(ctrl.signal.aborted ? "conexão perdida" : "stream encerrado pelo servidor");
+        } catch (e) {
+          if (cancelled) break;
+          if ((e instanceof StreamError || e instanceof ApiError) && e.status === 401) {
+            setEnded(true);
+            break;
+          }
+          setConn("down");
+          setCommError(ctrl?.signal.aborted ? "conexão perdida" : String((e as Error).message || e));
+        }
+        const delay = Math.min(BACKOFF_MAX_MS, 1000 * 2 ** attempt++);
+        await new Promise((r) => setTimeout(r, delay));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      clearInterval(watchdog);
+      window.removeEventListener("offline", onOffline);
+      ctrl?.abort();
+    };
+  }, [session]);
 
   useEffect(() => {
     if (!session || !selected) return;
@@ -97,13 +154,20 @@ export function CarePage() {
             </button>
           </p>
 
-          {commError ? (
+          {ended ? (
+            <p data-testid="session-ended" role="alert" style={{ color: "#a00000", fontWeight: 600 }}>
+              Esta sessão de demonstração foi encerrada ou expirou. Use "Reiniciar demo" para começar outra.
+            </p>
+          ) : commError || conn === "down" ? (
             <p data-testid="comm-error" role="alert" style={{ color: "#a00000", fontWeight: 600 }}>
-              ⚠ Comunicação indisponível: {commError}. Os dados abaixo podem estar desatualizados
-              {lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
+              ⚠ Comunicação indisponível: {commError ?? "reconectando"}. Tentando reconectar. Os dados abaixo podem
+              estar desatualizados{lastOk ? ` (última atualização ${fmt(lastOk.toISOString())})` : ""}.
             </p>
           ) : (
-            lastOk && <p style={{ fontSize: 12, opacity: 0.7 }}>Atualizado {fmt(lastOk.toISOString())}</p>
+            <p data-testid="conn-state" style={{ fontSize: 12, opacity: 0.7 }}>
+              {conn === "live" ? "● Conectado em tempo real" : "Conectando…"}
+              {lastOk ? ` · último sinal ${fmt(lastOk.toISOString())}` : ""}
+            </p>
           )}
 
           {incidents === null ? (
