@@ -6,19 +6,34 @@
  *   explícita; a câmera é liberada ao parar (RF03).
  * - Qualidade de tracking insuficiente vira estado DEGRADED, nunca
  *   "normal" (RF05).
- * - Página em MODO TESTE: não há backend, incidentes nem alertas reais.
+ * - Evidências candidatas (só features, sem imagem) vão ao backend da
+ *   sessão de demo; o estado de entrega é mostrado sem otimismo (RF22).
+ * - Página em MODO TESTE: nenhum alerta/contato real.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DrawingUtils, FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from "./config";
 import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
 import { buildVisionEvidence, VisualFallDetector, type EvidenceV1, type InputMode } from "../pose/detector";
+import { ensureSession, postEvidence, type DemoSession } from "../api";
 
 type SourceMode = "none" | "replay" | "webcam";
 
-/** Contexto de demo local (o backend passa a emitir a sessão no G1 passo 4). */
-const LOCAL_SESSION = "local-unsent";
-const LOCAL_SUBJECT = "subject-demo-01";
+/** Sem sessão (backend fora): a evidência é gerada localmente e marcada como não enviada. */
+const NO_SESSION = "no-session";
+const NO_SUBJECT = "no-subject";
+
+/** FNV-1a de nome+tamanho: estável por arquivo, sem expor o nome. */
+function pseudonymousFileId(file: File): string {
+  let h = 0x811c9dc5;
+  for (const ch of `${file.name}|${file.size}`) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `local-file-${h.toString(16).padStart(8, "0")}`;
+}
+
+type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
 
 export function SpikePosePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -43,6 +58,32 @@ export function SpikePosePage() {
   const sourceRef = useRef<{ inputMode: InputMode; sourceId: string }>({ inputMode: "REPLAY", sourceId: "" });
   const [fileMode, setFileMode] = useState<"REPLAY" | "SYNTHETIC">("REPLAY");
   const [evidences, setEvidences] = useState<EvidenceV1[]>([]);
+  const [delivery, setDelivery] = useState<Record<string, Delivery>>({});
+  const sessionRef = useRef<DemoSession | null>(null);
+  const [sessionInfo, setSessionInfo] = useState<string>("conectando…");
+
+  useEffect(() => {
+    ensureSession()
+      .then((s) => {
+        sessionRef.current = s;
+        setSessionInfo(`${s.session_id} (sujeito fictício ${s.subject_ref})`);
+      })
+      .catch((e) => setSessionInfo(`indisponível: ${String((e as Error).message)}. Evidências ficarão só locais.`));
+  }, []);
+
+  const send = useCallback((ev: EvidenceV1) => {
+    const s = sessionRef.current;
+    if (!s) {
+      setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: "sem sessão (backend indisponível)" } }));
+      return;
+    }
+    setDelivery((d) => ({ ...d, [ev.event_id]: { state: "sending" } }));
+    postEvidence(s, ev)
+      .then((ack) =>
+        setDelivery((d) => ({ ...d, [ev.event_id]: { state: ack.status, incidentId: ack.incident_id } })),
+      )
+      .catch((e) => setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: String((e as Error).message) } })));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,16 +198,17 @@ export function SpikePosePage() {
         if (det) {
           seqRef.current += 1;
           const ev = buildVisionEvidence(det, {
-            sessionId: LOCAL_SESSION,
-            subjectRef: LOCAL_SUBJECT,
+            sessionId: sessionRef.current?.session_id ?? NO_SESSION,
+            subjectRef: sessionRef.current?.subject_ref ?? NO_SUBJECT,
             inputMode: sourceRef.current.inputMode,
             sourceId: sourceRef.current.sourceId,
-            provenanceRef: sourceRef.current.inputMode === "LIVE" ? "live-webcam" : `local-file:${sourceRef.current.sourceId}`,
+            provenanceRef: sourceRef.current.inputMode === "LIVE" ? "live-webcam" : "local-file-unmanifested",
             qualityRulesVersion: QUALITY_RULES_VERSION,
             mediaOffsetS: isLive ? null : Math.round(det.detectedAtT * 100) / 100,
             sequence: seqRef.current,
           });
           setEvidences((prev) => [ev, ...prev].slice(0, 20));
+          send(ev);
         }
         if (lm && lm.length > 0) {
           setFramesWithPose((n) => n + 1);
@@ -183,7 +225,7 @@ export function SpikePosePage() {
     };
     stopRaf();
     rafRef.current = requestAnimationFrame(step);
-  }, []);
+  }, [send]);
 
   const startReplay = useCallback(
     (file: File) => {
@@ -195,7 +237,8 @@ export function SpikePosePage() {
       video.srcObject = null;
       video.src = url;
       video.loop = true;
-      sourceRef.current = { inputMode: fileMode, sourceId: file.name };
+      // Nome de arquivo pode conter dado pessoal: ao backend vai só um id pseudônimo.
+      sourceRef.current = { inputMode: fileMode, sourceId: pseudonymousFileId(file) };
       setMode("replay");
       setSourceLabel(`${fileMode} · arquivo local: ${file.name}`);
       setStatus("Reproduzindo replay local. Nenhum frame é enviado a servidor algum.");
@@ -243,7 +286,7 @@ export function SpikePosePage() {
         : "DEGRADADO — tracking insuficiente; nada é inferido destes frames (RF05)";
 
   return (
-    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16 }}>
+    <main style={{ fontFamily: "system-ui", maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
       <h1>FallGuard — Spike: Pose Landmarker local</h1>
       <p>
         <strong>MODO TESTE.</strong> Protótipo experimental; sem validação clínica; nenhum
@@ -328,16 +371,33 @@ export function SpikePosePage() {
 
       <section>
         <h2 style={{ fontSize: 16 }}>
-          Evidências candidatas geradas localmente (<span data-testid="evidence-count">{evidences.length}</span>)
+          Evidências candidatas (<span data-testid="evidence-count">{evidences.length}</span>)
         </h2>
         <p style={{ fontSize: 12, opacity: 0.75 }}>
+          Sessão de demo: <span data-testid="session-info">{sessionInfo}</span> · <a href="/care">abrir painel do cuidador</a>
+          <br />
           Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
         </p>
-        {evidences.map((ev) => (
-          <pre key={ev.event_id} data-testid="evidence" style={{ fontSize: 11, background: "#f4f4f4", padding: 8, overflowX: "auto" }}>
-            {JSON.stringify(ev, null, 2)}
-          </pre>
-        ))}
+        {evidences.map((ev) => {
+          const d = delivery[ev.event_id];
+          const label = !d
+            ? "não enviada"
+            : d.state === "sending"
+              ? "enviando…"
+              : d.state === "failed"
+                ? `FALHA NA ENTREGA: ${d.reason}`
+                : `${d.state === "accepted" ? "recebida pelo servidor" : "já recebida (duplicata)"}${d.incidentId ? ` → incidente ${d.incidentId}` : ""}`;
+          return (
+            <div key={ev.event_id} data-testid="evidence">
+              <div data-testid="delivery" style={{ fontWeight: 600, color: d?.state === "failed" ? "#a00000" : undefined }}>
+                {label}
+              </div>
+              <pre style={{ fontSize: 11, background: "#f4f4f4", padding: 8, overflowX: "auto" }}>
+                {JSON.stringify(ev, null, 2)}
+              </pre>
+            </div>
+          );
+        })}
       </section>
     </main>
   );

@@ -11,9 +11,9 @@ modalidade e trilha de auditoria de incidentes (recebido ≠ reconhecido ≠ res
 ## Estrutura
 
 ```
-web/       React + TypeScript + Vite (demo de frontend; spike de pose em /spike)
-backend/   FastAPI único (app/main.py — esqueleto; módulos chegam no G1)
-docs/      PRD, ADRs e verificação de datasets
+web/       React + TypeScript + Vite: captura (/spike.html), painel do cuidador (/care)
+backend/   FastAPI único: sessões de demo, evidências idempotentes, incidentes + timeline
+docs/      PRD, ADRs, limitações e verificação de datasets
 ```
 
 ## Rodar localmente (sem Docker)
@@ -26,10 +26,31 @@ cd backend
 uv sync
 uv run uvicorn app.main:app --reload
 
-# web (http://localhost:5173)
+# web (http://localhost:5173) — /v1 vai por proxy ao backend (mesma origem)
 cd web
 npm install
 npm run dev
+```
+
+Fluxo do vertical slice (G1): `/spike.html` cria uma sessão de demo, roda a pose localmente e,
+quando o detector por regras gera uma evidência candidata, envia **só as features** ao backend,
+que abre um incidente `CANDIDATE`. `/care`, no mesmo navegador, mostra o incidente e a timeline.
+
+### API (G1)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/v1/demo/sessions` | Cria sessão efêmera (token Bearer, 24 h) com sujeito fictício |
+| POST | `/v1/evidence` | Ingestão idempotente por `(session_id, event_id)`: 201 nova, 200 duplicata, 409 conteúdo diferente |
+| GET | `/v1/incidents` | Incidentes da própria sessão |
+| GET | `/v1/incidents/{id}/timeline` | Evidências e transições (outra sessão → 404) |
+
+### Testes
+
+```bash
+cd backend && uv run pytest            # API (27)
+cd web && npm test                     # qualidade RF05 + detector + contrato (21)
+cd web && npx playwright install chromium && npm run e2e   # privacidade + /care (8, ~4 min)
 ```
 
 ## Decisões-chave
@@ -38,7 +59,7 @@ npm run dev
 - [ADR-0002](docs/ADR/0002-fusao-tardia-deterministica.md) — late fusion determinística, só com associação temporal confirmada; ausência de sinal é `unknown`, não zero.
 - [ADR-0003](docs/ADR/0003-privacidade-minimizacao.md) — minimização, sessões efêmeras, zero imagem no servidor.
 
-## Spike de pose (G0)
+## Captura e pose
 
 Com o dev server do web rodando, abra <http://localhost:5173/spike.html>:
 
@@ -50,9 +71,9 @@ origem: `npm run assets` copia/baixa com SHA-256 fixado e roda sozinho antes de 
 A CSP `connect-src 'self'` bloqueia qualquer conexão externa, inclusive a telemetria do
 MediaPipe (ver ADR-0003 e `docs/LIMITATIONS.md`). Nenhum frame é enviado a servidor.
 
-Teste de privacidade (Playwright, ~2,5 min): `cd web && npx playwright install chromium && npx playwright test`. Amostra sintética autoral
-para exercitar o replay: `data/samples/synthetic-walk-fall.mp4` (fora do Git, ver
-`data/samples/MANIFEST.md`; rotulada SYNTHETIC). Para captura real use um vídeo seu ou a webcam.
+Amostra sintética autoral para exercitar o replay: `data/samples/synthetic-walk-fall.{mp4,webm}`
+(fora do Git, ver `data/samples/MANIFEST.md`; rotulada SYNTHETIC). Ela **não** exercita o
+detector de ponta a ponta; para captura real use um vídeo seu ou a webcam.
 
 ## Dados
 

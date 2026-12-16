@@ -1,0 +1,129 @@
+/**
+ * Cliente da API (mesma origem via proxy /v1 → backend; CSP connect-src 'self').
+ * A sessão de demo (credencial efêmera) fica no localStorage deste navegador,
+ * compartilhada entre o spike e /care. Nada de dados pessoais.
+ */
+
+export interface DemoSession {
+  session_id: string;
+  subject_ref: string;
+  token: string;
+  expires_at: string;
+  mode: "TEST";
+}
+
+export interface Incident {
+  incident_id: string;
+  session_id: string;
+  subject_ref: string;
+  status: string;
+  source_event_ids: string[];
+  rule_version: string;
+  policy_version: string;
+  coverage_snapshot: Record<string, string>;
+  reasons: string[];
+  created_at: string;
+  updated_at: string;
+  delivery_status: string;
+  actor_type: string;
+  resolution_reason: string | null;
+  audit_version: number;
+  mode: "TEST";
+}
+
+export interface TimelineEntry {
+  at: string;
+  type: "EVIDENCE" | "TRANSITION";
+  actor_type: string;
+  evidence: (Record<string, unknown> & { event_id: string; received_at: string; features: Record<string, unknown> }) | null;
+  from_status: string | null;
+  to_status: string | null;
+  rule_version: string | null;
+  reasons: string[];
+}
+
+export interface EvidenceAck {
+  status: "accepted" | "duplicate";
+  event_id: string;
+  received_at: string;
+  incident_id: string | null;
+  note: string | null;
+}
+
+const KEY = "fallguard.demoSession";
+
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function loadSession(): DemoSession | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as DemoSession;
+    if (new Date(s.expires_at).getTime() <= Date.now()) {
+      localStorage.removeItem(KEY);
+      return null;
+    }
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSession() {
+  localStorage.removeItem(KEY);
+}
+
+async function call<T>(path: string, init: RequestInit = {}, session?: DemoSession): Promise<{ status: number; body: T }> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (session) headers.Authorization = `Bearer ${session.token}`;
+  let res: Response;
+  try {
+    res = await fetch(path, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
+  } catch (e) {
+    throw new ApiError(0, `comunicação indisponível: ${String(e)}`);
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = JSON.stringify((await res.json()).detail ?? detail);
+    } catch {
+      /* corpo não-JSON */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return { status: res.status, body: (await res.json()) as T };
+}
+
+/** Reaproveita a sessão válida deste navegador ou cria uma nova. */
+export async function ensureSession(): Promise<DemoSession> {
+  const existing = loadSession();
+  if (existing) return existing;
+  const { body } = await call<DemoSession>("/v1/demo/sessions", { method: "POST" });
+  localStorage.setItem(KEY, JSON.stringify(body));
+  return body;
+}
+
+export async function postEvidence(session: DemoSession, evidence: object): Promise<EvidenceAck> {
+  return (await call<EvidenceAck>("/v1/evidence", { method: "POST", body: JSON.stringify(evidence) }, session)).body;
+}
+
+export async function listIncidents(session: DemoSession): Promise<Incident[]> {
+  return (await call<Incident[]>("/v1/incidents", {}, session)).body;
+}
+
+export async function getTimeline(
+  session: DemoSession,
+  incidentId: string,
+): Promise<{ incident: Incident; timeline: TimelineEntry[] }> {
+  return (await call<{ incident: Incident; timeline: TimelineEntry[] }>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/timeline`,
+    {},
+    session,
+  )).body;
+}

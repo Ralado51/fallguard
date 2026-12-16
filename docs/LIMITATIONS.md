@@ -63,3 +63,16 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   para o deploy.
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
+
+## Painel /care (G1)
+
+- **Fluxo completo vídeo humano → detector → backend → /care não testado automaticamente.**
+  O E2E cobre /care com a evidência enviada pela API no mesmo formato do spike, e verifica que
+  o spike cria a sessão no backend. O envio disparado por uma detecção real depende de vídeo
+  humano (pendente; ver "Qualidade e detector").
+- **Sessão no `localStorage`:** spike e /care precisam estar no mesmo navegador. Ainda não há
+  papel separado de cuidador nem acesso de outro dispositivo.
+- **Atualização por polling de 2 s,** não SSE (PRD §8.5 prevê `/v1/events/stream`).
+- **Só leitura:** recebimento, reconhecimento e resolução (RF17–RF19) ainda não existem.
+- **Rota `/care` em produção:** depende do fallback SPA do servidor (o Vite dev/preview já
+  faz isso). O servidor de produção ainda não existe.

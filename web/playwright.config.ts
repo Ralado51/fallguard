@@ -9,10 +9,20 @@ export default defineConfig({
     baseURL: "http://localhost:5173",
     // Sem WebGL garantido em headless: o spike cai para delegate CPU.
   },
-  webServer: {
-    command: "npm run dev -- --port 5173 --strictPort",
-    url: "http://localhost:5173/spike.html",
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Backend real (armazenamento em memória: estado novo a cada execução).
+      command: "uv run uvicorn app.main:app --port 8000",
+      cwd: "../backend",
+      url: "http://localhost:8000/healthz",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      command: "npm run dev -- --port 5173 --strictPort",
+      url: "http://localhost:5173/spike.html",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+  ],
 });
