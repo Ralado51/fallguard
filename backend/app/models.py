@@ -105,7 +105,10 @@ class Incident(BaseModel):
 class SessionOut(BaseModel):
     session_id: str
     subject_ref: str
+    # Credenciais efêmeras distintas por papel de demonstração (RF25):
+    # token = pessoa monitorada (SUJEITO); caregiver_token = painel do cuidador (CUIDADOR).
     token: str
+    caregiver_token: str
     expires_at: datetime
     mode: Literal["TEST"] = "TEST"
 

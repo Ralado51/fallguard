@@ -7,7 +7,10 @@
 export interface DemoSession {
   session_id: string;
   subject_ref: string;
+  /** Credencial efêmera da pessoa monitorada (papel SUBJECT, RF25). */
   token: string;
+  /** Credencial efêmera do painel do cuidador (papel CAREGIVER, RF25). */
+  caregiver_token: string;
   expires_at: string;
   mode: "TEST";
 }
@@ -65,7 +68,8 @@ export function loadSession(): DemoSession | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as DemoSession;
-    if (new Date(s.expires_at).getTime() <= Date.now()) {
+    if (!s.caregiver_token || new Date(s.expires_at).getTime() <= Date.now()) {
+      // Sessão antiga sem papel de cuidador ou expirada: força nova sessão.
       localStorage.removeItem(KEY);
       return null;
     }
@@ -79,9 +83,16 @@ export function clearSession() {
   localStorage.removeItem(KEY);
 }
 
-async function call<T>(path: string, init: RequestInit = {}, session?: DemoSession): Promise<{ status: number; body: T }> {
+type Role = "subject" | "caregiver";
+
+async function call<T>(
+  path: string,
+  init: RequestInit = {},
+  session?: DemoSession,
+  role: Role = "subject",
+): Promise<{ status: number; body: T }> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (session) headers.Authorization = `Bearer ${session.token}`;
+  if (session) headers.Authorization = `Bearer ${role === "caregiver" ? session.caregiver_token : session.token}`;
   let res: Response;
   try {
     res = await fetch(path, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
@@ -195,12 +206,12 @@ export async function sendCheckIn(session: DemoSession, incidentId: string, resp
 
 /** RF17: confirmação técnica de recebimento do alerta pelo painel. */
 export async function sendReceipt(session: DemoSession, incidentId: string): Promise<Incident> {
-  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/receipt`, { method: "POST" }, session)).body;
+  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/receipt`, { method: "POST" }, session, "caregiver")).body;
 }
 
 /** RF18: reconhecimento pelo cuidador (não é atendimento). */
 export async function acknowledgeIncident(session: DemoSession, incidentId: string): Promise<Incident> {
-  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/ack`, { method: "POST" }, session)).body;
+  return (await call<Incident>(`/v1/incidents/${encodeURIComponent(incidentId)}/ack`, { method: "POST" }, session, "caregiver")).body;
 }
 
 /** RF19: resolução explícita com motivo de teste. */
@@ -209,6 +220,7 @@ export async function resolveIncident(session: DemoSession, incidentId: string, 
     `/v1/incidents/${encodeURIComponent(incidentId)}/resolve`,
     { method: "POST", body: JSON.stringify({ reason }) },
     session,
+    "caregiver",
   )).body;
 }
 

@@ -17,7 +17,13 @@ def new_session(client: TestClient) -> dict:
 
 
 def auth(s: dict) -> dict:
+    """Credencial da pessoa monitorada (papel SUBJECT, RF25)."""
     return {"Authorization": f"Bearer {s['token']}"}
+
+
+def care_auth(s: dict) -> dict:
+    """Credencial do painel do cuidador (papel CAREGIVER, RF25)."""
+    return {"Authorization": f"Bearer {s['caregiver_token']}"}
 
 
 def now_iso() -> str:
@@ -64,7 +70,9 @@ def test_session_creation_returns_ephemeral_credentials_without_personal_data(cl
     assert s["session_id"].startswith("session-")
     assert s["subject_ref"].startswith("subject-demo-")
     assert len(s["token"]) >= 32
-    assert set(s) == {"session_id", "subject_ref", "token", "expires_at", "mode"}
+    assert len(s["caregiver_token"]) >= 32
+    assert s["token"] != s["caregiver_token"]
+    assert set(s) == {"session_id", "subject_ref", "token", "caregiver_token", "expires_at", "mode"}
 
 
 def test_token_is_not_stored_in_plaintext(client, db):
@@ -72,6 +80,7 @@ def test_token_is_not_stored_in_plaintext(client, db):
     row = db.execute("SELECT * FROM sessions WHERE session_id = %s", (s["session_id"],)).fetchone()
     assert row is not None
     assert s["token"] not in repr(row)
+    assert s["caregiver_token"] not in repr(row)
 
 
 # --- autenticação / isolamento (RF25) --------------------------------------

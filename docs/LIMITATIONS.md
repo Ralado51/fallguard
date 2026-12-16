@@ -62,9 +62,11 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `0002_coverage.sql`), com estados UNKNOWN/AVAILABLE/DEGRADED/UNAVAILABLE e agregado
   NO_COVERAGE (RF11, RF12). `coverage_snapshot` do incidente registra o estado conhecido no
   instante da criação; `UNKNOWN` significa "sem heartbeat recebido", nunca "coberto".
-- **Papéis:** o token de sessão dá acesso total à própria sessão. Ainda não há separação de
-  papéis (pessoa monitorada, cuidador). Rate limiting, CORS de produção e TLS também ficam
-  para o deploy.
+- **Papéis de demo (RF25):** duas credenciais efêmeras distintas por sessão — SUBJECT (pessoa
+  monitorada: evidência, heartbeat, pedido manual, check-in) e CAREGIVER (painel: recebimento
+  técnico, reconhecimento, resolução); leitura e stream aceitam ambos. Não são contas reais:
+  as duas credenciais ficam no `localStorage` do mesmo navegador. Rate limiting e TLS estão
+  em `docs/TLS_GUIDE.md` / deploy.
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
 
@@ -74,8 +76,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   O E2E cobre /care com a evidência enviada pela API no mesmo formato do spike, e verifica que
   o spike cria a sessão no backend. O envio disparado por uma detecção real depende de vídeo
   humano (pendente; ver "Qualidade e detector").
-- **Sessão no `localStorage`:** spike e /care precisam estar no mesmo navegador. Ainda não há
-  papel separado de cuidador nem acesso de outro dispositivo.
+- **Sessão no `localStorage`:** spike e /care precisam estar no mesmo navegador; o token do
+  cuidador é separado do token do sujeito (RF25), mas não há login nem acesso de outro
+  dispositivo. Sessões antigas sem `caregiver_token` são descartadas e uma nova é criada.
 - **SSE:** cada painel aberto mantém uma conexão `LISTEN` dedicada no PostgreSQL (adequado à
   escala da demo; para muitos espectadores, trocar por um único ouvinte com fan-out). Fim de
   sessão é percebido no próximo heartbeat (até 15 s). Conexão silenciosamente morta é percebida

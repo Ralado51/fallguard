@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from .test_api import auth, evidence, new_session
+from .test_api import auth, care_auth, evidence, new_session
 
 
 def now_iso() -> str:
@@ -240,7 +240,7 @@ def test_rf10_divergent_signal_does_not_touch_resolved_incident(client):
     s = new_session(client)
     t = now_iso()
     inc_id = client.post("/v1/evidence", json=evidence(s, "evt-vis", observed_at=t), headers=auth(s)).json()["incident_id"]
-    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "teste"}, headers=auth(s)).status_code == 200
+    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "teste"}, headers=care_auth(s)).status_code == 200
     before = client.get("/v1/incidents", headers=auth(s)).json()[0]
     r = client.post("/v1/evidence", json=no_impact_evidence(s, "evt-imu-ni", observed_at=t), headers=auth(s))
     assert r.status_code == 201, r.text

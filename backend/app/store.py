@@ -47,6 +47,7 @@ class Session:
     token_hash: str
     created_at: datetime
     expires_at: datetime
+    caregiver_token_hash: str | None = None
 
 
 @dataclass
@@ -72,8 +73,10 @@ class Store:
         self.policy = policy or CoveragePolicy()
 
     # --- sessões -----------------------------------------------------------
-    def create_session(self) -> tuple[Session, str]:
+    def create_session(self) -> tuple[Session, str, str]:
+        """Cria sessão efêmera com DUAS credenciais distintas: sujeito e cuidador (RF25)."""
         token = secrets.token_urlsafe(32)
+        caregiver_token = secrets.token_urlsafe(32)
         now = _now()
         s = Session(
             session_id=f"session-{uuid.uuid4().hex[:16]}",
@@ -81,26 +84,33 @@ class Store:
             token_hash=_sha256(token),
             created_at=now,
             expires_at=now + SESSION_TTL,
+            caregiver_token_hash=_sha256(caregiver_token),
         )
         with self.pool.connection() as conn:
             conn.execute(
-                "INSERT INTO sessions (session_id, subject_ref, token_hash, created_at, expires_at) VALUES (%s,%s,%s,%s,%s)",
-                (s.session_id, s.subject_ref, s.token_hash, s.created_at, s.expires_at),
+                "INSERT INTO sessions (session_id, subject_ref, token_hash, caregiver_token_hash, created_at, expires_at) "
+                "VALUES (%s,%s,%s,%s,%s,%s)",
+                (s.session_id, s.subject_ref, s.token_hash, s.caregiver_token_hash, s.created_at, s.expires_at),
             )
-        return s, token
+        return s, token, caregiver_token
 
-    def session_for_token(self, token: str) -> Session | None:
+    def principal_for_token(self, token: str) -> tuple[Session, str] | None:
+        """Resolve o token efêmero para (sessão, papel): SUBJECT ou CAREGIVER."""
+        h = _sha256(token)
         with self.pool.connection() as conn:
             row = (
                 conn.cursor(row_factory=dict_row)
                 .execute(
-                    "SELECT session_id, subject_ref, token_hash, created_at, expires_at FROM sessions "
-                    "WHERE token_hash = %s AND expires_at > now()",
-                    (_sha256(token),),
+                    "SELECT session_id, subject_ref, token_hash, caregiver_token_hash, created_at, expires_at FROM sessions "
+                    "WHERE (token_hash = %s OR caregiver_token_hash = %s) AND expires_at > now()",
+                    (h, h),
                 )
                 .fetchone()
             )
-        return Session(**row) if row else None
+        if not row:
+            return None
+        role = "SUBJECT" if row["token_hash"] == h else "CAREGIVER"
+        return Session(**row), role
 
     def session_alive(self, session_id: str) -> bool:
         with self.pool.connection() as conn:

@@ -10,6 +10,7 @@ import logging
 import os
 import threading
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -120,17 +121,47 @@ def get_store(request: Request) -> Store:
     return request.app.state.store
 
 
-def current_session(
+@dataclass(frozen=True)
+class Principal:
+    session: Session
+    role: str  # SUBJECT (pessoa monitorada) | CAREGIVER (painel do cuidador)
+
+
+def current_principal(
     store: Annotated[Store, Depends(get_store)],
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> Session:
+) -> Principal:
     # A credencial é o token emitido pelo servidor; o session_id do cliente não autentica (RF25).
     if creds is None or creds.scheme.lower() != "bearer":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "credencial de sessão ausente")
-    s = store.session_for_token(creds.credentials)
-    if s is None:
+    resolved = store.principal_for_token(creds.credentials)
+    if resolved is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "sessão inválida ou expirada")
-    return s
+    session, role = resolved
+    return Principal(session=session, role=role)
+
+
+def current_session(principal: Annotated[Principal, Depends(current_principal)]) -> Session:
+    return principal.session
+
+
+def _require(principal: Principal, *roles: str) -> Session:
+    if principal.role not in roles:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            f"papel {principal.role} não autorizado nesta operação (requer {'/'.join(roles)})",
+        )
+    return principal.session
+
+
+def subject_session(principal: Annotated[Principal, Depends(current_principal)]) -> Session:
+    """RF25: operações da pessoa monitorada (evidência, heartbeat, pedido manual, check-in)."""
+    return _require(principal, "SUBJECT")
+
+
+def caregiver_session(principal: Annotated[Principal, Depends(current_principal)]) -> Session:
+    """RF25: operações do cuidador (recebimento técnico, reconhecimento, resolução)."""
+    return _require(principal, "CAREGIVER")
 
 
 def get_clock():
@@ -140,6 +171,8 @@ def get_clock():
 
 StoreDep = Annotated[Store, Depends(get_store)]
 SessionDep = Annotated[Session, Depends(current_session)]
+SubjectDep = Annotated[Session, Depends(subject_session)]
+CaregiverDep = Annotated[Session, Depends(caregiver_session)]
 ClockDep = Annotated[object, Depends(get_clock)]
 
 
@@ -155,8 +188,14 @@ def healthz() -> dict:
 
 @app.post("/v1/demo/sessions", status_code=status.HTTP_201_CREATED)
 def create_session(store: StoreDep) -> SessionOut:
-    s, token = store.create_session()
-    return SessionOut(session_id=s.session_id, subject_ref=s.subject_ref, token=token, expires_at=s.expires_at)
+    s, token, caregiver_token = store.create_session()
+    return SessionOut(
+        session_id=s.session_id,
+        subject_ref=s.subject_ref,
+        token=token,
+        caregiver_token=caregiver_token,
+        expires_at=s.expires_at,
+    )
 
 
 @app.delete("/v1/demo/session", status_code=status.HTTP_204_NO_CONTENT)
@@ -170,7 +209,7 @@ def end_session(session: SessionDep, store: StoreDep) -> None:
     responses={200: {"model": EvidenceAck, "description": "duplicata idempotente"}, 409: {}, 413: {}},
     status_code=status.HTTP_201_CREATED,
 )
-def ingest_evidence(ev: EvidenceIn, session: SessionDep, store: StoreDep) -> JSONResponse:
+def ingest_evidence(ev: EvidenceIn, session: SubjectDep, store: StoreDep) -> JSONResponse:
     if ev.session_id != session.session_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "evidência de outra sessão")
     if ev.subject_ref != session.subject_ref:
@@ -204,7 +243,7 @@ def ingest_evidence(ev: EvidenceIn, session: SessionDep, store: StoreDep) -> JSO
 
 
 @app.post("/v1/coverage/heartbeat")
-def coverage_heartbeat(hb: HeartbeatIn, session: SessionDep, store: StoreDep, clock: ClockDep) -> dict:
+def coverage_heartbeat(hb: HeartbeatIn, session: SubjectDep, store: StoreDep, clock: ClockDep) -> dict:
     """Heartbeat de modalidade (RF11). O servidor carimba o recebimento com o próprio relógio."""
     if hb.quality.state == "VALID" and hb.quality.reasons:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality VALID com motivos de falha")
@@ -243,7 +282,7 @@ def list_incidents(session: SessionDep, store: StoreDep) -> list[Incident]:
 
 
 @app.post("/v1/incidents/manual", status_code=status.HTTP_201_CREATED)
-def manual_incident(body: ManualIncidentIn, session: SessionDep, store: StoreDep) -> Incident:
+def manual_incident(body: ManualIncidentIn, session: SubjectDep, store: StoreDep) -> Incident:
     """RF13/RF15: pedido manual de ajuda em modo TESTE (não depende de sensores)."""
     return store.manual_incident(session.session_id, session.subject_ref, body.reason, _now())
 
@@ -259,25 +298,25 @@ def _lifecycle(store: Store, session: Session, incident_id: str, fn) -> Incident
 
 
 @app.post("/v1/incidents/{incident_id}/check-in")
-def incident_check_in(incident_id: str, body: CheckInIn, session: SessionDep, store: StoreDep) -> Incident:
+def incident_check_in(incident_id: str, body: CheckInIn, session: SubjectDep, store: StoreDep) -> Incident:
     """RF15/RF16: resposta do usuário ('ok' ou 'need_help')."""
     return _lifecycle(store, session, incident_id, lambda: store.check_in(session.session_id, incident_id, body.response, _now()))
 
 
 @app.post("/v1/incidents/{incident_id}/receipt")
-def incident_receipt(incident_id: str, session: SessionDep, store: StoreDep) -> Incident:
+def incident_receipt(incident_id: str, session: CaregiverDep, store: StoreDep) -> Incident:
     """RF17: confirmação técnica de recebimento do alerta."""
     return _lifecycle(store, session, incident_id, lambda: store.receipt(session.session_id, incident_id, _now()))
 
 
 @app.post("/v1/incidents/{incident_id}/ack")
-def incident_ack(incident_id: str, session: SessionDep, store: StoreDep) -> Incident:
+def incident_ack(incident_id: str, session: CaregiverDep, store: StoreDep) -> Incident:
     """RF18: reconhecimento pelo cuidador (não é atendimento)."""
     return _lifecycle(store, session, incident_id, lambda: store.acknowledge(session.session_id, incident_id, _now()))
 
 
 @app.post("/v1/incidents/{incident_id}/resolve")
-def incident_resolve(incident_id: str, body: ResolveIn, session: SessionDep, store: StoreDep) -> Incident:
+def incident_resolve(incident_id: str, body: ResolveIn, session: CaregiverDep, store: StoreDep) -> Incident:
     """RF19: resolução explícita com motivo de teste."""
     return _lifecycle(store, session, incident_id, lambda: store.resolve(session.session_id, incident_id, body.reason, _now()))
 

@@ -91,3 +91,48 @@ test("RF26: /benchmark mostra métricas rotuladas SYNTHETIC, denominadores e com
   await expect(page.getByText("uv run python -m app.benchmark")).toBeVisible();
   await expect(page.getByTestId("benchmark-errors")).toContainText("syn-adl-02");
 });
+
+test("RF25: papéis de demo distintos — cuidador não envia evidência; sujeito não reconhece alerta", async ({ page }) => {
+  const s = await (await page.request.post("/v1/demo/sessions")).json();
+  expect(s.token).toBeTruthy();
+  expect(s.caregiver_token).toBeTruthy();
+  expect(s.token).not.toBe(s.caregiver_token);
+  const subject = { Authorization: `Bearer ${s.token}` };
+  const caregiver = { Authorization: `Bearer ${s.caregiver_token}` };
+
+  const ev = {
+    schema_version: "1.0",
+    event_id: `evt-role-${Date.now()}`,
+    session_id: s.session_id,
+    subject_ref: s.subject_ref,
+    source: "VISION",
+    input_mode: "SYNTHETIC",
+    source_id: "synthetic-walk-fall-v1",
+    observed_at: new Date().toISOString(),
+    sequence: 1,
+    quality: { state: "VALID", reasons: [] },
+    kind: "POSSIBLE_POSTURE_TRANSITION",
+    features: {
+      trunk_orientation: "near_horizontal",
+      tracking_state: "adequate",
+      trunk_inclination_deg: 84.2,
+      hip_drop_torso: 1.07,
+      transition_s: 0.6,
+      hold_s: 1.0,
+      media_offset_s: 4.1,
+      quality_rules: "quality-v1",
+    },
+    detector_version: "vision-rules-v1",
+    provenance_ref: "manifest:synthetic-walk-fall-v1@sha256:0123456789ab",
+  };
+  // Cuidador não pode produzir evidência; sujeito pode.
+  expect((await page.request.post("/v1/evidence", { data: ev, headers: caregiver })).status()).toBe(403);
+  const rv = await page.request.post("/v1/evidence", { data: ev, headers: subject });
+  expect(rv.status()).toBe(201);
+  const incId = (await rv.json()).incident_id as string;
+  // Sujeito não pode reconhecer alerta; cuidador pode (via /care).
+  expect((await page.request.post(`/v1/incidents/${incId}/ack`, { headers: subject })).status()).toBe(403);
+  expect((await page.request.post(`/v1/incidents/${incId}/check-in`, { data: { response: "need_help" }, headers: subject })).status()).toBe(200);
+  expect((await page.request.post(`/v1/incidents/${incId}/receipt`, { headers: caregiver })).status()).toBe(200);
+  expect((await page.request.post(`/v1/incidents/${incId}/ack`, { headers: caregiver })).status()).toBe(200);
+});

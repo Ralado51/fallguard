@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from .test_api import auth, evidence, new_session
+from .test_api import auth, care_auth, evidence, new_session
 
 
 def _incident(client: TestClient, s: dict) -> str:
@@ -81,7 +81,7 @@ def test_rf16_user_reports_ok_resolves_with_reason(client):
     # Evidência original preservada.
     assert tl[0]["type"] == "EVIDENCE"
     # Resolvido é terminal.
-    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "x"}, headers=auth(s)).status_code == 409
+    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "x"}, headers=care_auth(s)).status_code == 409
 
 
 def test_rf15_user_requests_help_applies_test_alert_policy(client):
@@ -132,21 +132,21 @@ def test_rf17_rf18_rf19_receipt_ack_resolve_in_order(client):
     inc_id = client.post("/v1/incidents/manual", json={}, headers=auth(s)).json()["incident_id"]
 
     # RF17: reconhecer antes de recebimento é inválido.
-    assert client.post(f"/v1/incidents/{inc_id}/ack", headers=auth(s)).status_code == 409
-    r = client.post(f"/v1/incidents/{inc_id}/receipt", headers=auth(s))
+    assert client.post(f"/v1/incidents/{inc_id}/ack", headers=care_auth(s)).status_code == 409
+    r = client.post(f"/v1/incidents/{inc_id}/receipt", headers=care_auth(s))
     assert r.status_code == 200 and r.json()["status"] == "RECEIVED"
     assert r.json()["actor_type"] == "SYSTEM"
 
     # RF18: reconhecimento não marca atendimento.
-    r = client.post(f"/v1/incidents/{inc_id}/ack", headers=auth(s))
+    r = client.post(f"/v1/incidents/{inc_id}/ack", headers=care_auth(s))
     assert r.status_code == 200 and r.json()["status"] == "ACKNOWLEDGED"
     assert r.json()["actor_type"] == "CAREGIVER"
     tl = _timeline(client, s, inc_id)
     assert "not_an_attendance_confirmation" in tl[-1]["reasons"]
 
     # RF19: resolução exige motivo.
-    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": ""}, headers=auth(s)).status_code == 422
-    r = client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "falso alarme em teste"}, headers=auth(s))
+    assert client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": ""}, headers=care_auth(s)).status_code == 422
+    r = client.post(f"/v1/incidents/{inc_id}/resolve", json={"reason": "falso alarme em teste"}, headers=care_auth(s))
     assert r.status_code == 200
     inc = r.json()
     assert inc["status"] == "RESOLVED"
@@ -161,20 +161,20 @@ def test_rf17_rf18_rf19_receipt_ack_resolve_in_order(client):
 def test_rf17_receipt_only_from_alert_sent(client):
     s = new_session(client)
     inc_id = _incident(client, s)  # CHECK_IN
-    assert client.post(f"/v1/incidents/{inc_id}/receipt", headers=auth(s)).status_code == 409
+    assert client.post(f"/v1/incidents/{inc_id}/receipt", headers=care_auth(s)).status_code == 409
 
 
 def test_lifecycle_endpoints_enforce_session_isolation(client):
     a, b = new_session(client), new_session(client)
     inc_id = _incident(client, a)
-    for path, body in [
-        ("check-in", {"response": "ok"}),
-        ("receipt", None),
-        ("ack", None),
-        ("resolve", {"reason": "x"}),
+    for path, body, headers in [
+        ("check-in", {"response": "ok"}, auth(b)),
+        ("receipt", None, care_auth(b)),
+        ("ack", None, care_auth(b)),
+        ("resolve", {"reason": "x"}, care_auth(b)),
     ]:
-        r = client.post(f"/v1/incidents/{inc_id}/{path}", json=body, headers=auth(b)) if body is not None \
-            else client.post(f"/v1/incidents/{inc_id}/{path}", headers=auth(b))
+        r = client.post(f"/v1/incidents/{inc_id}/{path}", json=body, headers=headers) if body is not None \
+            else client.post(f"/v1/incidents/{inc_id}/{path}", headers=headers)
         assert r.status_code == 404, (path, r.status_code)
 
 

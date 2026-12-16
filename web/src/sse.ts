@@ -51,7 +51,8 @@ export async function streamSessionEvents(
   signal: AbortSignal,
 ): Promise<void> {
   const res = await fetch("/v1/events/stream", {
-    headers: { Accept: "text/event-stream", Authorization: `Bearer ${session.token}` },
+    // Painel do cuidador usa a credencial CAREGIVER da própria sessão (RF25).
+    headers: { Accept: "text/event-stream", Authorization: `Bearer ${session.caregiver_token}` },
     signal,
     cache: "no-store",
   });
