@@ -149,6 +149,34 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   ordem" (e2e `failures.spec`).
 - Nenhum destes testes substitui validação humana (HV-01…HV-08).
 
+## Revisão de segurança da superfície pública
+
+Correções feitas e cobertas por `backend/tests/test_security.py`:
+- **Payload:** limite de 16 KiB aplicado em streaming (cobre `Content-Length` ausente/chunked),
+  sem bufferizar o corpo inteiro; mídia/JSON grande → 413.
+- **Validação de entrada:** `NaN`/`Infinity` em features e strings vazias/controle em
+  identificadores são rejeitados com 422 (resposta de validação sanitizada para não gerar 500).
+- **CORS:** nenhum CORS permissivo (sem `Access-Control-Allow-Origin`); API só same-origin.
+- **CSP:** `deploy/nginx.conf` e `deploy/Caddyfile` com `'wasm-unsafe-eval'`, `worker-src
+  'self' blob:`, `media-src 'self' blob:` (MediaPipe/WASM e vídeo local) e `connect-src 'self'`;
+  a CSP `<meta>` do HTML é mínima de propósito (o Vite dev injeta script inline; a CSP estrita
+  vai no cabeçalho do proxy em produção).
+- **Logs:** backend não registra tokens nem `Authorization` (teste com `caplog`); preflight/smoke
+  não imprimem valores.
+- **Sessão/tokens:** efêmeros (24 h), só hash SHA-256 no banco, papéis SUBJECT/CAREGIVER
+  separados, expiração validada; limpeza/expurgo mantidos como já implementados (sem nova
+  política de retenção).
+
+O que **não** foi corrigido / segue em aberto:
+- Tokens de sessão ficam no `localStorage` (expostos a XSS); não há cookie `HttpOnly` nem
+  contas reais — aceitável só para demo com dados fictícios.
+- Rate limiting é em memória e por processo (instância única), sem WAF nem proteção DDoS.
+- Logs de acesso do proxy/uvicorn podem conter IP do cliente; não há anonimização/expurgo de
+  logs configurado.
+- Sem monitoramento de tentativas de abuso nem alerta de segurança; CORS/CSP de produção só
+  foram validados por config (`nginx -t`, teste estático), não contra o Traefik real.
+- Revisão não é pentest nem auditoria independente.
+
 ## Identidade visual e página inicial
 
 - Tokens CSS em `web/src/index.css` (`--fg-*`); logo/favicon SVG originais em `web/public/`.

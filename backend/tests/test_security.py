@@ -60,3 +60,63 @@ def test_empty_or_control_strings_are_rejected(client: TestClient):
         "quality": {"state": "VALID", "reasons": []},
     }
     assert client.post("/v1/coverage/heartbeat", json=hb, headers=auth(s)).status_code == 422
+
+
+def test_cors_is_not_open(client: TestClient):
+    # API é same-origin (proxy /v1); nenhum cabeçalho CORS permissivo deve ser emitido.
+    r = client.get("/healthz", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in {k.lower() for k in r.headers}
+    r = client.post("/v1/demo/sessions", headers={"Origin": "https://evil.example"})
+    assert r.status_code == 201
+    assert "access-control-allow-origin" not in {k.lower() for k in r.headers}
+    pre = client.options(
+        "/v1/evidence",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+    assert "access-control-allow-origin" not in {k.lower() for k in pre.headers}
+
+
+def test_logs_do_not_contain_tokens(client: TestClient, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    s = new_session(client)
+    r = client.post("/v1/evidence", json=evidence(s), headers=auth(s))
+    assert r.status_code == 201
+    inc_id = r.json()["incident_id"]
+    assert client.post(f"/v1/incidents/{inc_id}/check-in", json={"response": "need_help"}, headers=auth(s)).status_code == 200
+    logs = caplog.text
+    assert s["token"] not in logs
+    assert s["caregiver_token"] not in logs
+    assert "Bearer" not in logs
+
+
+def test_expired_session_tokens_are_rejected(client: TestClient, db):
+    s = new_session(client)
+    db.execute("UPDATE sessions SET expires_at = now() - interval '1 second' WHERE session_id = %s", (s["session_id"],))
+    assert client.get("/v1/incidents", headers=auth(s)).status_code == 401
+    assert client.get("/v1/incidents", headers={"Authorization": f"Bearer {s['caregiver_token']}"}).status_code == 401
+
+
+def test_deploy_headers_and_isolation_config_are_present():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    nginx = (root / "deploy/nginx.conf").read_text()
+    caddy = (root / "deploy/Caddyfile").read_text()
+    for cfg in (nginx, caddy):
+        assert "wasm-unsafe-eval" in cfg  # MediaPipe/WASM
+        assert "worker-src 'self' blob:" in cfg
+        assert "media-src 'self' blob:" in cfg
+        assert "connect-src 'self'" in cfg
+        assert "camera=(self)" in cfg
+        assert "nosniff" in cfg
+        assert "proxy_buffering off" in cfg or "flush_interval -1" in cfg
+    compose_lines = [
+        line for line in (root / "deploy/docker-compose.traefik.yml").read_text().splitlines() if not line.strip().startswith("#")
+    ]
+    compose = "\n".join(compose_lines)
+    assert "privileged" not in compose
+    assert "docker.sock" not in compose
+    assert "target: nginx" in compose
+    assert "ports: !reset []" in compose
