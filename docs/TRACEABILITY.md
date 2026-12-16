@@ -1,0 +1,64 @@
+# Matriz de rastreabilidade RF → código → testes → status
+
+Fonte dos requisitos: `docs/PRD.md` v1.1 §7. Atualizada a cada mudança que afete um requisito.
+
+**Escala:** 1 Não iniciado · 2 Em desenvolvimento · 3 Implementado · 4 Validado tecnicamente ·
+5 Aguardando validação humana · 6 Aceito pelo PO (só o PO concede).
+
+"Validado tecnicamente" = critério verificado por teste automatizado no escopo indicado, sem
+humano. Testes sintéticos nunca contam como validação em humanos.
+
+Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
+
+## Gates (PRD §11)
+
+| Gate | Status | Motivo |
+|---|---|---|
+| G0 | **Não aprovado** | Nenhuma licença confirmada na fonte; captura validada só com sintético; nenhuma fonte humana autorizada; evidência Nexus não registrada; aprovação no evento não confirmada |
+| G1 | **Não aprovado** | Cadeia entrada → evidência → incidente → cuidador implementada, mas nenhuma entrada real passou por ela (HV-01) |
+
+## Requisitos
+
+| RF | Pri | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|---|
+| RF01 | P0 | 2 | `backend/app/main.py`, `backend/app/store.py`, `web/src/api.ts`, `web/src/spike/SpikePosePage.tsx` | pytest `test_session_creation_*`; e2e `spike cria a sessão…` | Rota `/demo` (PRD §10); URL pública |
+| RF02 | P0 | 2 | `web/src/spike/SpikePosePage.tsx` | — | Manifesto de amostras autorizadas; rotulagem automática; ID da fonte na tela; replay humano (HV-01) |
+| RF03 | P0 | 3 | `SpikePosePage.tsx`; CSP em `web/index.html`, `web/spike.html` | e2e `privacy.spec` (replay) | Webcam fake: liberação da câmera e ausência de frames no corpo das requisições ao próprio backend; HV-02 |
+| RF04 | P0 | 3 | `SpikePosePage.tsx` | — | Teste de permissão negada / câmera ausente |
+| RF05 | P0 | 5 | `web/src/pose/quality.ts` | `quality.test.ts` (sintético) | HV-03, HV-04 |
+| RF06 | P0 | 1 | — | — | Replay IMU |
+| RF07 | P0 | 1 | — | — | — |
+| RF08 | P0 | 1 | — | — | Fusão tardia |
+| RF09 | P0 | 1 | — | — | — |
+| RF10 | P0 | 1 | — | — | — |
+| RF11 | P0 | 1 | — | — | Heartbeat e cobertura |
+| RF12 | P0 | 1 | — | — | — |
+| RF13 | P0 | 1 | — | — | Pedido manual |
+| RF14 | P0 | 1 | — | — | — |
+| RF15 | P0 | 1 | — | — | — |
+| RF16 | P0 | 1 | — | — | — |
+| RF17 | P0 | 1 | — | — | — |
+| RF18 | P0 | 1 | — | — | — |
+| RF19 | P0 | 1 | — | — | — |
+| RF20 | P0 | 4 (escopo: memória) | `backend/app/store.py` | pytest idempotência; e2e care | Revalidar sobre PostgreSQL e sob concorrência |
+| RF21 | P0 | 1 | — | — | — |
+| RF22 | P0 | 2 | `web/src/care/CarePage.tsx`, `SpikePosePage.tsx` | e2e `backend indisponível…` | Falha de entrega no spike; SSE com reconexão |
+| RF23 | P0 | 2 | `store.py`, `CarePage.tsx` | pytest timeline; e2e care | Ausência de sinais; ação humana; rota `/incidents/{id}` |
+| RF24 | P0 | 1 | — | — | `DELETE /v1/demo/session` e reinício |
+| RF25 | P0 | 4 (escopo: sem papéis) | `backend/app/main.py` | pytest isolamento; e2e RF25 | Papéis de demo distintos (PRD §8.5) |
+| RF26 | P0 | 1 | — | — | Benchmark |
+| RF27 | P1 | 1 | — | — | — |
+| RF28 | P1 | 1 | — | — | — |
+| RF29 | P1 | 1 | — | — | — |
+| RF30 | P1 | 1 | — | — | — |
+
+## Desvios de arquitetura abertos (PRD §8)
+
+| Desvio | Situação |
+|---|---|
+| Persistência em memória em vez de PostgreSQL | Em correção |
+| Polling em vez de SSE | Em correção |
+| Backend não modular (gateway/coverage/detection/fusion/incidents/alerts/benchmark) | Em correção, módulo a módulo |
+| Rotas `/demo`, `/monitor`, `/incidents/{id}`, `/benchmark` inexistentes; `/spike.html` fora do desenho | Pendente |
+| MediaPipe fora de Web Worker ("quando viável") | Não avaliado |
+| `received_at` carimbado só pelo servidor (exemplo do §8.3 o inclui no payload) | Interpretação a confirmar com o PO |
