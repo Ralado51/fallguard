@@ -950,3 +950,78 @@ body {
     transition: none;
   }
 }
+
+/* ---- /demo: cartões de cenário, passos e ações ---- */
+.fg-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fg-space-3);
+  margin-top: var(--fg-space-3);
+}
+.fg-demo-steps {
+  margin: 0;
+  padding-left: var(--fg-space-5);
+  display: grid;
+  gap: var(--fg-space-2);
+  font-size: var(--fg-text-sm);
+}
+.fg-scenario-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--fg-space-4);
+}
+.fg-scenario-card {
+  display: flex;
+  gap: var(--fg-space-3);
+  align-items: flex-start;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--fg-space-4);
+  border-radius: var(--fg-radius-lg);
+  border: 1px solid var(--fg-border);
+  background: var(--fg-surface);
+  box-shadow: var(--fg-shadow);
+  text-decoration: none;
+  transition: border-color var(--fg-transition), box-shadow var(--fg-transition), transform var(--fg-transition);
+}
+.fg-page a.fg-scenario-card {
+  color: var(--fg-text);
+}
+.fg-scenario-card:hover {
+  border-color: var(--fg-primary);
+  box-shadow: var(--fg-shadow-lg);
+}
+.fg-scenario-icon {
+  flex: none;
+  color: var(--fg-accent);
+  display: inline-flex;
+}
+.fg-scenario-body {
+  display: grid;
+  gap: var(--fg-space-1);
+}
+.fg-scenario-title {
+  font-size: var(--fg-text-md);
+  color: var(--fg-text);
+}
+.fg-scenario-text {
+  font-size: var(--fg-text-sm);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .fg-scenario-grid {
+    grid-template-columns: 1fr;
+  }
+  .fg-demo-actions .fg-btn {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-scenario-card {
+    transition: none;
+  }
+}
