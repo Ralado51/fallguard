@@ -4,11 +4,11 @@
  * fatos estáticos verdadeiros, avisos e privacidade. Descreve só o que o código faz hoje
  * (política definitiva de retenção é decisão em aberto do PO).
  */
-import { Brand } from "../ui/Brand";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { PoseSkeleton } from "../ui/PoseSkeleton";
 import { CoverageIcon, EvidenceIcon, LocalIcon } from "../ui/PrincipleIcons";
 import { SiteFooter } from "../ui/SiteFooter";
+import { SiteHeader } from "../ui/SiteHeader";
 
 const FACTS = [
   "3 modos de entrada rotulados: LIVE, REPLAY e SYNTHETIC",
@@ -38,16 +38,16 @@ const PRINCIPLES = [
 
 export function HomePage() {
   return (
-    <main id="conteudo" tabIndex={-1} className="fg-home">
+    <>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-
+      <SiteHeader />
+      <main id="conteudo" tabIndex={-1} className="fg-home">
       <header className="fg-hero" aria-labelledby="hero-title">
         {/* Brilhos decorativos: nunca anunciados por leitores de tela. */}
         <div className="fg-hero-glow fg-hero-glow-a" aria-hidden="true" />
         <div className="fg-hero-glow fg-hero-glow-b" aria-hidden="true" />
         <div className="fg-hero-inner">
           <div className="fg-hero-copy">
-            <Brand tone="light" />
             <h1 id="hero-title" className="fg-hero-title">
               FallGuard
               <span className="fg-hero-tagline">
@@ -59,7 +59,7 @@ export function HomePage() {
               acompanha o pedido de ajuda — do possível incidente ao reconhecimento.
             </p>
             <div className="fg-hero-actions">
-              <a className="fg-btn fg-btn-primary" href="/demo">
+              <a className="fg-btn fg-btn-hero-primary" href="/demo">
                 Abrir a demonstração
               </a>
               <a className="fg-btn fg-btn-ghost" href="/benchmark">
@@ -175,6 +175,7 @@ export function HomePage() {
 
         <SiteFooter />
       </div>
-    </main>
+      </main>
+    </>
   );
 }

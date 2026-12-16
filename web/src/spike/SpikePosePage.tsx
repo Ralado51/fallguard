@@ -387,7 +387,7 @@ export function SpikePosePage() {
         incidente/alerta real. Vídeo processado apenas no navegador — zero upload de frames
         (verifique no DevTools &gt; aba Network).
       </p>
-      <p style={{ fontSize: 12, opacity: 0.75 }}>
+      <p className="fg-muted" style={{ fontSize: 12 }}>
         MediaPipe tasks-vision {WASM_VERSION} · modelo {POSE_MODEL_VERSION} (URLs fixadas em
         src/spike/config.ts)
       </p>
@@ -496,7 +496,7 @@ export function SpikePosePage() {
         <h2 style={{ fontSize: 16 }}>
           Evidências candidatas (<span data-testid="evidence-count">{evidences.length}</span>)
         </h2>
-        <p style={{ fontSize: 12, opacity: 0.75 }}>
+        <p className="fg-muted" style={{ fontSize: 12 }}>
           Sessão de demo: <span data-testid="session-info">{sessionInfo}</span> · <a href="/care">abrir painel do cuidador</a>
           <br />
           Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
