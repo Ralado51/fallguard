@@ -102,6 +102,23 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - `docs/BUILD_EVIDENCE.md` é apenas um **esqueleto**: nenhum uso do Nexus, consumo, screenshot
   privado ou vídeo foi registrado ainda. O G0 continua não aprovado por esse motivo.
 
+## Casos de falha (PRD §11/§12)
+
+- **Câmera negada/ausente:** mensagem compreensível no spike e replay continua disponível
+  (e2e `camera-denied.spec`, `camera-absent.spec`; Chromium headless; Firefox/Safari não testados).
+- **Backend fora:** `/care` mostra "Comunicação indisponível" e nunca lista vazia (e2e
+  `care.spec`); `/demo` mostra erro sem criar sessão falsa; `/monitor` mostra
+  "FALHA NA ENTREGA" sem confirmar envio (e2e `failures.spec`). O estado de falha de entrega
+  do `/spike.html` usa o mesmo padrão visual, mas não tem e2e direto porque depende de o
+  detector disparar.
+- **Queda do SSE:** reconexão com backoff, snapshot ao reconectar e watchdog de heartbeat
+  (e2e `care.spec`: queda, reconexão com incidente criado no intervalo, fim de sessão).
+- **Evidência duplicada/tardia:** reenvio idempotente não duplica incidente (pytest
+  idempotência/concorrência; e2e `/care`); evidência fora de ordem/atrasada registra atraso e
+  não regride incidente resolvido (pytest `test_rf21_*`), visível na timeline como "fora de
+  ordem" (e2e `failures.spec`).
+- Nenhum destes testes substitui validação humana (HV-01…HV-08).
+
 ## Acessibilidade
 
 - Verificado tecnicamente em Chromium headless (`a11y.spec.ts`): navegação por teclado, foco

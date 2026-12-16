@@ -8,7 +8,9 @@ Fonte dos requisitos: `docs/PRD.md` v1.1 §7. Atualizada a cada mudança que afe
 "Validado tecnicamente" = critério verificado por teste automatizado no escopo indicado, sem
 humano. Testes sintéticos nunca contam como validação em humanos.
 
-Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
+Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx). Nenhum requisito está
+acima de 4 enquanto houver validação humana pendente; o status 5 fica reservado para quando
+a validação humana for executada e aguardar o PO (6 só o PO concede).
 
 ## Gates (PRD §11)
 
@@ -22,10 +24,10 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF | Pri | Status | Arquivos | Testes | Pendente para aceite |
 |---|---|---|---|---|---|
 | RF01 | P0 | 3 | `backend/app/main.py`, `backend/app/store.py`, `web/src/api.ts`, `web/src/demo/DemoPage.tsx`, `web/src/App.tsx` | pytest `test_session_creation_*`; e2e `routes.spec` (`/demo` inicia sessão isolada sem login/dados pessoais; pedido manual; reinício) | URL pública: artefatos em `deploy/` prontos, mas deploy exige host/domínio/credenciais do PO e não foi executado/verificado |
-| RF02 | P0 | 5 | `web/src/samples.ts`, `samples/catalog.json`, `web/scripts/build-sample-manifest.mjs`, `SpikePosePage.tsx` | `samples.test.ts`; e2e `replay com CSP…` (rótulo SYNTHETIC pelo manifesto), `arquivo fora do manifesto…` | Técnico ok: rótulo/ID/proveniência por hash do manifesto, sem escolha manual. Falta replay humano autorizado (HV-01) |
-| RF03 | P0 | 5 | `SpikePosePage.tsx`; CSP em `web/index.html`, `web/spike.html` | e2e `privacy.spec` (replay), `webcam.spec` (câmera fake): 0 requisições externas, 0 uploads com mídia/>16 KiB (corpo HTTP e WebSocket inspecionados), trilhas `ended` ao parar, sem áudio | Técnico ok (Chromium headless, câmera fake). Falta webcam real (HV-02); Firefox/Safari não testados |
+| RF02 | P0 | 4 | `web/src/samples.ts`, `samples/catalog.json`, `web/scripts/build-sample-manifest.mjs`, `SpikePosePage.tsx` | `samples.test.ts`; e2e `replay com CSP…` (rótulo SYNTHETIC pelo manifesto), `arquivo fora do manifesto…` | Técnico ok: rótulo/ID/proveniência por hash do manifesto, sem escolha manual. Falta replay humano autorizado (HV-01) |
+| RF03 | P0 | 4 | `SpikePosePage.tsx`; CSP em `web/index.html`, `web/spike.html` | e2e `privacy.spec` (replay), `webcam.spec` (câmera fake): 0 requisições externas, 0 uploads com mídia/>16 KiB (corpo HTTP e WebSocket inspecionados), trilhas `ended` ao parar, sem áudio | Técnico ok (Chromium headless, câmera fake). Falta webcam real (HV-02); Firefox/Safari não testados |
 | RF04 | P0 | 4 | `SpikePosePage.tsx` (`cameraErrorMessage`) | e2e `camera-denied.spec` (permissão negada pela política do Chromium via CDP), `camera-absent.spec` (sem dispositivo) | Firefox/Safari não testados |
-| RF05 | P0 | 5 | `web/src/pose/quality.ts` | `quality.test.ts` (sintético) | HV-03, HV-04 |
+| RF05 | P0 | 4 | `web/src/pose/quality.ts` | `quality.test.ts` (sintético) | HV-03, HV-04 |
 | RF06 | P0 | 4 | `web/src/imu/imu.ts` (`imu-rules-v1`), `web/src/imu/replay.ts`, `tools/fixtures/gen_synthetic_imu.py`, `samples/catalog.json`, `backend/app/validation.py` | Vitest `imu.test.ts`, `replay.test.ts`; pytest `test_rf06_*`, `test_imu_semantics_reject_incoherent_evidence` | Validado só com fixture SINTÉTICA autoral; replay de dataset real (M03) depende de licença/aprovação do PO |
 | RF07 | P0 | 4 | `web/src/imu/imu.ts` (gap/unidade desconhecida → INVALID + motivo), `backend/app/validation.py` | Vitest `imu.test.ts` (gap, unidade desconhecida); pytest `test_rf07_*`, `test_rf06_unknown_unit_*` | — |
 | RF08 | P0 | 4 | `backend/app/fusion.py` (`fusion-rules-v1`), `store._assess_fusion`/`_attach_fusion` | pytest `test_rf08_*` (fusão nos dois sentidos; regras na timeline) | Só evidências SINTÉTICAS: não há dataset pareado licenciado (PRD §5); sem alegação de ganho validado (H02) |
