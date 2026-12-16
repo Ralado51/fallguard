@@ -40,6 +40,11 @@ Preencher apenas com fatos verificáveis (datas, commits, decisões). Modelo de 
 Fonte objetiva disponível hoje: `git log --oneline` do repositório. Não inferir uso do Nexus
 a partir de commits sem confirmação do responsável.
 
+**Fatos reprodutíveis:** rode `tools/collect_build_facts.sh` (opcionalmente `--no-e2e`) para
+obter commit/contagens/datas do Git, versões de ferramentas/dependências e a contagem de
+testes que passaram **executando a suíte** neste ambiente. O script não coleta nem inventa
+uso do Nexus, desempenho ou validação humana; salve a saída fora do Git ou em `data/`.
+
 ## 4. Contribuição do Nexus descrita (para o texto de submissão)
 
 - Problema resolvido com o Nexus: PENDENTE

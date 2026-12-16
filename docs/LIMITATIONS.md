@@ -131,6 +131,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 
 - `docs/BUILD_EVIDENCE.md` é apenas um **esqueleto**: nenhum uso do Nexus, consumo, screenshot
   privado ou vídeo foi registrado ainda. O G0 continua não aprovado por esse motivo.
+- `tools/collect_build_facts.sh` coleta só fatos reprodutíveis e não sensíveis (Git, versões,
+  contagem de testes ao executar a suíte); não coleta uso do Nexus, desempenho nem validação
+  humana e não substitui evidências privadas.
 
 ## Casos de falha (PRD §11/§12)
 
