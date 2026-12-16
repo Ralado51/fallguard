@@ -116,3 +116,19 @@ class EvidenceAck(BaseModel):
     received_at: datetime
     incident_id: str | None
     note: str | None = None
+
+
+class HeartbeatIn(BaseModel):
+    """Heartbeat de uma modalidade (PRD §8.2, §8.5 POST /v1/coverage/heartbeat)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["1.0"]
+    modality: Literal["VISION", "IMU"]
+    input_mode: InputMode
+    source_id: ShortStr
+    stream_id: Id
+    sent_at: AwareDatetime
+    sequence: int = Field(ge=0)
+    active: bool
+    quality: Quality

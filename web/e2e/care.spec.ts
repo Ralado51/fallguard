@@ -209,3 +209,48 @@ test("RF24: falha de rede ao reiniciar não descarta a sessão local nem finge s
   await expect(page.getByTestId("session-id")).toHaveText(a.session_id);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("fallguard.demoSession")))!).session_id).toBe(a.session_id);
 });
+
+async function policy(page: Page, s: { token: string }) {
+  const r = await page.request.get("/v1/coverage", { headers: { Authorization: `Bearer ${s.token}` } });
+  return (await r.json()).policy as { stale_after_s: number; unavailable_after_s: number };
+}
+
+function heartbeat(s: { session_id: string }, seq: number) {
+  return {
+    schema_version: "1.0",
+    modality: "VISION",
+    input_mode: "LIVE",
+    source_id: "webcam",
+    stream_id: `e2e-${s.session_id}`,
+    sent_at: new Date().toISOString(),
+    sequence: seq,
+    active: true,
+    quality: { state: "VALID", reasons: [] },
+  };
+}
+
+test("RF11/RF12: sem sinal → DEGRADADA → INDISPONÍVEL → SEM COBERTURA; incidente continua aberto", async ({ page }) => {
+  const s = await newSession(page);
+  const headers = { Authorization: `Bearer ${s.token}` };
+  const p = await policy(page, s);
+  await useSession(page, s);
+  await page.goto("/care");
+  // Sessão nova: nada observado, desconhecido, sem cobertura.
+  await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
+  await expect(page.getByTestId("coverage-IMU-state")).toHaveText("DESCONHECIDA");
+  await expect(page.getByTestId("no-coverage")).toBeVisible();
+
+  expect((await page.request.post("/v1/coverage/heartbeat", { data: heartbeat(s, 1), headers })).status()).toBe(200);
+  await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DISPONÍVEL");
+  await expect(page.getByTestId("no-coverage")).toHaveCount(0);
+  expect((await page.request.post("/v1/evidence", { data: evidence(s, `evt-cov-${Date.now()}`), headers })).status()).toBe(201);
+  await expect(page.getByTestId("incident-status")).toHaveText("CANDIDATE");
+
+  // Sem novos heartbeats: o tempo degrada a cobertura, empurrado pelo SSE.
+  await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DEGRADADA", { timeout: (p.stale_after_s + 3) * 1000 });
+  await expect(page.getByTestId("coverage-VISION-state")).toHaveText("INDISPONÍVEL", {
+    timeout: (p.unavailable_after_s + 3) * 1000,
+  });
+  await expect(page.getByTestId("no-coverage")).toBeVisible();
+  await expect(page.getByTestId("incident-status")).toHaveText("CANDIDATE"); // RF12
+});

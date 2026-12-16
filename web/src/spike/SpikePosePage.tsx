@@ -15,27 +15,20 @@ import { DrawingUtils, FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-
 import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from "./config";
 import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
 import { buildVisionEvidence, VisualFallDetector, type EvidenceV1, type InputMode } from "../pose/detector";
-import { ensureSession, postEvidence, type DemoSession } from "../api";
+import { ensureSession, postEvidence, sendHeartbeat, type DemoSession } from "../api";
+import { visionHeartbeatQuality } from "../pose/heartbeat";
+import { cameraErrorMessage } from "./cameraError";
 import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
 
 type SourceMode = "none" | "replay" | "webcam";
+
+/** PRD §8.2: heartbeat a cada 2 s (valor de engenharia). */
+const HEARTBEAT_MS = 2000;
 
 /** Sem sessão (backend fora): a evidência é gerada localmente e marcada como não enviada. */
 const NO_SESSION = "no-session";
 const NO_SUBJECT = "no-subject";
 
-/** RF04: motivo compreensível para falha da câmera. */
-export function cameraErrorMessage(err: unknown): string {
-  const name = (err as { name?: string })?.name ?? "";
-  if (name === "NotAllowedError" || name === "SecurityError")
-    return "Permissão da câmera negada. Para usar a webcam, permita o acesso nas configurações do navegador.";
-  if (name === "NotFoundError" || name === "OverconstrainedError")
-    return "Nenhuma câmera encontrada neste dispositivo.";
-  if (name === "NotReadableError") return "A câmera está em uso por outro aplicativo ou indisponível.";
-  if (name === "NotSupportedError") return "Acesso à câmera bloqueado ou não suportado neste navegador.";
-  if (!navigator.mediaDevices?.getUserMedia) return "Este navegador não oferece acesso à câmera (é necessário HTTPS ou localhost).";
-  return `Não foi possível acessar a câmera (${name || "erro desconhecido"}).`;
-}
 
 type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
 
@@ -48,7 +41,7 @@ export function SpikePosePage() {
   const streamRef = useRef<MediaStream | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const lastVideoTimeRef = useRef(-1);
-  const delegateRef = useRef<"GPU" | "CPU" | null>(null);
+  const [delegate, setDelegate] = useState<"GPU" | "CPU" | null>(null);
   const [inferences, setInferences] = useState(0);
   const [framesWithPose, setFramesWithPose] = useState(0);
 
@@ -70,6 +63,37 @@ export function SpikePosePage() {
   const [delivery, setDelivery] = useState<Record<string, Delivery>>({});
   const sessionRef = useRef<DemoSession | null>(null);
   const [sessionInfo, setSessionInfo] = useState<string>("conectando…");
+  // Cobertura (RF11): heartbeat da modalidade VISÃO enquanto há fonte ativa.
+  const qualityRef = useRef<QualityResult | null>(null);
+  const streamIdRef = useRef(`vision-${crypto.randomUUID()}`);
+  const hbSeqRef = useRef(0);
+  const sourceActiveRef = useRef(false);
+  const [hbStatus, setHbStatus] = useState("não iniciada (nenhuma fonte ativa)");
+
+  const sendBeat = useCallback((active: boolean) => {
+    const s = sessionRef.current;
+    if (!s) {
+      setHbStatus("NÃO REPORTADA: sem sessão com o servidor");
+      return;
+    }
+    hbSeqRef.current += 1;
+    const src = sourceRef.current;
+    sendHeartbeat(s, {
+      schema_version: "1.0",
+      modality: "VISION",
+      input_mode: src.inputMode,
+      source_id: src.sourceId || "none",
+      stream_id: streamIdRef.current,
+      sent_at: new Date().toISOString(),
+      sequence: hbSeqRef.current,
+      active,
+      quality: active ? visionHeartbeatQuality(qualityRef.current) : { state: "DEGRADED", reasons: ["source_stopped"] },
+    })
+      .then(() =>
+        setHbStatus(active ? `reportada às ${new Date().toLocaleTimeString("pt-BR")}` : "fonte parada reportada ao servidor"),
+      )
+      .catch((e) => setHbStatus(`FALHA ao reportar cobertura: ${String((e as Error).message)}`));
+  }, []);
 
   useEffect(() => {
     // Manifesto de amostras autorizadas (RF02). Sem manifesto, todo arquivo é "não verificado".
@@ -118,11 +142,11 @@ export function SpikePosePage() {
         try {
           if (forceCpu) throw new Error("CPU forçada por ?delegate=cpu");
           landmarker = await create("GPU");
-          delegateRef.current = "GPU";
+          setDelegate("GPU");
         } catch {
           // Sem WebGL utilizável (ex.: navegador headless): segue em CPU.
           landmarker = await create("CPU");
-          delegateRef.current = "CPU";
+          setDelegate("CPU");
         }
         if (cancelled) {
           landmarker.close();
@@ -169,13 +193,18 @@ export function SpikePosePage() {
 
   const teardown = useCallback(() => {
     release();
+    if (sourceActiveRef.current) {
+      sourceActiveRef.current = false;
+      sendBeat(false); // fonte parada explicitamente → UNAVAILABLE (source_stopped)
+    }
+    qualityRef.current = null;
     detectorRef.current.reset();
     lastDetT.current = null;
     setMode("none");
     setQuality(null);
     setSourceLabel("");
     setStatus("Parado. Câmera liberada (se estava em uso).");
-  }, [release]);
+  }, [release, sendBeat]);
 
   useEffect(() => release, [release]);
 
@@ -203,6 +232,7 @@ export function SpikePosePage() {
         const lm = result.landmarks?.[0];
         const frame = { width: video.videoWidth, height: video.videoHeight };
         const q = assessPoseQuality(lm, frame);
+        qualityRef.current = q;
         setQuality(q);
 
         // Detector: tempo de mídia no replay; relógio monotônico ao vivo.
@@ -295,6 +325,14 @@ export function SpikePosePage() {
       setStatus(`${cameraErrorMessage(err)} Você ainda pode usar um vídeo de replay.`);
     }
   }, [teardown, runLoop]);
+
+  useEffect(() => {
+    if (mode === "none") return;
+    sourceActiveRef.current = true;
+    sendBeat(true);
+    const id = setInterval(() => sendBeat(true), HEARTBEAT_MS);
+    return () => clearInterval(id);
+  }, [mode, sendBeat]);
 
   const qualityLabel = !quality
     ? "—"
@@ -399,7 +437,10 @@ export function SpikePosePage() {
         )}
         <dt data-testid="inference-stats">
           <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong>{" "}
-          {framesWithPose} · <strong>delegate:</strong> {delegateRef.current ?? "—"}
+          {framesWithPose} · <strong>delegate:</strong> {delegate ?? "—"}
+        </dt>
+        <dt data-testid="heartbeat-status">
+          <strong>Cobertura (heartbeat VISÃO):</strong> {hbStatus}
         </dt>
         <dt data-testid="status">
           <strong>Status:</strong> {status}

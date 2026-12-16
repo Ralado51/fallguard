@@ -29,7 +29,14 @@ def _free_port() -> int:
 @pytest.fixture(scope="module")
 def live(database_url):
     port = _free_port()
-    env = {**os.environ, "FG_DATABASE_URL": database_url, "FG_SSE_HEARTBEAT_S": "0.5"}
+    env = {
+        **os.environ,
+        "FG_DATABASE_URL": database_url,
+        "FG_SSE_HEARTBEAT_S": "0.5",
+        # Limites curtos só no teste, para observar as transições em segundos.
+        "FG_COVERAGE_STALE_S": "1",
+        "FG_COVERAGE_UNAVAILABLE_S": "2",
+    }
     proc = subprocess.Popen(
         # SSE são infinitos: sem limite, o shutdown gracioso esperaria para sempre.
         [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port), "--timeout-graceful-shutdown", "2"],
@@ -165,3 +172,32 @@ def test_deleted_session_ends_stream(live):
     assert httpx.delete(f"{live}/v1/demo/session", headers={"Authorization": f"Bearer {s['token']}"}).status_code == 204
     st.next({"session_ended"}, timeout=3)
     assert st.closed.wait(3)
+
+
+def heartbeat(base: str, s: dict, seq: int, **over) -> httpx.Response:
+    from datetime import UTC, datetime
+
+    body = {
+        "schema_version": "1.0", "modality": "VISION", "input_mode": "LIVE", "source_id": "webcam",
+        "stream_id": "st-1", "sent_at": datetime.now(UTC).isoformat(), "sequence": seq, "active": True,
+        "quality": {"state": "VALID", "reasons": []},
+    }
+    body.update(over)
+    return httpx.post(f"{base}/v1/coverage/heartbeat", json=body, headers={"Authorization": f"Bearer {s['token']}"})
+
+
+def test_coverage_transitions_are_pushed_without_new_requests(live):
+    s = session(live)
+    st = Stream(live, s["token"])
+    _, snap = st.next({"snapshot"})
+    assert snap["coverage"]["overall"] == "NO_COVERAGE"
+
+    assert heartbeat(live, s, 1).json()["accepted"] is True
+    _, c = st.next({"coverage"})
+    assert c["modalities"]["VISION"]["state"] == "AVAILABLE"
+    # Nenhuma requisição a mais: o tempo sozinho degrada e depois indisponibiliza.
+    _, c = st.next({"coverage"}, timeout=4)
+    assert c["modalities"]["VISION"]["state"] == "DEGRADED"
+    _, c = st.next({"coverage"}, timeout=4)
+    assert c["modalities"]["VISION"]["state"] == "UNAVAILABLE"
+    assert c["overall"] == "NO_COVERAGE"

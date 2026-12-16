@@ -143,3 +143,38 @@ export async function restartDemo(session: DemoSession | null): Promise<DemoSess
   }
   return ensureSession();
 }
+
+export type CoverageState = "UNKNOWN" | "AVAILABLE" | "DEGRADED" | "UNAVAILABLE";
+
+export interface ModalityCoverage {
+  state: CoverageState;
+  reasons: string[];
+  age_s: number | null;
+  input_mode: string | null;
+  source_id: string | null;
+  clock_skew_s: number | null;
+}
+
+export interface Coverage {
+  evaluated_at: string;
+  overall: "COVERED" | "PARTIAL" | "NO_COVERAGE";
+  modalities: Record<"VISION" | "IMU", ModalityCoverage>;
+  policy: { rules_version: string; heartbeat_interval_s: number; stale_after_s: number; unavailable_after_s: number };
+}
+
+export interface HeartbeatBody {
+  schema_version: "1.0";
+  modality: "VISION" | "IMU";
+  input_mode: "LIVE" | "REPLAY" | "SYNTHETIC";
+  source_id: string;
+  stream_id: string;
+  sent_at: string;
+  sequence: number;
+  active: boolean;
+  quality: { state: "VALID" | "DEGRADED" | "INVALID"; reasons: string[] };
+}
+
+/** RF11: heartbeat de modalidade. */
+export async function sendHeartbeat(session: DemoSession, body: HeartbeatBody): Promise<{ accepted: boolean }> {
+  return (await call<{ accepted: boolean }>("/v1/coverage/heartbeat", { method: "POST", body: JSON.stringify(body) }, session)).body;
+}

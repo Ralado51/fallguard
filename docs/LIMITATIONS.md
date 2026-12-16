@@ -109,3 +109,17 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   modo LIVE).
 - **Validação não prova veracidade:** um cliente que siga o contrato consegue forjar uma
   evidência coerente. A validação barra incoerência, não fraude.
+
+## Cobertura (RF11, RF12)
+
+- **IMU sem fonte:** não há replay IMU nem relógio ainda, então a modalidade fica
+  `DESCONHECIDA` (nunca "ok") e o agregado nunca chega a `COVERED`.
+- **Cobertura de visão vem da aba do navegador:** se a aba do spike for para segundo plano, o
+  navegador pausa a captura (`requestAnimationFrame`) e reduz os timers. A cobertura cai para
+  degradada/indisponível, refletindo que a câmera deixou de ser processada.
+- **Câmera fake nos testes** aparece como `DEGRADADA` (sem pessoa): prova o pipeline de
+  heartbeat, não a cobertura com uma pessoa real.
+- **Limites (2 s / 6 s / 12 s)** são de engenharia para demo (PRD §8.2). Os E2E usam 3 s / 5 s
+  para caberem no tempo do teste.
+- **`coverage_snapshot` do incidente** é o estado conhecido no instante da criação; heartbeats
+  atrasados não o alteram depois (append-only).

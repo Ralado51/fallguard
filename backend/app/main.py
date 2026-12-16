@@ -20,7 +20,7 @@ from psycopg_pool import ConnectionPool
 
 from .db.migrate import migrate
 from .events import session_events
-from .models import EvidenceAck, EvidenceIn, Incident, SessionOut, TimelineEntry
+from .models import EvidenceAck, EvidenceIn, HeartbeatIn, Incident, SessionOut, TimelineEntry
 from .store import Conflict, Session, Store, _now
 from .validation import VALIDATION_VERSION, validate_semantics
 
@@ -103,8 +103,14 @@ def current_session(
     return s
 
 
+def get_clock():
+    """Relógio do servidor. Sobrescrito em testes de relógio virtual (PRD §9.2: cobertura)."""
+    return _now
+
+
 StoreDep = Annotated[Store, Depends(get_store)]
 SessionDep = Annotated[Session, Depends(current_session)]
+ClockDep = Annotated[object, Depends(get_clock)]
 
 
 @app.get("/")
@@ -165,6 +171,24 @@ def ingest_evidence(ev: EvidenceIn, session: SessionDep, store: StoreDep) -> JSO
         note=note,
     )
     return JSONResponse(ack.model_dump(mode="json"), status_code=201 if created else 200)
+
+
+@app.post("/v1/coverage/heartbeat")
+def coverage_heartbeat(hb: HeartbeatIn, session: SessionDep, store: StoreDep, clock: ClockDep) -> dict:
+    """Heartbeat de modalidade (RF11). O servidor carimba o recebimento com o próprio relógio."""
+    if hb.quality.state == "VALID" and hb.quality.reasons:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality VALID com motivos de falha")
+    if hb.quality.state != "VALID" and not hb.quality.reasons:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality não VALID sem motivos")
+    now = clock()
+    accepted = store.record_heartbeat(session.session_id, hb, now)
+    return {"accepted": accepted, "received_at": now.isoformat(), **({} if accepted else {"note": "fora de ordem; ignorado"})}
+
+
+@app.get("/v1/coverage")
+def get_coverage(session: SessionDep, store: StoreDep, clock: ClockDep) -> dict:
+    """Cobertura atual por modalidade (RF11, RF12). Não altera incidentes."""
+    return store.coverage(session.session_id, clock(), store.policy)
 
 
 @app.get("/v1/events/stream", response_class=StreamingResponse)

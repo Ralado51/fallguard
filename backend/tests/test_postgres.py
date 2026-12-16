@@ -64,7 +64,10 @@ def test_migrations_are_idempotent(database_url):
     assert migrate(database_url) == []  # já aplicadas no lifespan
     with psycopg.connect(database_url) as c:
         versions = [r[0] for r in c.execute("SELECT version FROM schema_migrations ORDER BY version")]
-    assert versions == ["0001_initial"]
+    from app.db.migrate import MIGRATIONS
+
+    assert versions == sorted(f.stem for f in MIGRATIONS.glob("*.sql"))
+    assert versions[0] == "0001_initial"
 
 
 def test_app_refuses_to_start_without_database(monkeypatch):

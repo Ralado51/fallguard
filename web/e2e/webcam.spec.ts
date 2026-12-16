@@ -31,3 +31,22 @@ test("RF03: processa localmente, não envia frames e libera a câmera ao parar",
   expect(offOrigin).toEqual([]);
   expectNoFrameUploads(uploads);
 });
+
+test("RF11: webcam (fake) → heartbeats reais do spike → cobertura VISÃO no /care; parar → INDISPONÍVEL", async ({ page, context }) => {
+  await loadSpike(page);
+  await expect(page.getByTestId("session-info")).toContainText("session-");
+  const care = await context.newPage();
+  await care.goto("/care");
+  await expect(care.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
+
+  await page.getByRole("button", { name: "Habilitar webcam" }).click();
+  await expect(page.getByTestId("heartbeat-status")).toContainText("reportada às");
+  // Câmera fake não tem pessoa: o estado real é DEGRADADA (no_person/no_frames_yet) ou DISPONÍVEL;
+  // o que importa é que a fonte foi observada.
+  await expect(care.getByTestId("coverage-VISION-state")).toHaveText(/DISPONÍVEL|DEGRADADA/, { timeout: 15_000 });
+  console.log("cobertura com câmera fake:", await care.getByTestId("coverage-VISION").innerText());
+
+  await page.getByRole("button", { name: /Parar/ }).click();
+  await expect(care.getByTestId("coverage-VISION-state")).toHaveText("INDISPONÍVEL", { timeout: 10_000 });
+  await expect(care.getByTestId("coverage-VISION")).toContainText("source_stopped");
+});

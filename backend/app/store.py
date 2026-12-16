@@ -19,7 +19,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from .models import EvidenceIn, EvidenceRecord, Incident, TimelineEntry
+from .coverage import CoveragePolicy, LastHeartbeat, coverage_report
+from .models import EvidenceIn, EvidenceRecord, HeartbeatIn, Incident, TimelineEntry
 from .validation import VALIDATION_VERSION
 
 SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
@@ -64,8 +65,9 @@ class Conflict(Exception):
 
 
 class Store:
-    def __init__(self, pool: ConnectionPool) -> None:
+    def __init__(self, pool: ConnectionPool, policy: CoveragePolicy | None = None) -> None:
         self.pool = pool
+        self.policy = policy or CoveragePolicy()
 
     # --- sessões -----------------------------------------------------------
     def create_session(self) -> tuple[Session, str]:
@@ -113,6 +115,57 @@ class Store:
                 "SELECT data FROM incidents WHERE incident_id = %s AND session_id = %s", (incident_id, session_id)
             ).fetchone()
         return Incident.model_validate(row[0]) if row else None
+
+    # --- cobertura (RF11, RF12) --------------------------------------------
+    def record_heartbeat(self, session_id: str, hb: HeartbeatIn, now: datetime) -> bool:
+        """Guarda o heartbeat se for mais novo no mesmo stream (ou de um stream novo).
+        Retorna False se foi ignorado (fora de ordem)."""
+        with self.pool.connection() as conn, conn.transaction():
+            cur = conn.execute(
+                """
+                INSERT INTO coverage AS c (session_id, modality, last_seen_at, client_sent_at, stream_id, sequence,
+                                           active, quality_state, quality_reasons, input_mode, source_id)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (session_id, modality) DO UPDATE SET
+                    last_seen_at = EXCLUDED.last_seen_at, client_sent_at = EXCLUDED.client_sent_at,
+                    stream_id = EXCLUDED.stream_id, sequence = EXCLUDED.sequence, active = EXCLUDED.active,
+                    quality_state = EXCLUDED.quality_state, quality_reasons = EXCLUDED.quality_reasons,
+                    input_mode = EXCLUDED.input_mode, source_id = EXCLUDED.source_id
+                WHERE c.stream_id <> EXCLUDED.stream_id OR EXCLUDED.sequence > c.sequence
+                """,
+                (
+                    session_id, hb.modality, now, hb.sent_at, hb.stream_id, hb.sequence, hb.active,
+                    hb.quality.state, Jsonb(hb.quality.reasons), hb.input_mode, hb.source_id,
+                ),
+            )
+            accepted = cur.rowcount == 1
+            if accepted:
+                conn.execute(
+                    "SELECT pg_notify(%s, %s)",
+                    (EVENTS_CHANNEL, json.dumps({"session_id": session_id, "type": "coverage"})),
+                )
+            return accepted
+
+    def _last_heartbeats(self, conn, session_id: str) -> dict[str, LastHeartbeat]:
+        rows = conn.cursor(row_factory=dict_row).execute(
+            "SELECT * FROM coverage WHERE session_id = %s", (session_id,)
+        ).fetchall()
+        return {
+            r["modality"]: LastHeartbeat(
+                last_seen_at=r["last_seen_at"],
+                active=r["active"],
+                quality_state=r["quality_state"],
+                quality_reasons=list(r["quality_reasons"]),
+                input_mode=r["input_mode"],
+                source_id=r["source_id"],
+                clock_skew_s=round((r["last_seen_at"] - r["client_sent_at"]).total_seconds(), 3),
+            )
+            for r in rows
+        }
+
+    def coverage(self, session_id: str, now: datetime, policy: CoveragePolicy) -> dict:
+        with self.pool.connection() as conn:
+            return coverage_report(self._last_heartbeats(conn, session_id), now, policy)
 
     def delete_session(self, session_id: str) -> bool:
         """Encerra a sessão e apaga TUDO dela (evidências, incidentes, timeline) em cascata (RF24)."""
@@ -174,7 +227,8 @@ class Store:
             )
             incident_id = None
             if ev.kind in CANDIDATE_KINDS and ev.quality.state == "VALID":
-                incident_id = self._create_candidate(cur, record, now)
+                snapshot = coverage_report(self._last_heartbeats(conn, ev.session_id), now, self.policy)
+                incident_id = self._create_candidate(cur, record, now, snapshot)
             cur.execute(
                 "INSERT INTO evidence (session_id, event_id, payload_hash, source, source_id, sequence, received_at, record, incident_id) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -192,7 +246,7 @@ class Store:
             )
             return StoredEvidence(payload_hash=payload_hash, record=record, incident_id=incident_id), True
 
-    def _create_candidate(self, cur, record: EvidenceRecord, now: datetime) -> str:
+    def _create_candidate(self, cur, record: EvidenceRecord, now: datetime, coverage: dict) -> str:
         incident_id = f"inc-{uuid.uuid4().hex[:16]}"
         reasons = [f"{record.source.lower()}:{record.kind}", f"input:{record.input_mode}"]
         if record.provenance_ref == "unverified-local-file":
@@ -207,8 +261,8 @@ class Store:
             source_event_ids=[record.event_id],
             rule_version=INCIDENT_RULE_VERSION,
             policy_version=POLICY_VERSION,
-            # Módulo de cobertura ainda não existe: estado é desconhecido, não "ok".
-            coverage_snapshot={"VISION": "UNKNOWN", "IMU": "UNKNOWN"},
+            # Cobertura conhecida no instante da criação (UNKNOWN quando não há heartbeat; nunca "ok").
+            coverage_snapshot={m: v["state"] for m, v in coverage["modalities"].items()},
             reasons=reasons,
             created_at=now,
             updated_at=now,

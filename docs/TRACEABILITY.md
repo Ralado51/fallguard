@@ -31,8 +31,8 @@ Pendências humanas: `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-xx).
 | RF08 | P0 | 1 | — | — | Fusão tardia |
 | RF09 | P0 | 2 | `backend/app/main.py` (subject_ref da sessão), `backend/app/validation.py` (fonte × tipo, modo × proveniência) | pytest `test_subject_must_belong_to_session`, `test_semantics.py` | Associação temporal entre modalidades (fusão) não iniciada |
 | RF10 | P0 | 1 | — | — | — |
-| RF11 | P0 | 1 | — | — | Heartbeat e cobertura |
-| RF12 | P0 | 1 | — | — | — |
+| RF11 | P0 | 4 | `backend/app/coverage.py` (`coverage-rules-v1`), `backend/app/db/migrations/0002_coverage.sql`, `store.record_heartbeat`, `events.py`, `web/src/pose/heartbeat.ts`, `SpikePosePage.tsx`, `CarePage.tsx` | pytest `test_coverage.py` (relógio virtual: limites 6/12 s exatos, recuperação, parada explícita, fora de ordem, novo stream, desvio de relógio; mutação no limite falha), `test_sse.py` (transições empurradas sem novas requisições); Vitest `heartbeat.test.ts`; e2e `RF11/RF12…`, `RF11: webcam (fake)…` (pipeline real sem mock) | IMU sem fonte (fica DESCONHECIDA); compreensão pelo cuidador (HV-06) |
+| RF12 | P0 | 4 | `backend/app/coverage.py` (`aggregate` → NO_COVERAGE), `CarePage.tsx` (aviso SEM COBERTURA) | pytest `test_rf12_losing_all_coverage_keeps_incident_open`, `test_aggregate`; e2e `RF11/RF12…` (incidente segue CANDIDATE) | Revalidar quando houver IMU e ciclo de vida completo |
 | RF13 | P0 | 1 | — | — | Pedido manual |
 | RF14 | P0 | 1 | — | — | — |
 | RF15 | P0 | 1 | — | — | — |

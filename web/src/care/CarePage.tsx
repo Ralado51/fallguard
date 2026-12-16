@@ -13,6 +13,8 @@ import {
   getTimeline,
   loadSession,
   restartDemo,
+  type Coverage,
+  type CoverageState,
   type DemoSession,
   type Incident,
   type TimelineEntry,
@@ -31,6 +33,21 @@ const STATUS_LABEL: Record<string, string> = {
 
 type Conn = "connecting" | "live" | "down";
 
+const MODALITY_LABEL = { VISION: "Visão (câmera)", IMU: "Movimento (IMU de pulso)" } as const;
+const COVERAGE_LABEL: Record<CoverageState, string> = {
+  AVAILABLE: "DISPONÍVEL",
+  DEGRADED: "DEGRADADA",
+  UNAVAILABLE: "INDISPONÍVEL",
+  UNKNOWN: "DESCONHECIDA",
+};
+// Cor só reforça; o estado está sempre escrito (PRD §10: não depender só de cor).
+const COVERAGE_STYLE: Record<CoverageState, { bg: string; fg: string; icon: string }> = {
+  AVAILABLE: { bg: "#e6f4ea", fg: "#1e4620", icon: "●" },
+  DEGRADED: { bg: "#fff4e5", fg: "#663c00", icon: "◐" },
+  UNAVAILABLE: { bg: "#fdecea", fg: "#611a15", icon: "○" },
+  UNKNOWN: { bg: "#eeeeee", fg: "#333333", icon: "?" },
+};
+
 export function CarePage() {
   const [session, setSession] = useState<DemoSession | null>(() => loadSession());
   const [restarting, setRestarting] = useState(false);
@@ -41,6 +58,7 @@ export function CarePage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
   const [ended, setEnded] = useState(false);
+  const [coverage, setCoverage] = useState<Coverage | null>(null);
   const lastEventAt = useRef(0);
 
   const restart = async () => {
@@ -87,7 +105,11 @@ export function CarePage() {
               setCommError(null);
               setLastOk(new Date());
               if (e.event === "snapshot") {
-                setIncidents((e.data as { incidents: Incident[] }).incidents);
+                const d = e.data as { incidents: Incident[]; coverage?: Coverage };
+                setIncidents(d.incidents);
+                if (d.coverage) setCoverage(d.coverage);
+              } else if (e.event === "coverage") {
+                setCoverage(e.data as Coverage);
               } else if (e.event === "incident") {
                 const inc = e.data as Incident;
                 setIncidents((prev) => {
@@ -168,6 +190,56 @@ export function CarePage() {
               {conn === "live" ? "● Conectado em tempo real" : "Conectando…"}
               {lastOk ? ` · último sinal ${fmt(lastOk.toISOString())}` : ""}
             </p>
+          )}
+
+          {coverage && (
+            <section aria-label="Cobertura dos sensores" data-testid="coverage" style={{ margin: "12px 0" }}>
+              <h2 style={{ fontSize: 16, margin: "4px 0" }}>Cobertura dos sensores</h2>
+              {coverage.overall === "NO_COVERAGE" && (
+                <p
+                  data-testid="no-coverage"
+                  role="alert"
+                  style={{ background: "#611a15", color: "#fff", padding: "8px 12px", borderRadius: 6, fontWeight: 700 }}
+                >
+                  SEM COBERTURA: nenhum sensor está observando agora. Possíveis incidentes NÃO seriam detectados.
+                  Incidentes já abertos continuam abertos.
+                </p>
+              )}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {(["VISION", "IMU"] as const).map((m) => {
+                  const c = coverage.modalities[m];
+                  const st = COVERAGE_STYLE[c.state];
+                  return (
+                    <div
+                      key={m}
+                      data-testid={`coverage-${m}`}
+                      style={{ background: st.bg, color: st.fg, padding: "8px 12px", borderRadius: 6, minWidth: 260 }}
+                    >
+                      <div style={{ fontWeight: 700 }}>
+                        {st.icon} {MODALITY_LABEL[m]}: <span data-testid={`coverage-${m}-state`}>{COVERAGE_LABEL[c.state]}</span>
+                      </div>
+                      <div style={{ fontSize: 12 }}>
+                        {c.state === "UNKNOWN"
+                          ? "Nenhum sinal recebido desta fonte nesta sessão."
+                          : `Último sinal às ${new Date(
+                              new Date(coverage.evaluated_at).getTime() - (c.age_s ?? 0) * 1000,
+                            ).toLocaleTimeString("pt-BR", { hour12: false })} · ${c.input_mode ?? ""}`}
+                        {c.reasons.length > 0 && c.state !== "UNKNOWN" && (
+                          <>
+                            {" "}
+                            · motivo: <code>{c.reasons.join(", ")}</code>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p style={{ fontSize: 11, opacity: 0.7, margin: "4px 0" }}>
+                Regras {coverage.policy.rules_version}: degradada após {coverage.policy.stale_after_s} s sem sinal,
+                indisponível após {coverage.policy.unavailable_after_s} s (valores de demonstração, não clínicos).
+              </p>
+            </section>
           )}
 
           {incidents === null ? (
