@@ -154,6 +154,13 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   aberto do PO. Sem revisão visual com pessoas reais; contraste verificado só nos banners/
   alertas principais por teste automatizado.
 
+## Celular / responsividade
+
+- Layout responsivo verificado em Chromium headless com viewport 390×844 e toque simulado
+  (`mobile.spec.ts`): sem rolagem horizontal em `/care`, `/demo`, `/monitor` e
+  `/incidents/{id}`; botões/inputs com alvo ≥ 44 px; reconhecer e resolver alcançáveis.
+  **Não** testado em aparelho físico iOS/Android nem com leitor de tela.
+
 ## Acessibilidade
 
 - Verificado tecnicamente em Chromium headless (`a11y.spec.ts`): navegação por teclado, foco

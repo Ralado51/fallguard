@@ -333,3 +333,80 @@ body {
   padding: 0;
   list-style: none;
 }
+
+/* ---- Responsividade / uso no celular (PRD §10) ----
+   Sem rolagem horizontal; alvos de toque >= 44 px; controles alcançáveis em telas estreitas. */
+html,
+body {
+  max-width: 100%;
+}
+.fg-page {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.fg-page img {
+  max-width: 100%;
+  height: auto;
+}
+.fg-page pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.fg-page code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+.fg-page input {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.fg-page table {
+  max-width: 100%;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .fg-page button,
+  .fg-page input,
+  .fg-page label {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 16px;
+  }
+  .fg-page button {
+    padding: 8px 14px;
+  }
+  .fg-page input {
+    padding: 8px 10px;
+  }
+  .fg-page label {
+    display: inline-flex;
+    align-items: center;
+  }
+  .fg-page a {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 640px) {
+  .fg-page {
+    padding: 12px;
+  }
+  .fg-page h1 {
+    font-size: 28px;
+    margin: 16px 0 8px;
+  }
+  .fg-page h2 {
+    font-size: 20px;
+  }
+  .fg-brand-name {
+    font-size: 20px;
+  }
+  .fg-steps {
+    grid-template-columns: 1fr;
+  }
+  .fg-page pre {
+    font-size: 11px;
+  }
+  .fg-page button {
+    white-space: normal;
+  }
+}
