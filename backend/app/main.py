@@ -141,13 +141,21 @@ async def rate_limit(request: Request, call_next):
 
 @app.middleware("http")
 async def limit_body_size(request: Request, call_next):
+    """Limite de payload (PRD §10; ADR-0003): bloqueia mídia e corpo grande demais.
+
+    Lê em blocos e aborta ao passar de MAX_BODY_BYTES, sem bufferizar o corpo inteiro
+    (cobre também Content-Length ausente/chunked). O corpo aceito é reexposto ao handler.
+    """
     if request.method in {"POST", "PUT", "PATCH"}:
         declared = request.headers.get("content-length")
         if declared is not None and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
             return JSONResponse({"detail": "payload muito grande"}, status_code=413)
-        body = await request.body()  # cobre também corpo sem content-length
-        if len(body) > MAX_BODY_BYTES:
-            return JSONResponse({"detail": "payload muito grande"}, status_code=413)
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > MAX_BODY_BYTES:
+                return JSONResponse({"detail": "payload muito grande"}, status_code=413)
+        request._body = bytes(body)  # Starlette usa este cache em request.body()/json()
     return await call_next(request)
 
 
