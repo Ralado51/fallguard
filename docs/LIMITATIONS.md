@@ -28,3 +28,21 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 - **Desempenho:** em headless com delegate CPU a vazão foi ~2–3 inferências/s; com WebGL por
   software (SwiftShader) cada inferência levou segundos. Os números não representam um
   navegador com GPU real e não servem como medida de latência (PRD §9.2.8).
+
+## Qualidade (RF05) e detector visual (G1)
+
+- **Regras de qualidade `quality-v1` e detector `vision-rules-v1` validados só com landmarks
+  sintéticos** (testes unitários: queda rápida, deitar devagar, sentar, inclinar, levantar
+  antes de 1 s, tracking degradado, duplicatas). **Não** foram validados com vídeo humano nem
+  com a webcam. O caso "só a mão na câmera → DEGRADED" foi testado com esqueletos sintéticos
+  que imitam o que o MediaPipe tende a produzir, mas falta conferir com uma mão real.
+- **A figura palito sintética não exercita o detector ponta a ponta:** num teste exploratório,
+  o MediaPipe alternou entre adequado, degradado e sem pessoa nos frames dela, e nenhuma
+  evidência foi gerada.
+- **Limiares de engenharia, não clínicos:** inclinação ≥ 60°, queda do quadril ≥ 0,5 tronco,
+  transição ≤ 1,5 s, permanência ≥ 1 s, lacuna máxima 0,5 s. Precisam de calibração com dados
+  licenciados (PRD §9.2: ajustar em treino/validação e congelar antes do teste).
+- **Câmera monocular:** o detector não sabe onde fica o chão. "Quase horizontal + quadril
+  desceu" é um evento candidato, não uma queda confirmada.
+- **Taxa de quadros baixa** (ex.: CPU fraca) pode fazer a transição rápida passar despercebida
+  (a lacuna > 0,5 s cancela a candidata). Isso gera falso negativo, nunca "pessoa segura".

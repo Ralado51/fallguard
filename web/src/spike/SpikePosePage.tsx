@@ -12,8 +12,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DrawingUtils, FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from "./config";
 import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
+import { buildVisionEvidence, VisualFallDetector, type EvidenceV1, type InputMode } from "../pose/detector";
 
 type SourceMode = "none" | "replay" | "webcam";
+
+/** Contexto de demo local (o backend passa a emitir a sessão no G1 passo 4). */
+const LOCAL_SESSION = "local-unsent";
+const LOCAL_SUBJECT = "subject-demo-01";
 
 export function SpikePosePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -32,6 +37,12 @@ export function SpikePosePage() {
   const [quality, setQuality] = useState<QualityResult | null>(null);
   const [status, setStatus] = useState("Carregando modelo… (assets fixados e versionados)");
   const [sourceLabel, setSourceLabel] = useState<string>("");
+  const detectorRef = useRef(new VisualFallDetector());
+  const lastDetT = useRef<number | null>(null);
+  const seqRef = useRef(0);
+  const sourceRef = useRef<{ inputMode: InputMode; sourceId: string }>({ inputMode: "REPLAY", sourceId: "" });
+  const [fileMode, setFileMode] = useState<"REPLAY" | "SYNTHETIC">("REPLAY");
+  const [evidences, setEvidences] = useState<EvidenceV1[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +112,8 @@ export function SpikePosePage() {
 
   const teardown = useCallback(() => {
     release();
+    detectorRef.current.reset();
+    lastDetT.current = null;
     setMode("none");
     setQuality(null);
     setSourceLabel("");
@@ -131,8 +144,30 @@ export function SpikePosePage() {
         setInferences((n) => n + 1);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const lm = result.landmarks?.[0];
-        const q = assessPoseQuality(lm, { width: video.videoWidth, height: video.videoHeight });
+        const frame = { width: video.videoWidth, height: video.videoHeight };
+        const q = assessPoseQuality(lm, frame);
         setQuality(q);
+
+        // Detector: tempo de mídia no replay; relógio monotônico ao vivo.
+        const isLive = streamRef.current !== null;
+        const t = isLive ? performance.now() / 1000 : video.currentTime;
+        if (lastDetT.current !== null && t < lastDetT.current) detectorRef.current.reset(); // loop do vídeo
+        lastDetT.current = t;
+        const det = detectorRef.current.push({ t, landmarks: lm, quality: q, frame });
+        if (det) {
+          seqRef.current += 1;
+          const ev = buildVisionEvidence(det, {
+            sessionId: LOCAL_SESSION,
+            subjectRef: LOCAL_SUBJECT,
+            inputMode: sourceRef.current.inputMode,
+            sourceId: sourceRef.current.sourceId,
+            provenanceRef: sourceRef.current.inputMode === "LIVE" ? "live-webcam" : `local-file:${sourceRef.current.sourceId}`,
+            qualityRulesVersion: QUALITY_RULES_VERSION,
+            mediaOffsetS: isLive ? null : Math.round(det.detectedAtT * 100) / 100,
+            sequence: seqRef.current,
+          });
+          setEvidences((prev) => [ev, ...prev].slice(0, 20));
+        }
         if (lm && lm.length > 0) {
           setFramesWithPose((n) => n + 1);
           // Esqueleto em cor apagada quando degradado: não parecer confiável.
@@ -160,15 +195,16 @@ export function SpikePosePage() {
       video.srcObject = null;
       video.src = url;
       video.loop = true;
+      sourceRef.current = { inputMode: fileMode, sourceId: file.name };
       setMode("replay");
-      setSourceLabel(`REPLAY · arquivo local: ${file.name}`);
+      setSourceLabel(`${fileMode} · arquivo local: ${file.name}`);
       setStatus("Reproduzindo replay local. Nenhum frame é enviado a servidor algum.");
       video
         .play()
         .then(() => runLoop())
         .catch((e) => setStatus(`Não foi possível reproduzir: ${String(e)}`));
     },
-    [teardown, runLoop],
+    [teardown, runLoop, fileMode],
   );
 
   const startWebcam = useCallback(async () => {
@@ -181,6 +217,7 @@ export function SpikePosePage() {
         audio: false, // áudio nunca é solicitado (ADR-0003)
       });
       streamRef.current = stream;
+      sourceRef.current = { inputMode: "LIVE", sourceId: "webcam" };
       video.src = "";
       video.srcObject = stream;
       setMode("webcam");
@@ -238,6 +275,17 @@ export function SpikePosePage() {
             }}
           />
         </label>
+        <label>
+          Tipo do arquivo:{" "}
+          <select
+            data-testid="file-mode"
+            value={fileMode}
+            onChange={(e) => setFileMode(e.target.value as "REPLAY" | "SYNTHETIC")}
+          >
+            <option value="REPLAY">REPLAY (gravação autorizada)</option>
+            <option value="SYNTHETIC">SYNTHETIC (gerado)</option>
+          </select>
+        </label>
         <button onClick={startWebcam}>Habilitar webcam</button>
         <button onClick={teardown}>Parar / liberar câmera</button>
       </div>
@@ -277,6 +325,20 @@ export function SpikePosePage() {
           <strong>Status:</strong> {status}
         </dt>
       </dl>
+
+      <section>
+        <h2 style={{ fontSize: 16 }}>
+          Evidências candidatas geradas localmente (<span data-testid="evidence-count">{evidences.length}</span>)
+        </h2>
+        <p style={{ fontSize: 12, opacity: 0.75 }}>
+          Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
+        </p>
+        {evidences.map((ev) => (
+          <pre key={ev.event_id} data-testid="evidence" style={{ fontSize: 11, background: "#f4f4f4", padding: 8, overflowX: "auto" }}>
+            {JSON.stringify(ev, null, 2)}
+          </pre>
+        ))}
+      </section>
     </main>
   );
 }
