@@ -17,7 +17,11 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from .models import HeartbeatIn
+    from .store import Session, Store
 
 COVERAGE_RULES_VERSION = "coverage-rules-v1"
 MODALITIES = ("VISION", "IMU")
@@ -96,3 +100,27 @@ def coverage_report(last: dict[str, LastHeartbeat], now: datetime, policy: Cover
         "modalities": modalities,
         "policy": policy.as_dict(),
     }
+
+
+# --- casos de uso HTTP da cobertura (rotas finas em main.py) ----------------------
+
+
+def heartbeat_response(hb: "HeartbeatIn", session: "Session", store: "Store", now: datetime) -> dict:
+    """Valida a coerência qualidade×motivos e registra o heartbeat com o relógio do servidor."""
+    from fastapi import HTTPException, status
+
+    if hb.quality.state == "VALID" and hb.quality.reasons:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality VALID com motivos de falha")
+    if hb.quality.state != "VALID" and not hb.quality.reasons:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality não VALID sem motivos")
+    accepted = store.record_heartbeat(session.session_id, hb, now)
+    return {
+        "accepted": accepted,
+        "received_at": now.isoformat(),
+        **({} if accepted else {"note": "fora de ordem; ignorado"}),
+    }
+
+
+def current_coverage_response(session: "Session", store: "Store", now: datetime) -> dict:
+    """Cobertura atual por modalidade (RF11, RF12). Não altera incidentes."""
+    return store.coverage(session.session_id, now, store.policy)

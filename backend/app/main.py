@@ -23,6 +23,7 @@ from psycopg_pool import ConnectionPool
 
 from . import incidents as life
 from .benchmark import run_benchmark
+from .coverage import current_coverage_response, heartbeat_response
 from .db.migrate import migrate
 from .events import session_events
 from .gateway import MAX_BODY_BYTES, ingest_evidence as gateway_ingest_evidence, limit_body_size
@@ -38,7 +39,7 @@ from .models import (
     SessionOut,
     TimelineEntry,
 )
-from .store import Conflict, Session, Store, _now
+from .store import Session, Store, _now
 from .summary import produce_summary
 
 
@@ -264,19 +265,13 @@ def ingest_evidence(ev: EvidenceIn, session: SubjectDep, store: StoreDep) -> JSO
 @app.post("/v1/coverage/heartbeat")
 def coverage_heartbeat(hb: HeartbeatIn, session: SubjectDep, store: StoreDep, clock: ClockDep) -> dict:
     """Heartbeat de modalidade (RF11). O servidor carimba o recebimento com o próprio relógio."""
-    if hb.quality.state == "VALID" and hb.quality.reasons:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality VALID com motivos de falha")
-    if hb.quality.state != "VALID" and not hb.quality.reasons:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality não VALID sem motivos")
-    now = clock()
-    accepted = store.record_heartbeat(session.session_id, hb, now)
-    return {"accepted": accepted, "received_at": now.isoformat(), **({} if accepted else {"note": "fora de ordem; ignorado"})}
+    return heartbeat_response(hb, session, store, clock())
 
 
 @app.get("/v1/coverage")
 def get_coverage(session: SessionDep, store: StoreDep, clock: ClockDep) -> dict:
     """Cobertura atual por modalidade (RF11, RF12). Não altera incidentes."""
-    return store.coverage(session.session_id, clock(), store.policy)
+    return current_coverage_response(session, store, clock())
 
 
 @app.get("/v1/events/stream", response_class=StreamingResponse)
