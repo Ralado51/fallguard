@@ -45,7 +45,9 @@ def _fused_incident(client: TestClient, s: dict) -> str:
 # --- resumo determinístico ------------------------------------------------------
 
 
-def test_rf29_summary_endpoint_is_deterministic_labelled_and_referenced(client):
+def test_rf29_summary_endpoint_is_deterministic_labelled_and_referenced(client, monkeypatch):
+    # Comportamento v1.1 (sem campo `ai`): válido com FG_LLM_ENABLED desligada.
+    monkeypatch.delenv("FG_LLM_ENABLED", raising=False)
     s = new_session(client)
     inc_id = _fused_incident(client, s)
     r = client.get(f"/v1/incidents/{inc_id}/summary", headers=auth(s))
