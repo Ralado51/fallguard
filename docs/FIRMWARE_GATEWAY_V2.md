@@ -122,3 +122,80 @@ Passos:
 Evidência: log serial completo, print do `/care`, `event_id`/`incident_id`, `expires_at` da
 sessão, commit testado e versão do firmware — tudo fora do Git; registrar em
 `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).
+
+## 6. Extrair a CA raiz do host v1.2 e formatar o `FG_ROOT_CA_PEM` (openssl)
+
+Faça isto **depois** que o DNS e o certificado de `fallguard-v12.jjnetwork.com.br`
+existirem (ver `docs/DEPLOY_V12_SUBDOMAIN.md`). O script `tools/fg_root_ca.sh`:
+
+1. abre TLS com SNI e valida nome + cadeia (`openssl s_client -showcerts
+   -verify_hostname ... -verify_return_error`);
+2. pega a cadeia real apresentada pelo host; se a raiz não vier na cadeia (usual), localiza
+   no trust store do sistema (`/etc/ssl/certs/ca-certificates.crt` ou `SSL_CERT_FILE`) a CA
+   raiz autoassinada que emite o último certificado e confere a folha com ela;
+3. imprime o bloco C `#define FG_ROOT_CA_PEM ...` com `\n` escapado, pronto para colar no
+   `secrets.h` local — ou grava em um arquivo **fora do Git**.
+
+```bash
+# na VPS (ou em qualquer máquina com openssl e acesso HTTPS ao host), a partir do repo:
+./tools/fg_root_ca.sh fallguard-v12.jjnetwork.com.br            # imprime na tela
+# ou grava fora do Git (exemplo):
+mkdir -p ~/fallguard-artifacts
+./tools/fg_root_ca.sh fallguard-v12.jjnetwork.com.br ~/fallguard-artifacts/firmware-root-ca.txt
+```
+
+O script só lida com o certificado **público** da CA raiz (nada sensível) e recusa gravar
+dentro do repositório. Saída esperada no stderr: `OK: cadeia de <host> validada (...)`;
+confira o `subject` da CA (ex.: `ISRG Root X1` quando o Traefik usa Let's Encrypt) e o
+SHA-256 impressos. Cole o bloco no lugar de `#define FG_ROOT_CA_PEM ""` do
+`firmware/include/secrets.h` local. Se o Traefik usar outra CA, o script devolve a raiz
+real da cadeia do host, não um valor fixo.
+
+## 7. Passo a passo: criar a sessão demo no host v1.2 e preencher o `secrets.h` local
+
+Pré-requisito: `https://fallguard-v12.jjnetwork.com.br` no ar com `FG_V12_AGENTS=1` (se
+`GET /v1/v2/coverage` sem token responder 404, a flag v2 está desligada; esperado 401).
+
+1. **Crie a sessão demo** (validade 24 h, papel SUBJECT para a placa e CUIDADOR para o `/care`):
+
+   - **Pela UI:** abra `https://fallguard-v12.jjnetwork.com.br/demo` e use o botão de criar
+     sessão de demonstração; a página mostra `session_id`, `subject_ref`, o token do sujeito
+     (`token`) e o `caregiver_token`. Copie sem tirar print do token.
+   - **Ou por curl**, salvando fora do Git com permissão restrita:
+
+     ```bash
+     mkdir -p ~/fallguard-artifacts && umask 077
+     curl -sS -X POST "https://fallguard-v12.jjnetwork.com.br/v1/demo/sessions" \
+       -o ~/fallguard-artifacts/demo-session-v12.json
+     chmod 600 ~/fallguard-artifacts/demo-session-v12.json
+     python3 -c 'import json; d=json.load(open("/home/airtonjustino/fallguard-artifacts/demo-session-v12.json")); print("session_id:", d["session_id"]); print("subject_ref:", d["subject_ref"]); print("expires_at:", d["expires_at"]); print("token/ caregiver_token: presentes (abra o arquivo para copiar)")'
+     ```
+
+     O JSON contém `session_id`, `subject_ref`, `token` (SUBJECT → vai na placa),
+     `caregiver_token` (CUIDADOR → abre o `/care`), `expires_at`. Não copie esse arquivo para
+     o repositório, não cole tokens em commits, prints ou chats.
+
+2. **Crie o `secrets.h` local** (fora do Git; o `.gitignore` já ignora):
+
+   ```bash
+   cd /home/airtonjustino/fallguard
+   cp firmware/include/secrets.h.example firmware/include/secrets.h
+   ${EDITOR:-nano} firmware/include/secrets.h
+   ```
+
+   Preencha: `FG_WIFI_SSID`/`FG_WIFI_PASS` (Wi-Fi 2,4 GHz), `FG_API_BASE`
+   (`https://fallguard-v12.jjnetwork.com.br`, sem barra final), `FG_SESSION_ID` (=
+   `session_id`), `FG_SUBJECT_REF` (= `subject_ref`), `FG_SESSION_TOKEN` (= `token`),
+   `FG_ROOT_CA_PEM` (bloco da seção 6), `FG_DEVICE_ID` (ex.: `esp32-po`),
+   `FG_SOURCE_ID` e `FG_BODY_POSITION` (`TRUNK`).
+
+3. **Confira que o arquivo não aparece no Git**:
+
+   ```bash
+   git status --short                       # não deve listar firmware/include/secrets.h
+   git check-ignore -v firmware/include/secrets.h   # deve mostrar .gitignore:20:firmware/include/secrets.h
+   git ls-files firmware/include/secrets.h  # deve sair vazio (não versionado)
+   ```
+
+4. Avise o engenheiro que o `secrets.h` local está preenchido para compilar/gravar em
+   `/dev/ttyACM0` (somente com essa confirmação). Depois siga a seção 5 deste documento.
