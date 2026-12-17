@@ -5,6 +5,24 @@ na tela no momento da gravação (ex.: contagens do benchmark) e diga que são d
 SINTÉTICOS. A narração deve ser de uma **pessoa real** (voz gerada por IA é proibida pelas
 regras oficiais e torna a entrega inelegível). Fale na sua língua nativa.
 
+## Tempos sugeridos por cena
+
+Alvo de edição ~4 min (ajuste à duração oficial da Submission guide; **não** invente tempos
+medidos — são apenas um roteiro de gravação). Corte só tempo morto.
+
+| Cena | Tela | Tempo sugerido | Conteúdo |
+|---|---|---|---|
+| 1 | Câmera/fala + `/` | 0:00–0:20 | Problema: pessoa idosa sozinha, cuidador; aviso de protótipo |
+| 2 | Repositório/`git log` | 0:20–0:50 | Passo a passo da construção e uso do Nexus (modelo/agente) |
+| 3 | `/` (início) | 0:50–1:00 | Hero, 3 passos, selos LIVE/REPLAY/SYNTHETIC e aviso |
+| 4 | `/demo` | 1:00–1:25 | Sessão isolada, pedido manual de teste, fluxo SYNTHETIC de um clique (se disponível) |
+| 5 | `/spike.html` | 1:25–2:10 | Entrada real/labels, qualidade, evidência e estado de entrega |
+| 6 | `/monitor` | 2:10–2:35 | Replay IMU SYNTHETIC, análise da janela e entrega |
+| 7 | `/care` | 2:35–3:15 | Cobertura, incidente em tempo real, check-in, reconhecer, resolver |
+| 8 | `/incidents/{id}` | 3:15–3:30 | Timeline: evidência, fusão, transições e ator |
+| 9 | `/benchmark` | 3:30–3:50 | Rótulo SYNTHETIC, denominadores, erros e limitações |
+| 10 | Fala final | 3:50–4:15 | Frase obrigatória do Nexus + exemplo; encerramento e limitações |
+
 ## Antes de gravar (checklist)
 
 - [ ] Confirmar as regras finais na Submission guide (duração, formato, envio).
@@ -84,8 +102,8 @@ sensíveis não redigidos.
 
 ### Seção 4 — Recurso favorito do Nexus
 
-- Dizer exatamente: **"My favorite feature about Fireworks Nexus is…"** e completar com o
-  recurso escolhido pelo responsável.
+- Dizer exatamente, **com voz humana** (narração gerada por IA é proibida): **"My favorite
+  feature about Fireworks Nexus is…"** e completar com o recurso escolhido pelo responsável.
 - Terminar com **um exemplo concreto da construção** (ex.: mostrar um commit/arquivo real e
   como o agente ajudou a implementar/corrigir), sem inventar números.
 
