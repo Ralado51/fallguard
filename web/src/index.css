@@ -1280,3 +1280,8 @@ body {
   border-left: 3px solid var(--fg-primary, #0f766e);
   font-size: 13px;
 }
+
+/* v1.2 (RF36): tendência candidata de mobilidade — cor sempre com ícone e texto. */
+.fg-trend-up { color: var(--fg-ok-text); }
+.fg-trend-down { color: var(--fg-warn-text); }
+.fg-trend-stable { color: var(--fg-neutral-text); }
