@@ -21,6 +21,10 @@ export default defineConfig({
         FG_COVERAGE_UNAVAILABLE_S: "5",
         FG_RATE_LIMIT_RPM: "1000",
         FG_RATE_LIMIT_SESSION_RPM: "1000",
+        // v1.2: gateway v2, mobilidade e resumo LLM (sem chave → fallback determinístico).
+        FG_V12_AGENTS: "1",
+        FG_V12_MOBILITY: "1",
+        FG_LLM_ENABLED: "1",
       },
       url: "http://localhost:8000/healthz",
       reuseExistingServer: true,
@@ -29,6 +33,7 @@ export default defineConfig({
     {
       // Fixtures sintéticas garantidas antes do dev server (falha alto se não der).
       command: "npm run fixtures && npm run dev -- --port 5173 --strictPort",
+      env: { VITE_V12_UX: "1" },
       url: "http://localhost:5173/spike.html",
       reuseExistingServer: true,
       // Clone limpo: gerar a fixture (uv instala numpy/imageio) + baixar o modelo leva minutos.

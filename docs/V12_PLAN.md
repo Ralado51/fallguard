@@ -68,11 +68,16 @@ fundação (contratos v1.2)
 
 | Flag | Onde | Padrão | Efeito quando ligada |
 |---|---|---|---|
-| `FG_V12_AGENTS` | backend | `0` | valida envelope v2, agentes determinísticos, `fusion-rules-v2`, cobertura adaptativa |
-| `FG_V12_MOBILITY` | backend | `0` | eventos candidatos de mobilidade (passos, cadência, tropeço, escadas, atividade, tendências) |
-| `FG_V12_GEO` | backend | `0` | comparação de trajetos com consentimento explícito (fixtures sintéticas até Q11) |
-| `FG_LLM_ENABLED` | backend | `0` | resumo opcional via Gemini (requer chave no servidor e aprovação de custo Q10) |
-| `VITE_V12_UX` | web | — (não implementada) | **Corte registrado:** a UX web v1.2 (cobertura por dispositivo, linha do tempo, tendências pt-BR/EN) não foi entregue nesta rodada; ver `docs/LIMITATIONS.md` e `docs/TRACEABILITY.md` |
+| `FG_V12_AGENTS` | backend | `0` | gateway v2 (`POST /v1/v2/evidence`, `POST /v1/v2/coverage/heartbeat`, `GET /v1/v2/coverage`), agentes determinísticos, `fusion-rules-v2`, cobertura adaptativa, eventos SSE `v2_evidence`/`v2_coverage`; também exigida por `/v1/v2/mobility/analyze` |
+| `FG_V12_MOBILITY` | backend | `0` | `POST /v1/v2/mobility/analyze` (caminho de produção consulta a flag): eventos candidatos de mobilidade persistidos via gateway v2 |
+| `FG_V12_GEO` + `FG_GEO_PROVIDER=google` | backend | `0` / `synthetic` | provedor Google Maps Platform (Elevation + Routes pedestre), chave só no servidor `GOOGLE_MAPS_API_KEY`, tetos diário/mensal, cache TTL ≤ 30 dias; qualquer chamada real exige aprovação do PO (Q11) |
+| `FG_LLM_ENABLED` | backend | `0` | campo `ai` no `GET /v1/incidents/{id}/summary` (Gemini opcional; sem chave → fallback determinístico); com a flag desligada a resposta é idêntica à v1.1 |
+| `VITE_V12_UX` | web | `0` | cartão de cobertura por dispositivo (`/care`), eventos v1.2 com fonte/dispositivo e rótulo "gerado por IA" só quando `ai.kind == AI_GENERATED` (fallback determinístico destacado) |
+
+Decisão de ordem de erros do gateway v2: com a flag desligada, as rotas `/v1/v2/*`
+respondem **404 antes de 401** (não expõem dados nem exigem credencial; apenas indicam que a
+capacidade v1.2 está desligada). Com a flag ligada: 401 sem token, 403 papel errado, 409
+conflito de idempotência, 422 contrato inválido.
 
 ## Bloqueios e perguntas ao PO
 

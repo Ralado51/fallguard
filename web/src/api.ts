@@ -56,6 +56,17 @@ export interface SummaryFact {
   refs: string[];
 }
 
+/** RF38 (v1.2): resumo de contexto opcional via LLM (fora do caminho crítico). */
+export interface LlmSummary {
+  contract_version: string;
+  label: string;
+  kind: "AI_GENERATED" | "DETERMINISTIC_FALLBACK" | "OMITTED";
+  statements: { text: string; refs: string[] }[];
+  limits: string[];
+  provider?: string;
+  model?: string;
+}
+
 /** RF29/RF30: resumo determinístico (não é IA) montado só com fatos da timeline. */
 export interface IncidentSummary {
   summary_version: string;
@@ -66,6 +77,36 @@ export interface IncidentSummary {
   provider: string;
   facts: SummaryFact[];
   limits: string[];
+  /** Presente só com FG_LLM_ENABLED=1 no servidor (v1.2). */
+  ai?: LlmSummary;
+}
+
+/** v1.2: cobertura adaptativa por dispositivo + sensor + posição (coverage-rules-v2). */
+export interface V2CoverageEntry {
+  device_id: string;
+  device_kind: string;
+  sensor: string;
+  body_position: string;
+  state: "UNKNOWN" | "AVAILABLE" | "DEGRADED" | "UNAVAILABLE" | "NO_COVERAGE" | "NOT_SUPPORTED";
+  age_s: number | null;
+  rule_version: string;
+}
+
+export interface V2Coverage {
+  evaluated_at: string;
+  aggregate: string;
+  coverage: V2CoverageEntry[];
+  rule_version: string;
+}
+
+export interface V2EventInfo {
+  event_id: string;
+  kind: string;
+  device_id: string;
+  device_kind: string;
+  body_position: string;
+  input_mode: string;
+  incident_id: string | null;
 }
 
 export interface EvidenceAck {
@@ -170,6 +211,11 @@ export async function getIncidentSummary(session: DemoSession, incidentId: strin
     {},
     session,
   )).body;
+}
+
+/** v1.2: cobertura v2 por dispositivo/sensor/posição (404 quando FG_V12_AGENTS=0). */
+export async function getV2Coverage(session: DemoSession): Promise<V2Coverage> {
+  return (await call<V2Coverage>("/v1/v2/coverage", {}, session, "caregiver")).body;
 }
 
 /** RF24: encerra a sessão no servidor (apaga todos os dados dela) e cria uma nova. */
