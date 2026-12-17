@@ -13,6 +13,7 @@ import {
   ApiError,
   getIncidentSummary,
   getTimeline,
+  getV2Coverage,
   loadSession,
   requestManualHelp,
   resolveIncident,
@@ -25,9 +26,12 @@ import {
   type Incident,
   type IncidentSummary,
   type TimelineEntry,
+  type V2Coverage,
+  type V2EventInfo,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
 import { useI18n } from "../i18n/useI18n";
+import { DeviceCoverageCard } from "../ui/DeviceCoverageCard";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
@@ -36,6 +40,8 @@ import { SiteHeader } from "../ui/SiteHeader";
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
 const BACKOFF_MAX_MS = 15_000;
+/** v1.2 (VITE_V12_UX=1): cobertura por dispositivo e eventos v1.2 no painel. */
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
 
 type Conn = "connecting" | "live" | "down";
 
@@ -61,6 +67,8 @@ export function CarePage() {
   const [summary, setSummary] = useState<IncidentSummary | null>(null);
   const [ended, setEnded] = useState(false);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
+  const [v2Coverage, setV2Coverage] = useState<V2Coverage | null>(null);
+  const [v2Events, setV2Events] = useState<V2EventInfo[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
   const receiptSent = useRef<Set<string>>(new Set());
@@ -150,6 +158,19 @@ export function CarePage() {
                 if (d.coverage) setCoverage(d.coverage);
               } else if (e.event === "coverage") {
                 setCoverage(e.data as Coverage);
+              } else if (e.event === "v2_coverage") {
+                if (V12_UX && session) {
+                  getV2Coverage(session)
+                    .then((c) => {
+                      if (!cancelled) setV2Coverage(c);
+                    })
+                    .catch(() => undefined);
+                }
+              } else if (e.event === "v2_evidence") {
+                if (V12_UX) {
+                  const ev = e.data as V2EventInfo;
+                  setV2Events((prev) => [ev, ...prev.filter((x) => x.event_id !== ev.event_id)].slice(0, 20));
+                }
               } else if (e.event === "incident") {
                 const inc = e.data as Incident;
                 upsertIncident(inc);
@@ -184,6 +205,21 @@ export function CarePage() {
       ctrl?.abort();
     };
   }, [session, maybeConfirmReceipt, upsertIncident]);
+
+  useEffect(() => {
+    if (!V12_UX || !session) return;
+    let cancelled = false;
+    getV2Coverage(session)
+      .then((c) => {
+        if (!cancelled) setV2Coverage(c);
+      })
+      .catch(() => {
+        if (!cancelled) setV2Coverage(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
 
   useEffect(() => {
     if (!session || !selected) return;
@@ -319,6 +355,28 @@ export function CarePage() {
                   })}
                 </p>
               </section>
+            )}
+
+            {V12_UX && session && (
+              <>
+                <DeviceCoverageCard coverage={v2Coverage} />
+                <section className="fg-section-card" data-testid="v2-events" aria-label={t("care.v2.events.title")}>
+                  <h3 className="fg-card-title">{t("care.v2.events.title")}</h3>
+                  {v2Events.length === 0 ? (
+                    <p className="fg-muted">{t("care.v2.events.empty")}</p>
+                  ) : (
+                    <ul style={{ margin: 0, paddingLeft: 20 }}>
+                      {v2Events.map((ev) => (
+                        <li key={ev.event_id} data-testid="v2-event-item">
+                          <code>{ev.event_id}</code> · {ev.kind} · {ev.device_id} ({ev.device_kind}, {ev.body_position}) ·{" "}
+                          <InputModeBadge mode={ev.input_mode as "LIVE" | "REPLAY" | "SYNTHETIC"} />
+                          {ev.incident_id ? <> · <code>{ev.incident_id}</code></> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </>
             )}
 
             {incidents === null ? (

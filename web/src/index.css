@@ -1264,3 +1264,19 @@ body {
   outline: 3px solid var(--fg-hero-accent);
   outline-offset: 2px;
 }
+
+/* v1.2: resumo de IA / fallback determinístico e cartão de cobertura por dispositivo */
+.fg-fallback-note {
+  margin: 6px 0 8px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--fg-warn-text, #b45309);
+  background: var(--fg-warn-bg, #fef3c7);
+  color: var(--fg-warn-text, #7c2d12);
+  font-size: 12px;
+}
+.fg-ai-note {
+  margin: 4px 0 8px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--fg-primary, #0f766e);
+  font-size: 13px;
+}

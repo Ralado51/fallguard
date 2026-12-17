@@ -1,0 +1,286 @@
+# FallGuard Wear OS (v1.2 — RF37)
+
+App Kotlin para Galaxy Watch (Wear OS 3+) que lê **somente** acelerômetro e, se existir,
+giroscópio via **Android `SensorManager`**, monta o envelope de evidência v2
+(`contracts/v1.2/evidence-envelope.v2.json`) com `device_kind = "WEAR_OS"` e
+`body_position = "WRIST"`, e envia por HTTPS direto ou via celular (Data Layer), com fila
+local idempotente, backoff e heartbeat.
+
+Protótipo experimental em modo TEST. **Não é dispositivo médico.** Sem validação clínica, sem
+alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é provocada.
+
+## Status de verificação (honesto)
+
+| Item | Status |
+|---|---|
+| Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 17/12/2026 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
+| Testes unitários JUnit (`testDebugUnitTest`) | **28 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após correção de backoff na fila — ver abaixo) |
+| Execução em emulador Wear OS | **NÃO EXECUTADO** |
+| Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
+| Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
+| Receptor do transporte `VIA_PHONE` no celular | **NÃO IMPLEMENTADO** neste módulo (o app do celular precisa escutar `/fallguard/v2/envelope` e `/fallguard/v2/heartbeat`) |
+
+Nada aqui foi executado em hardware real. Entradas de teste são **SINTÉTICAS** e servem só
+para lógica pura.
+
+## Build verificado em 17/12/2026
+
+Ambiente: WSL2 Linux x86_64, toolchain instalada **fora do repositório** em
+`~/.local/fg-toolchain` pelo script `android/scripts/install_toolchain_wsl.sh` (no worktree do
+app Android):
+
+- Temurin JDK `17.0.21.1+2` (Adoptium API, build 17.0.21.1+2)
+- Android SDK command-line tools `12.0` (`commandlinetools-linux-11076708_latest.zip`);
+  pacotes instalados: `platform-tools`, `platforms;android-34`, `platforms;android-35`,
+  `build-tools;34.0.0`, `build-tools;35.0.0`
+- Gradle `8.9` (o `gradle-wrapper.jar` continua não versionado; usou-se o binário baixado)
+- AGP `8.7.3`, Kotlin `2.0.21`
+
+Comandos exatos (a partir da raiz do worktree):
+
+```bash
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"
+export ANDROID_SDK_ROOT="$HOME/.local/fg-toolchain/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+gradle -p wear assembleDebug testDebugUnitTest --no-daemon --console=plain
+```
+
+Resultado real observado:
+
+- `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK gerado em
+  `wear/app/build/outputs/apk/debug/app-debug.apk` (7.016.034 bytes; diretório `build/`
+  ignorado pelo git e **não versionado**).
+- `testDebugUnitTest`: na 1ª execução, **28 testes, 1 falha**:
+  `QueueIdempotencyTest.dueRespectsBackoffAfterFailure` (`AssertionError at
+  QueueIdempotencyTest.kt:67`, `expected:<1> but was:<0>`), porque `LocalQueue.markFailed`
+  chamava `Backoff.delayMs(attempts)` (attempts já incrementado → 1ª falha esperava 2000 ms em
+  vez de 1000 ms). Corrigido para `Backoff.delayMs(attempts - 1)` em `LocalQueue.kt`
+  (1ª falha = 1 s, 2ª = 2 s, 4 s …), alinhado ao `BackoffTest` e ao app Android.
+- Após a correção de código, a 2ª execução falhou em `QueueIdempotencyTest.kt:74`
+  (`expected:<2000> but was:<3000>`): a expectativa do teste somava `nowMs=1000` ao backoff de
+  1 s em vez de 2 s. Corrigida a expectativa para `3000` (1000 + 2000), sem alterar o backoff.
+- 3ª execução: **OK** — `BUILD SUCCESSFUL` (exit 0), **28 testes, 0 falhas, 0 erros,
+  0 pulados**: `BackoffTest` (1), `ClockStateTest` (5), `EnvelopeBuilderTest` (6),
+  `ImuFallHeuristicTest` (4), `QueueIdempotencyTest` (6), `RateTrackerTest` (3),
+  `WatchFallEventTest` (3).
+
+O que **NÃO** foi verificado:
+
+- Execução em Galaxy Watch físico ou emulador Wear OS — **HV-07 pendente**.
+- Comportamento real de `SensorManager`, foreground service `dataSync`, Doze/AOD, bateria,
+  Data Layer (`VIA_PHONE`), TLS e permissões de runtime em dispositivo.
+- Build `release` (apenas `debug` foi compilado).
+- Os testes JVM cobrem apenas lógica pura; não exercitam `WearCollectorService`,
+  `WearSensorCollector`, transports nem a UI.
+
+## Decisões de produto e contrato
+
+- **Sem Samsung Health Sensor SDK.** Ele exige parceria com a Samsung. O app usa apenas
+  `android.hardware.SensorManager` (`TYPE_ACCELEROMETER`, `TYPE_GYROSCOPE` opcional).
+- **Posição e tipo de dispositivo fixos e declarados:** `body_position = "WRIST"`,
+  `device_kind = "WEAR_OS"`. Capacidades (`ACCEL` sempre; `GYRO` com `available` conforme o
+  relógio; sem `BARO`) são declaradas no envelope e no heartbeat — o backend nunca presume
+  sensor.
+- **Evento nativo de queda do Health Services (opcional, flag `HEALTH_SERVICES_FALL_ENABLED`,
+  padrão `false`).** Quando habilitado e validado no dispositivo, o evento é registrado com o
+  rótulo exato **"algoritmo do relógio, não do FallGuard"** em `features.provenance_note`, com
+  `features.fallguard_algorithm = false`, `features.algorithm_owner = "WATCH_HEALTH_SERVICES"`,
+  `source_id = "wear-health-services-fall-detection"` e
+  `detector_version = "watch-health-services-fall-detection-v1"`. **Nunca** é apresentado como
+  algoritmo do FallGuard. Hoje a classe `HealthServicesFallSource` é um esqueleto que não
+  registra listener e não fabrica eventos; o app segue apenas com `SensorManager`.
+- **Heurística própria do pulso (experimental):** `ImuFallHeuristic` gera apenas candidato
+  `POSSIBLE_IMPACT` (`detector_version = "wear-imu-rules-v1"`), com limiares de engenharia
+  (queda livre < 0,35 g por ≥ 120 ms, impacto > 3 g, imobilidade ≥ 1 s). Não é parâmetro
+  clínico e precisa de HV-07.
+- **Envelope v2:** `schema_version = "2.0"`; todos os campos obrigatórios do contrato;
+  `input_mode` e `provenance.mode = "LIVE"` para captura do relógio; `provenance.hardware_verified
+  = false` até HV-07; `refs`/`rule_version` omitidos em eventos não derivados. Um validador
+  local (`EnvelopeValidator`) aplica um subconjunto das regras do contrato antes de enfileirar.
+- **Relógio:** `ClockTracker` produz `clock_state` / `clock_sync`:
+  - sem sincronização → `UNSYNCED`, `source = NONE`;
+  - sincronizado via `Date` HTTP do servidor (`NETWORK`) e idade ≤ 24 h e offset ≤ 2 s →
+    `SYNCED` com `offset_ms` e `synced_at`;
+  - sync expirado (> 24 h) → `UNSYNCED`;
+  - offset > 2 s → `UNKNOWN`.
+  - `observed_at` usa a hora do dispositivo corrigida pelo offset conhecido.
+- **Fila local idempotente:** `LocalQueue` persiste um arquivo por evento em `filesDir/queue`,
+  chave **`session_id|event_id`** (mesma chave de idempotência do contrato v2). Reenfileirar a
+  mesma chave é ignorado. Tamanho limitado (`QUEUE_MAX_SIZE`, padrão 500); ao exceder, o mais
+  antigo é descartado. Falha retentável agenda reenvio com backoff exponencial determinístico
+  (1 s, 2 s, 4 s … = 1 s × 2^(tentativa−1), teto 300 s); falha permanente (HTTP 4xx de contrato) é descartada e
+  contada. Drenagem a cada 5 s.
+- **Transporte configurável:** `HTTPS_DIRECT` (padrão; `HttpsURLConnection` com validação de
+  certificado padrão da plataforma, sem `TrustManager` customizado, só `https://`) ou
+  `VIA_PHONE` (Wear OS Data Layer `MessageClient` para o nó do celular). Endpoints padrão são
+  placeholders `.invalid`; configurar em `app/build.gradle.kts` ou nas preferências locais.
+  Nenhum segredo é embutido no app.
+- **Heartbeat:** payload mínimo (sem nome, sem localização) a cada `HEARTBEAT_INTERVAL_MS`
+  (padrão 15 s). **Observação:** `contracts/v1.2/` não congela um schema de heartbeat; o
+  payload é experimental e deve ser reconciliado com o gateway v1.2 na integração.
+- **App desligado por padrão:** `BuildConfig.WEAR_ENABLED = false` e `enabled = false` nas
+  preferências. Com a flag de build desligada, o botão da tela fica desabilitado e o serviço
+  não inicia. Para um build de desenvolvimento/HV-07, mude `WEAR_ENABLED` localmente (não
+  commite a mudança) e inicie a coleta explicitamente na tela do relógio.
+
+## Limites de bateria e segundo plano (Wear OS)
+
+Documentação obrigatória do RF37 — estes limites não foram medidos em relógio físico (HV-07):
+
+1. **Restrições de segundo plano do Wear OS.** O sistema é agressivo com apps em segundo
+   plano e com o relógio em modo ambiente (AOD). Coleta contínua só é viável enquanto o app
+   está em primeiro plano ou em **foreground service** com notificação persistente. Quando o
+   relógio entra em ambiente/Doze ou o app é colocado em segundo plano sem FGS, o sistema pode
+   suspender callbacks de sensores; os eventos não observados não são reconstruídos nem
+   inventados. O `ClockTracker` continua marcando `clock_state` honestamente.
+2. **Foreground service tipo `dataSync`.** O manifesto declara
+   `android:foregroundServiceType="dataSync"` com `FOREGROUND_SERVICE_DATA_SYNC`. Escolhemos
+   `dataSync` (coleta + fila + envio) porque não exige permissão de runtime `BODY_SENSORS`,
+   que o acelerômetro via `SensorManager` não requer. Alternativa para versões futuras:
+   `health` (exige `FOREGROUND_SERVICE_HEALTH` e pré-requisito de sensor corporal/saúde) —
+   revisar em HV-07. No Android 14+ o tipo é obrigatório; no Android 15+ serviços `dataSync`
+   têm limite de tempo por dia (6 h em 24 h), após o qual o sistema chama `onTimeout` e o
+   serviço precisa parar. **Não há garantia de coleta 24/7.**
+3. **Doze e App Standby.** Mesmo com FGS, o relógio pode entrar em Doze profundo; o
+   `WAKE_LOCK` declarado é apenas o mínimo necessário para o FGS e não é usado para segurar a
+   CPU continuamente. A drenagem da fila e o heartbeat usam um `ScheduledExecutorService`
+   dentro do processo do serviço; se o processo for morto, a fila em disco preserva os
+   eventos até o próximo início. `START_NOT_STICKY` evita reinício automático silencioso.
+4. **Trade-off de amostragem.** Padrão **25 Hz** (`SAMPLING_HZ = 25`, período 40 ms no
+   `SensorManager`) em vez de `SENSOR_DELAY_GAME` (~50 Hz): menos CPU e bateria, mas menor
+   resolução temporal para a queda livre. A taxa efetiva é **medida** (`RateTracker`, janela
+   de 2 s) e reportada em `sampling_effective_hz` e `capabilities[].sampling_effective_hz`;
+   se o sistema entregar menos, o envelope declara o valor medido, não o solicitado. A
+   heurística exige janela mínima de 120 ms de queda livre — taxa efetiva muito baixa pode
+   perder eventos; o relatório de cobertura do backend deve refletir isso. Não há batching
+   agressivo de sensores configurado (maior latência).
+5. **Giroscópio opcional.** Se o relógio não tiver giroscópio, `GYRO` é declarado
+   `available = false` com nota `gyroscope_not_present`; nenhum giroscópio é simulado.
+6. **Heartbeat e fila.** Heartbeat de 15 s (mais espaçado que os 2 s do celular) reduz
+   radio wake-ups; o backend deve tratar a cobertura do pulso com limiares próprios. A fila
+   limitada (500 eventos) evita crescimento de disco; eventos além do limite são descartados
+   do mais antigo (contado em `evictedCount`).
+7. **Rádio e Wi-Fi/BT.** `HTTPS_DIRECT` usa o rádio do relógio (Wi-Fi/LTE/BT pelo celular);
+   `VIA_PHONE` usa Bluetooth via Data Layer. Sem rede, os eventos ficam na fila com backoff
+   até 300 s entre tentativas.
+
+## Permissões
+
+| Permissão | Uso |
+|---|---|
+| `INTERNET` | Envio HTTPS direto do envelope v2 e heartbeat |
+| `ACCESS_NETWORK_STATE` | Diagnóstico de conectividade para retry |
+| `FOREGROUND_SERVICE` | Serviço de coleta em primeiro plano |
+| `FOREGROUND_SERVICE_DATA_SYNC` | Tipo `dataSync` obrigatório no Android 14+ |
+| `POST_NOTIFICATIONS` | Notificação persistente do FGS (runtime no Android 13+) |
+| `WAKE_LOCK` | Mínimo para o FGS |
+
+Não são pedidas permissões de localização, contatos, armazenamento, câmera ou `BODY_SENSORS`
+(o `SensorManager` de acelerômetro/giroscópio não exige permissão de runtime no Wear OS). O
+manifesto declara `android.hardware.type.watch`, acelerômetro obrigatório e giroscópio
+opcional.
+
+## Estrutura
+
+```
+wear/
+├── settings.gradle.kts / build.gradle.kts / gradle.properties
+├── gradle/wrapper/gradle-wrapper.properties   (sem gradle-wrapper.jar versionado)
+└── app/
+    ├── build.gradle.kts                        (flags BuildConfig, JDK 17, compileSdk 34)
+    └── src/
+        ├── main/AndroidManifest.xml
+        ├── main/res/values/strings.xml
+        ├── main/java/com/fallguard/wear/
+        │   ├── MainActivity.kt                 (tela mínima iniciar/parar)
+        │   ├── WearConfig.kt                   (preferências locais; app desligado por padrão)
+        │   ├── core/                           (lógica pura, testável em JVM)
+        │   │   ├── Envelope.kt                 (modelo + EnvelopeBuilder v2)
+        │   │   ├── EnvelopeValidator.kt        (subconjunto do contrato v2)
+        │   │   ├── Json.kt / Iso8601
+        │   │   ├── ClockState.kt               (ClockTracker → clock_state/clock_sync)
+        │   │   ├── Backoff.kt
+        │   │   ├── LocalQueue.kt               (idempotente por session_id|event_id)
+        │   │   ├── Heartbeat.kt
+        │   │   ├── WatchFallEvent.kt           (rótulo "algoritmo do relógio, não do FallGuard")
+        │   │   ├── ImuFallHeuristic.kt         (candidato experimental do pulso)
+        │   │   └── RateTracker.kt              (taxa efetiva Hz)
+        │   ├── sensor/WearSensorCollector.kt   (SensorManager)
+        │   ├── health/                         (interface + esqueleto Health Services)
+        │   ├── transport/                      (HTTPS_DIRECT, VIA_PHONE, factory)
+        │   ├── sync/QueueSender.kt             (drenagem + backoff + heartbeat)
+        │   └── service/WearCollectorService.kt (foreground service dataSync)
+        └── test/java/com/fallguard/wear/core/  (JUnit: envelope, fila, rótulo, clock_state, backoff, heurística, taxa)
+```
+
+## Build (JDK 17 + Android SDK)
+
+Requisitos: **JDK 17**, **Android SDK** com Platform 34 e Build-Tools (via Android Studio
+ou `sdkmanager`), `ANDROID_HOME`/`ANDROID_SDK_ROOT` definido, Gradle 8.9 (ou Android Studio).
+O `gradle-wrapper.jar` não é versionado; use o `gradle` instalado (8.9+), gere o wrapper com
+`gradle wrapper --gradle-version 8.9`, ou rode o script de instalação da toolchain no WSL
+(`android/scripts/install_toolchain_wsl.sh`, no worktree Android), que instala tudo em
+`~/.local/fg-toolchain` fora do repositório.
+
+```bash
+cd wear
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"            # ajuste para o seu JDK 17
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"         # ajuste para o seu SDK
+export PATH="$JAVA_HOME/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+# Opcional: aceitar licenças e instalar platform/build-tools
+# sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+# Testes unitários JVM (lógica pura)
+gradle :app:testDebugUnitTest --no-daemon
+
+# APK de debug
+gradle :app:assembleDebug --no-daemon
+# saída: app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Emulador Wear OS
+
+1. No Android Studio: Device Manager → Create Device → Wear OS → imagem **Wear OS 4 (API 33)
+   ou API 34**.
+2. Instale: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+3. Abra o app no emulador. O app está desligado por padrão (`WEAR_ENABLED=false`).
+
+### Galaxy Watch físico
+
+1. Ativar Opções do desenvolvedor e Depuração ADB sem fio no relógio (Configurações →
+   Sobre → Informações do software → toque em Versão do software).
+2. `adb pair <ip>:<porta>` e `adb connect <ip>:<porta>`.
+3. `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+4. Para coletar de verdade num build de desenvolvimento/HV-07, ajuste localmente
+   `buildConfigField("boolean", "WEAR_ENABLED", "true")` em `app/build.gradle.kts` (não
+   commite), configure `EVIDENCE_URL`/`HEARTBEAT_URL` para o servidor de teste com TLS válido
+   e toque em "Iniciar coleta". Use apenas sessões de demonstração; nunca commite dados reais.
+
+Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer nos paths
+`/fallguard/v2/envelope` e `/fallguard/v2/heartbeat` (fora do escopo deste módulo).
+
+## Testes unitários (JUnit, lógica pura)
+
+- `EnvelopeBuilderTest` — campos obrigatórios, `WEAR_OS`/`WRIST`, `schema_version "2.0"`,
+  JSON, validação de derivados e clock_state, heartbeat sem campos pessoais.
+- `QueueIdempotencyTest` — idempotência `session_id|event_id`, limite com descarte do mais
+  antigo, backoff, persistência em disco, drenagem com falha retentável/permanente.
+- `WatchFallEventTest` — rótulo exato **"algoritmo do relógio, não do FallGuard"**,
+  `fallguard_algorithm = false`, `detector_version` de relógio, impossibilidade de sobrescrever
+  o rótulo.
+- `ClockStateTest` — `UNSYNCED`/`SYNCED`/`UNKNOWN`, expiração, offset, `observed_at`.
+- `BackoffTest`, `ImuFallHeuristicTest` (fixtures SINTÉTICAS), `RateTrackerTest`.
+
+**Estes testes foram executados em 17/12/2026** (JDK 17 + Gradle 8.9): 28 testes, 0 falhas
+(ver "Build verificado em 17/12/2026"). Fixtures sintéticas de teste não comprovam detecção em
+pessoas.
+
+## Pendência de validação humana — HV-07 (física)
+
+Pendente no `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-07): sessão supervisionada em Galaxy Watch
+real para medir taxa efetiva de amostragem, timestamps/`clock_state`, comportamento do
+foreground service em segundo plano/Doze, consumo de bateria, TLS contra o backend de teste e
+(eventualmente) o evento nativo de queda do Health Services. Nenhuma métrica de bateria,
+desempenho ou detecção foi medida até aqui. Sem prints, vídeos, chaves ou dados pessoais no
+repositório.

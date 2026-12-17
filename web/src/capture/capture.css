@@ -1,0 +1,77 @@
+/* Página de captura web v1.2 — complementa os tokens/componentes de index.css. */
+.fg-capture h1 {
+  font-size: 32px;
+  margin: 20px 0 4px;
+}
+.fg-capture .fg-warning-card p + p {
+  margin-top: 6px;
+}
+.fg-capture-section {
+  margin-top: var(--fg-space-4);
+  display: grid;
+  gap: var(--fg-space-2);
+}
+.fg-capture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--fg-space-3);
+}
+.fg-capture-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fg-text-sm);
+  color: var(--fg-muted);
+}
+.fg-capture-grid input,
+.fg-capture-grid select {
+  font-size: var(--fg-text-md);
+  min-height: 40px;
+}
+.fg-capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fg-space-2);
+  margin-top: var(--fg-space-2);
+}
+.fg-capture-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fg-space-2);
+  font-size: var(--fg-text-sm);
+}
+.fg-capture-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--fg-space-2);
+  margin: 0;
+}
+.fg-capture-stats div {
+  background: var(--fg-neutral-bg);
+  border-radius: var(--fg-radius-sm);
+  padding: var(--fg-space-2);
+}
+.fg-capture-stats dt {
+  font-size: var(--fg-text-xs);
+  color: var(--fg-muted);
+}
+.fg-capture-stats dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: var(--fg-text);
+  overflow-wrap: anywhere;
+}
+.fg-capture-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--fg-space-1);
+  font-size: var(--fg-text-sm);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .fg-capture-actions .fg-btn {
+    width: 100%;
+  }
+}

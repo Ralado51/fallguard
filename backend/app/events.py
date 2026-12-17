@@ -64,6 +64,11 @@ async def session_events(request: Request, store: Store, session_id: str, connin
                     inc = await anyio.to_thread.run_sync(store.get_incident_data, session_id, payload["incident_id"])
                     if inc is not None:
                         yield sse("incident", inc.model_dump(mode="json"))
+                elif payload.get("type") == "v2_evidence":
+                    # v1.2: evento derivado/evidência v2 da própria sessão (já filtrado acima).
+                    yield sse("v2_evidence", {k: v for k, v in payload.items() if k != "session_id"})
+                elif payload.get("type") == "v2_coverage":
+                    yield sse("v2_coverage", {"refresh": True})
             coverage = await anyio.to_thread.run_sync(cov)
             sig = _coverage_signature(coverage)
             if sig != last_sig:

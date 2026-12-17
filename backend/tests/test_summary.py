@@ -45,7 +45,9 @@ def _fused_incident(client: TestClient, s: dict) -> str:
 # --- resumo determinístico ------------------------------------------------------
 
 
-def test_rf29_summary_endpoint_is_deterministic_labelled_and_referenced(client):
+def test_rf29_summary_endpoint_is_deterministic_labelled_and_referenced(client, monkeypatch):
+    # Comportamento v1.1 (sem campo `ai`): válido com FG_LLM_ENABLED desligada.
+    monkeypatch.delenv("FG_LLM_ENABLED", raising=False)
     s = new_session(client)
     inc_id = _fused_incident(client, s)
     r = client.get(f"/v1/incidents/{inc_id}/summary", headers=auth(s))
@@ -285,3 +287,25 @@ def test_rf29_summary_can_be_omitted_without_breaking_endpoint(client, monkeypat
     # Fluxo crítico intacto: timeline e estado continuam acessíveis.
     inc, _ = _incident_and_timeline(client, s, inc_id)
     assert inc.status == "CHECK_IN"
+
+
+def test_rf38_summary_ai_field_only_with_flag_and_falls_back_without_key(client, monkeypatch):
+    """FG_LLM_ENABLED=1 sem chave → ai DETERMINISTIC_FALLBACK, sem rede, incidente intacto."""
+    s = new_session(client)
+    inc = client.post("/v1/incidents/manual", json={"reason": "pedido manual de teste"}, headers=auth(s)).json()
+    monkeypatch.delenv("FG_LLM_ENABLED", raising=False)
+    base = client.get(f"/v1/incidents/{inc['incident_id']}/summary", headers=auth(s))
+    assert base.status_code == 200 and "ai" not in base.json()
+    monkeypatch.setenv("FG_LLM_ENABLED", "1")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    r = client.get(f"/v1/incidents/{inc['incident_id']}/summary", headers=auth(s))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["kind"] == "DETERMINISTIC"
+    assert body["ai"]["kind"] == "DETERMINISTIC_FALLBACK"
+    assert body["ai"]["provider"] == "deterministic"
+    assert body["ai"]["contract_version"] == "llm-summary-output-v1"
+    assert body["ai"]["statements"] and all(st["refs"] for st in body["ai"]["statements"])
+    # Incidente e status não mudam.
+    after = client.get(f"/v1/incidents/{inc['incident_id']}/timeline", headers=auth(s)).json()
+    assert after["incident"]["status"] == inc["status"]

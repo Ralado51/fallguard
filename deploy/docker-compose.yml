@@ -36,6 +36,12 @@ services:
       FG_TRUSTED_PROXY_HOPS: "2"
       FG_RATE_LIMIT_RPM: "120"
       FG_RATE_LIMIT_SESSION_RPM: "20"
+      # v1.2: todas as flags DESLIGADAS por padrão (sobrescreva no --env-file só com aprovação).
+      FG_V12_AGENTS: "${FG_V12_AGENTS:-0}"
+      FG_V12_MOBILITY: "${FG_V12_MOBILITY:-0}"
+      FG_V12_GEO: "${FG_V12_GEO:-0}"
+      FG_GEO_PROVIDER: "${FG_GEO_PROVIDER:-synthetic}"
+      FG_LLM_ENABLED: "${FG_LLM_ENABLED:-0}"
     expose:
       - "8000"
     healthcheck:

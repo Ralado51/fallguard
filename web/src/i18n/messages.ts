@@ -205,6 +205,15 @@ const ptBR: Dict = {
   "summary.label": "Resumo determinístico (não é IA)",
   "summary.limits": "Limites e ausências:",
   "summary.omitted": "Resumo indisponível no momento.",
+  "summary.ai_label": "gerado por IA",
+  "summary.ai_note": "Texto de contexto gerado por IA fora do caminho crítico; não altera incidente nem alerta.",
+  "summary.fallback": "Fallback determinístico: o provedor de IA está desligado ou falhou; nenhum texto de IA foi exibido.",
+  "care.v2.coverage.title": "Cobertura por dispositivo (v1.2, experimental)",
+  "care.v2.coverage.aggregate": "Agregado",
+  "care.v2.coverage.empty": "Sem heartbeats v2 desta sessão.",
+  "care.v2.coverage.rule": "Regra",
+  "care.v2.events.title": "Eventos v1.2 recentes (fonte e dispositivo)",
+  "care.v2.events.empty": "Nenhum evento v1.2 recebido ainda.",
 };
 
 const en: Dict = {
@@ -403,6 +412,15 @@ const en: Dict = {
   "summary.label": "Deterministic summary (not AI)",
   "summary.limits": "Limits and absences:",
   "summary.omitted": "Summary unavailable right now.",
+  "summary.ai_label": "AI-generated",
+  "summary.ai_note": "AI-generated context text outside the critical path; it does not change incidents or alerts.",
+  "summary.fallback": "Deterministic fallback: the AI provider is off or failed; no AI text was shown.",
+  "care.v2.coverage.title": "Coverage by device (v1.2, experimental)",
+  "care.v2.coverage.aggregate": "Aggregate",
+  "care.v2.coverage.empty": "No v2 heartbeats for this session.",
+  "care.v2.coverage.rule": "Rule",
+  "care.v2.events.title": "Recent v1.2 events (source and device)",
+  "care.v2.events.empty": "No v1.2 event received yet.",
 };
 
 export const MESSAGES: Record<Lang, Dict> = { "pt-BR": ptBR, en };

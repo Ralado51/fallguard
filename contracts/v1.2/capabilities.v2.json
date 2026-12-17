@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fallguard.local/contracts/v1.2/capabilities.v2.json",
+  "title": "FallGuard v1.2 capability and coverage contract (device + sensor + body position)",
+  "description": "Capacidade é declarada pelo dispositivo; o backend nunca presume sensor ausente nem presente. Cobertura é avaliada por (device_id, sensor, body_position). 'NOT_SUPPORTED' não é falha; 'UNAVAILABLE'/'DEGRADED' são sinais ausentes/ruins. Regra de avaliação: coverage-rules-v2 (a definir na frente de agentes; enquanto isso, v1 permanece).",
+  "$defs": {
+    "Sensor": { "enum": ["ACCEL", "GYRO", "BARO", "CAMERA", "POSE"] },
+    "BodyPosition": {
+      "enum": ["WRIST", "TRUNK", "CHEST", "WAIST", "POCKET", "HAND", "FULL_BODY", "UNKNOWN"]
+    },
+    "DeviceKind": {
+      "enum": ["PHONE_ANDROID", "WEAR_OS", "ESP32_C3_MPU6050", "WEBCAM", "REPLAY_FIXTURE"]
+    },
+    "SensorCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sensor", "available"],
+      "properties": {
+        "sensor": { "$ref": "#/$defs/Sensor" },
+        "available": { "type": "boolean" },
+        "sampling_effective_hz": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "note": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "CapabilityDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_id", "device_kind", "body_position", "sensors"],
+      "properties": {
+        "device_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "device_kind": { "$ref": "#/$defs/DeviceKind" },
+        "body_position": { "$ref": "#/$defs/BodyPosition" },
+        "sensors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/SensorCapability" }
+        },
+        "transport": { "enum": ["HTTPS_DIRECT", "VIA_PHONE", "BROWSER", "OFFLINE"] },
+        "limitations": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 160 }
+        }
+      }
+    },
+    "CoverageState": {
+      "enum": ["UNKNOWN", "AVAILABLE", "DEGRADED", "UNAVAILABLE", "NO_COVERAGE", "NOT_SUPPORTED"]
+    },
+    "CoverageEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_id", "device_kind", "sensor", "body_position", "state", "rule_version"],
+      "properties": {
+        "device_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "device_kind": { "$ref": "#/$defs/DeviceKind" },
+        "sensor": { "$ref": "#/$defs/Sensor" },
+        "body_position": { "$ref": "#/$defs/BodyPosition" },
+        "state": { "$ref": "#/$defs/CoverageState" },
+        "age_s": { "type": ["number", "null"], "minimum": 0 },
+        "rule_version": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["coverage", "aggregate", "rule_version"],
+  "properties": {
+    "coverage": { "type": "array", "items": { "$ref": "#/$defs/CoverageEntry" } },
+    "aggregate": { "$ref": "#/$defs/CoverageState" },
+    "rule_version": { "type": "string", "minLength": 1, "maxLength": 128 }
+  },
+  "x-device-matrix": [
+    {
+      "device_kind": "PHONE_ANDROID",
+      "sensors": ["ACCEL", "GYRO", "BARO(optional)"],
+      "positions": ["POCKET", "HAND", "UNKNOWN"],
+      "clock": "DEVICE + clock_state"
+    },
+    {
+      "device_kind": "WEAR_OS",
+      "sensors": ["ACCEL", "GYRO(optional)"],
+      "positions": ["WRIST"],
+      "clock": "DEVICE + clock_state"
+    },
+    {
+      "device_kind": "ESP32_C3_MPU6050",
+      "sensors": ["ACCEL", "GYRO"],
+      "positions": ["TRUNK", "CHEST", "WAIST"],
+      "clock": "NTP + clock_state"
+    },
+    {
+      "device_kind": "WEBCAM",
+      "sensors": ["CAMERA", "POSE"],
+      "positions": ["FULL_BODY"],
+      "clock": "BROWSER"
+    },
+    {
+      "device_kind": "REPLAY_FIXTURE",
+      "sensors": ["ACCEL", "GYRO", "BARO(optional)", "POSE(optional)"],
+      "positions": ["declared in manifest"],
+      "clock": "declared in fixture"
+    }
+  ],
+  "examples": [
+    {
+      "coverage": [
+        {
+          "device_id": "galaxy-a54-demo",
+          "device_kind": "PHONE_ANDROID",
+          "sensor": "ACCEL",
+          "body_position": "POCKET",
+          "state": "AVAILABLE",
+          "age_s": 0.5,
+          "rule_version": "coverage-rules-v2"
+        },
+        {
+          "device_id": "galaxy-a54-demo",
+          "device_kind": "PHONE_ANDROID",
+          "sensor": "BARO",
+          "body_position": "POCKET",
+          "state": "NOT_SUPPORTED",
+          "age_s": null,
+          "rule_version": "coverage-rules-v2"
+        }
+      ],
+      "aggregate": "AVAILABLE",
+      "rule_version": "coverage-rules-v2"
+    }
+  ]
+}

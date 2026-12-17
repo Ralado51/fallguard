@@ -346,14 +346,81 @@ def incident_timeline(incident_id: str, session: SessionDep, store: StoreDep) ->
     }
 
 
+_LLM_SERVICE: object | None = None
+_LLM_SIGNATURE: tuple | None = None
+
+
+def _llm_context_summary(session: Session, incident_id: str, summary: dict, created_at: str) -> dict:
+    """RF38 (v1.2): resumo de contexto opcional via LLM, fora do caminho crítico.
+
+    Flag FG_LLM_ENABLED desligada por padrão (sem rede, sem chave → fallback). A entrada é
+    só de fatos estruturados com refs de evidência; a saída é validada pelo contrato
+    contracts/v1.2/llm-summary.v1.json. Nunca altera incidente, alerta ou timeline.
+    """
+    global _LLM_SERVICE, _LLM_SIGNATURE
+    from .llm.service import LlmSummaryService, load_config
+
+    cfg = load_config()
+    sig = (cfg.enabled, cfg.model, cfg.max_per_session, cfg.max_per_day, cfg.timeout_s, bool(cfg.api_key))
+    if _LLM_SERVICE is None or _LLM_SIGNATURE != sig:
+        _LLM_SERVICE = LlmSummaryService(cfg)
+        _LLM_SIGNATURE = sig
+    at = created_at
+    facts = [
+        {
+            "fact_id": f"f{i}",
+            "type": "SUMMARY",
+            "at": at,
+            "text": f["text"][:280],
+            "refs": list(f["refs"]),
+        }
+        for i, f in enumerate(summary.get("facts", []))
+        if f.get("refs")
+    ]
+    if not facts:
+        return {
+            "contract_version": "llm-summary-output-v1",
+            "label": "gerado por IA",
+            "kind": "OMITTED",
+            "statements": [],
+            "limits": ["Sem fatos estruturados com referência para resumo de IA."],
+            "provider": "none",
+        }
+    return _LLM_SERVICE.summarize(
+        session_id=session.session_id,
+        incident_id=incident_id,
+        facts=facts,
+        limits=list(summary.get("limits", []))[:8],
+    )
+
+
 @app.get("/v1/incidents/{incident_id}/summary")
 def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> dict:
     """RF29/RF30: resumo DETERMINÍSTICO (não é IA), só com fatos da timeline e referências.
 
     Provedor externo desligado por padrão; qualquer falha/timeout/saída inválida cai no
     resumo determinístico (ou omitido). Nunca altera o incidente nem a timeline.
+    Em v1.2, `ai` traz o resumo de contexto opcional (LLM) — a UI só mostra "gerado por IA"
+    quando `ai.kind == "AI_GENERATED"`; fallback determinístico é destacado como tal.
     """
     s = store.get_incident(session.session_id, incident_id)
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
-    return produce_summary(s.incident, s.timeline).model_dump(mode="json")
+    out = produce_summary(s.incident, s.timeline).model_dump(mode="json")
+    # v1.2: campo `ai` só aparece com FG_LLM_ENABLED=1; com a flag desligada a resposta é
+    # idêntica à v1.1 (sem regressão P0).
+    if os.environ.get("FG_LLM_ENABLED", "0").strip().lower() in {"1", "true", "on", "yes"}:
+        out["ai"] = _llm_context_summary(session, incident_id, out, s.incident.created_at.isoformat())
+    return out
+
+
+# --- v1.2 (flag FG_V12_AGENTS, padrão desligada): rotas isoladas dos agentes determinísticos ---
+from .agents.router import build_router as _build_agents_router  # noqa: E402
+
+app.include_router(_build_agents_router(), dependencies=[Depends(current_principal)])
+
+
+# --- v1.2 gateway v2 (FG_V12_AGENTS, padrão desligada; 404 antes da autenticação) ---
+from .gateway_v2 import build_v2_router as _build_v2_router  # noqa: E402
+
+app.include_router(_build_v2_router())

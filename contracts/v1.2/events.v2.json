@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fallguard.local/contracts/v1.2/events.v2.json",
+  "title": "FallGuard v1.2 mobility candidate events",
+  "description": "Campos de features (escalares) por tipo de evento derivado. Todos são CANDIDATOS/EXPERIMENTAIS, sem rótulo clínico e sem alegação preditiva. Eventos derivados exigem refs não vazias e rule_version no envelope v2 (evidence-envelope.v2.json).",
+  "$defs": {
+    "STAIR_CANDIDATE": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["direction", "flights_candidate", "window_s", "sensor_basis"],
+      "properties": {
+        "direction": { "enum": ["UP", "DOWN", "UNKNOWN"] },
+        "flights_candidate": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "barometric_delta_m": { "type": ["number", "null"], "minimum": -200, "maximum": 200 },
+        "window_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+        "sensor_basis": { "enum": ["ACCEL+BARO", "ACCEL_ONLY", "BARO_ONLY"] },
+        "confidence_band": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "candidate": { "const": true }
+      }
+    },
+    "STUMBLE_CANDIDATE": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "candidate_count", "window_s", "confidence_band"],
+      "properties": {
+        "pattern": { "enum": ["ASYMMETRY", "PAUSE", "OSCILLATION", "UNKNOWN"] },
+        "candidate_count": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "window_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+        "confidence_band": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "candidate": { "const": true }
+      }
+    },
+    "GAIT_WINDOW_SUMMARY": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps_candidate", "cadence_spm", "regularity_band", "window_s"],
+      "properties": {
+        "steps_candidate": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "cadence_spm": { "type": "number", "minimum": 0, "maximum": 300 },
+        "regularity_band": { "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "oscillation_index": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "window_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+        "candidate": { "const": true }
+      }
+    },
+    "ACTIVITY_SEGMENT": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activity", "duration_s"],
+      "properties": {
+        "activity": { "enum": ["STILL", "WALKING", "STAIRS_CANDIDATE", "UNKNOWN"] },
+        "duration_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400 },
+        "steps_candidate": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "candidate": { "const": true }
+      }
+    }
+  },
+  "examples": [
+    {
+      "kind": "STAIR_CANDIDATE",
+      "features": {
+        "direction": "UP",
+        "flights_candidate": 1,
+        "barometric_delta_m": 2.8,
+        "window_s": 12.0,
+        "sensor_basis": "ACCEL+BARO",
+        "confidence_band": "LOW",
+        "candidate": true
+      }
+    },
+    {
+      "kind": "STUMBLE_CANDIDATE",
+      "features": {
+        "pattern": "PAUSE",
+        "candidate_count": 1,
+        "window_s": 6.0,
+        "confidence_band": "LOW",
+        "candidate": true
+      }
+    },
+    {
+      "kind": "ACTIVITY_SEGMENT",
+      "features": { "activity": "STILL", "duration_s": 30.0, "steps_candidate": 0, "candidate": true }
+    }
+  ]
+}
