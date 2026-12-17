@@ -9,6 +9,7 @@
 
 namespace fg {
 
+constexpr uint8_t MPU_REG_WHO_AM_I = 0x75;
 constexpr uint8_t MPU_REG_PWR_MGMT_1 = 0x6B;
 constexpr uint8_t MPU_REG_ACCEL_CONFIG = 0x1C;
 constexpr uint8_t MPU_REG_GYRO_CONFIG = 0x1B;
@@ -28,6 +29,14 @@ class Mpu6050 {
   bool begin(uint8_t sdaPin = I2C_SDA_PIN, uint8_t sclPin = I2C_SCL_PIN) {
     Wire.begin(sdaPin, sclPin);
     Wire.setClock(400000);
+    // Lê o WHO_AM_I (0x75) só para registro/identificação; NÃO rejeita valores diferentes
+    // de 0x68 (módulos vendidos como MPU-6050 podem responder 0x70, ex.: MPU-6500).
+    whoAmI_ = 0;
+    Wire.beginTransmission(MPU6050_ADDR);
+    Wire.write(MPU_REG_WHO_AM_I);
+    if (Wire.endTransmission(false) == 0 && Wire.requestFrom((uint8_t)MPU6050_ADDR, (uint8_t)1) == 1) {
+      whoAmI_ = (uint8_t)Wire.read();
+    }
     if (!writeReg(MPU_REG_PWR_MGMT_1, 0x00)) return false;    // acorda o sensor
     if (!writeReg(MPU_REG_ACCEL_CONFIG, 0x08)) return false;  // ±4 g
     if (!writeReg(MPU_REG_GYRO_CONFIG, 0x08)) return false;   // ±500 °/s
@@ -36,6 +45,9 @@ class Mpu6050 {
   }
 
   bool ready() const { return ready_; }
+
+  // Valor lido do registrador WHO_AM_I (0x75); 0 se a leitura falhou.
+  uint8_t whoAmI() const { return whoAmI_; }
 
   bool read(ImuSample &out) {
     if (!ready_) return false;
@@ -64,6 +76,7 @@ class Mpu6050 {
 
  private:
   bool ready_ = false;
+  uint8_t whoAmI_ = 0;
 
   bool writeReg(uint8_t reg, uint8_t value) {
     Wire.beginTransmission(MPU6050_ADDR);
