@@ -494,6 +494,14 @@ void setup() {
       Serial.println("[fg] MPU-6050 não respondeu em 0x68 (SDA=GPIO4, SCL=GPIO5); sem captura LIVE");
     } else {
       Serial.println("[fg] MPU-6050 ok em 0x68 (SDA=GPIO4, SCL=GPIO5)");
+      // Identificação apenas informativa (log): módulo vendido como MPU-6050 pode responder
+      // WHO_AM_I=0x70 (ex.: MPU-6500); o driver não rejeita e o payload v2 não muda.
+      if (mpu.whoAmI() != 0) {
+        Serial.printf("[fg] mpu_who_am_i=0x%02X (addr 0x68; modulo vendido como MPU-6050; chip nao confirmado)\n",
+                      mpu.whoAmI());
+      } else {
+        Serial.println("[fg] mpu_who_am_i=nao_lido (addr 0x68)");
+      }
     }
   }
 

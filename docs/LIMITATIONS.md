@@ -187,8 +187,13 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `RM-MPU-6500A-00` rev. 2.1 (§4.38; MPU-6000/6050 = 0x68 em `RM-MPU-6000A-00` rev. 4.0);
   **o chip não está confirmado** além do WHO_AM_I. Registradores usados e sensibilidades
   (±4 g = 8.192 LSB/g; ±500 °/s = 65,5 LSB/(°/s), `PS-MPU-6500A-01` rev. 1.1) são
-  compatíveis com o mapa do MPU-6500. O firmware principal não lê WHO_AM_I e não rejeita
-  0x70, mas também não registra o chip identificado no log/payload. Ainda sem captura com
+  compatíveis com o mapa do MPU-6500. O firmware principal agora lê `WHO_AM_I` (0x75) e
+  registra no log (`[fg] mpu_who_am_i=0x..`), sem rejeitar 0x70 e sem alterar o payload v2
+  (os contratos v2 proíbem campos extras); os ambientes `esp32c3` e
+  `esp32c3_bench_synthetic` passaram a usar `ARDUINO_USB_MODE=1` +
+  `ARDUINO_USB_CDC_ON_BOOT=1` (log serial no USB-C nativo da Super Mini; esp32c3 Flash
+  91,4%, sobram 112.237 bytes; bench Flash 90,0%). Firmware principal **não gravado nem
+  testado em hardware** — aguarda `secrets.h` preenchido pelo PO. Ainda sem captura com
   inclinação manual para comparar.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
