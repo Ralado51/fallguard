@@ -99,6 +99,63 @@ export interface V2Coverage {
   rule_version: string;
 }
 
+/** v1.2 (RF36): janelas GAIT_WINDOW_SUMMARY e tendência candidata mínima (mobility-rules-v1). */
+export interface V2MobilityFeatures {
+  steps_candidate?: number;
+  cadence_spm?: number;
+  regularity_band?: string;
+  oscillation_index?: number | null;
+  window_s?: number;
+  candidate?: boolean;
+}
+
+export interface V2MobilityWindow {
+  event_id: string;
+  observed_at: string | null;
+  received_at: string;
+  device_id: string;
+  device_kind: string;
+  body_position: string;
+  input_mode: "LIVE" | "REPLAY" | "SYNTHETIC";
+  features: V2MobilityFeatures;
+}
+
+export interface V2MobilityBaseline {
+  subject_ref: string;
+  session_id: string | null;
+  basis: string;
+  windows: number;
+  sessions: number;
+  metrics: Record<string, number | null>;
+  candidate: boolean;
+  rule_version: string;
+}
+
+export interface V2MobilityTrend {
+  subject_ref: string;
+  metric: string;
+  baseline_value: number;
+  current_value: number;
+  delta: number;
+  direction: "UP" | "DOWN" | "STABLE";
+  basis: string;
+  observation: string;
+  candidate: boolean;
+  rule_version: string;
+}
+
+export interface V2MobilityTrends {
+  session_id: string;
+  subject_ref: string;
+  generated_at: string;
+  rule_version: string;
+  note: string;
+  window_limit: number;
+  windows: V2MobilityWindow[];
+  baseline: V2MobilityBaseline | null;
+  trend: V2MobilityTrend | null;
+}
+
 export interface V2EventInfo {
   event_id: string;
   kind: string;
@@ -218,6 +275,11 @@ export async function getIncidentSummary(session: DemoSession, incidentId: strin
 /** v1.2: cobertura v2 por dispositivo/sensor/posição (404 quando FG_V12_AGENTS=0). */
 export async function getV2Coverage(session: DemoSession): Promise<V2Coverage> {
   return (await call<V2Coverage>("/v1/v2/coverage", {}, session, "caregiver")).body;
+}
+
+/** v1.2 (RF36): janelas de marcha e tendência candidata da sessão (404 com flags off). */
+export async function getV2MobilityTrends(session: DemoSession): Promise<V2MobilityTrends> {
+  return (await call<V2MobilityTrends>("/v1/v2/mobility/trends", {}, session, "caregiver")).body;
 }
 
 /** RF24: encerra a sessão no servidor (apaga todos os dados dela) e cria uma nova. */

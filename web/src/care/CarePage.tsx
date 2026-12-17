@@ -14,6 +14,7 @@ import {
   getIncidentSummary,
   getTimeline,
   getV2Coverage,
+  getV2MobilityTrends,
   loadSession,
   requestManualHelp,
   resolveIncident,
@@ -28,12 +29,14 @@ import {
   type TimelineEntry,
   type V2Coverage,
   type V2EventInfo,
+  type V2MobilityTrends,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
 import { useI18n } from "../i18n/useI18n";
 import { DeviceCoverageCard } from "../ui/DeviceCoverageCard";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { MobilityTrendCard } from "../ui/MobilityTrendCard";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 
@@ -69,6 +72,8 @@ export function CarePage() {
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   const [v2Coverage, setV2Coverage] = useState<V2Coverage | null>(null);
   const [v2Events, setV2Events] = useState<V2EventInfo[]>([]);
+  const [v2Mobility, setV2Mobility] = useState<V2MobilityTrends | null>(null);
+  const [mobilityRefresh, setMobilityRefresh] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
   const receiptSent = useRef<Set<string>>(new Set());
@@ -170,6 +175,7 @@ export function CarePage() {
                 if (V12_UX) {
                   const ev = e.data as V2EventInfo;
                   setV2Events((prev) => [ev, ...prev.filter((x) => x.event_id !== ev.event_id)].slice(0, 20));
+                  if (ev.kind === "GAIT_WINDOW_SUMMARY") setMobilityRefresh((n) => n + 1);
                 }
               } else if (e.event === "incident") {
                 const inc = e.data as Incident;
@@ -220,6 +226,21 @@ export function CarePage() {
       cancelled = true;
     };
   }, [session]);
+
+  useEffect(() => {
+    if (!V12_UX || !session) return;
+    let cancelled = false;
+    getV2MobilityTrends(session)
+      .then((m) => {
+        if (!cancelled) setV2Mobility(m);
+      })
+      .catch(() => {
+        if (!cancelled) setV2Mobility(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, mobilityRefresh]);
 
   useEffect(() => {
     if (!session || !selected) return;
@@ -360,6 +381,7 @@ export function CarePage() {
             {V12_UX && session && (
               <>
                 <DeviceCoverageCard coverage={v2Coverage} />
+                <MobilityTrendCard trends={v2Mobility} />
                 <section className="fg-section-card" data-testid="v2-events" aria-label={t("care.v2.events.title")}>
                   <h3 className="fg-card-title">{t("care.v2.events.title")}</h3>
                   {v2Events.length === 0 ? (

@@ -467,7 +467,13 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   fixtures SINTÉTICAS autorais; nenhum dataset baixado. UCI HAR (CC BY 4.0) e FallAllD
   (CC BY 4.0) consultados online em 17/12/2026 (ver `docs/DATASET_CANDIDATES.md`), não
   aprovados nem usados. Validação real = HV-12/HV-13. Caminho de produção:
-  `POST /v1/v2/mobility/analyze` (flag `FG_V12_MOBILITY`; erro de entrada → 422).
+  `POST /v1/v2/mobility/analyze` (flag `FG_V12_MOBILITY`; erro de entrada → 422). Leitura:
+  `GET /v1/v2/mobility/trends` (escopo da sessão do token; exige `FG_V12_AGENTS=1` e
+  `FG_V12_MOBILITY=1`; 404 antes de 401 com flag desligada) devolve até 20 janelas
+  `GAIT_WINDOW_SUMMARY` com `input_mode` preservado e uma tendência candidata mínima
+  (`mobility_trend`, métrica `cadence_spm`) da janela mais recente contra a baseline das
+  janelas anteriores do mesmo sujeito na mesma sessão; com menos de 2 janelas, baseline e
+  tendência são `null` (nada é inventado).
 - **Geo e rotas:** `FG_V12_GEO=0` por padrão; provedor padrão sintético. Provedor Google
   Maps Platform (Elevation + Routes pedestre) implementado atrás de `FG_GEO_PROVIDER=google`,
   com chave só no servidor (`GOOGLE_MAPS_API_KEY`), tetos diário/mensal persistidos em
@@ -493,7 +499,12 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   sensor simulado rotulado SYNTHETIC; sensor real em Galaxy/HTTPS e DeviceMotion não foram
   verificados. Fila em `localStorage` (itens finalizados não são limpos automaticamente).
 - **UX web v1.2 (item 3, `VITE_V12_UX=0`):** cartão de cobertura por dispositivo no `/care`,
-  eventos v1.2 via SSE com dispositivo/posição, e rótulo "gerado por IA" só com
-  `ai.kind == AI_GENERATED` (fallback determinístico destacado). Não há UI de tendências de
-  mobilidade; eventos v2 exibem `source`/`source_id` quando presentes no SSE; traduções EN
-  sem revisão humana (HV-10). Com `VITE_V12_UX=0` o painel é o da v1.1.
+  eventos v1.2 via SSE com dispositivo/posição, cartão de tendências mínimas de mobilidade
+  (`MobilityTrendCard`, janelas com rótulo LIVE/REPLAY/SYNTHETIC e tendência candidata em
+  texto, sem gráfico, com aviso "candidato/experimental, sem rótulo clínico"), e rótulo
+  "gerado por IA" só com `ai.kind == AI_GENERATED` (fallback determinístico destacado).
+  As tendências de mobilidade são **candidatas/experimentais**, não validadas em pessoas
+  reais (HV-12), sem alegação clínica, preventiva ou preditiva; só aparecem com
+  `VITE_V12_UX=1` e flags de servidor ligadas. Eventos v2 exibem
+  `source`/`source_id` quando presentes no SSE; traduções EN sem revisão humana (HV-10). Com `VITE_V12_UX=0` o
+  painel é o da v1.1.
