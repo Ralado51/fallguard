@@ -476,6 +476,10 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   só aparece com a flag ligada; sem chave cai em `DETERMINISTIC_FALLBACK` (a UI mostra
   fallback destacado e nunca "gerado por IA" nesse caso). Custo/consumo reais não medidos e
   não estimados; contadores em memória por processo.
+- **Roteiro de teste em aparelho:** `docs/DEVICE_TEST_GUIDE.md` descreve os passos e
+  critérios de passa/falha para captura web (HV-15), APK Android (HV-11), Wear OS (HV-07) e
+  ESP32 (HV-09). É um roteiro para execução do PO: **nenhum desses testes foi executado em
+  hardware real**.
 - **Captura web LIVE (item 2):** `web/capture.html` lê DeviceMotion/Generic Sensor e envia
   envelope v2 com heartbeat e fila idempotente; mostra taxa efetiva e cobertura. **Só
   funciona com a página aberta em primeiro plano — sem alegação de segundo plano.** E2E usa
