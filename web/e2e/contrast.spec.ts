@@ -255,3 +255,62 @@ test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
   await checkRoute(page, testInfo, "care-en", "Sensor coverage");
 });
+
+
+test("contraste AA do cartão de tendências de mobilidade (v1.2, VITE_V12_UX=1)", async ({ page }, testInfo) => {
+  // Entradas SINTÉTICAS/labels variados para exercitar o cartão com janelas e tendência.
+  const s = await newSession(page);
+  const auth = { Authorization: `Bearer ${s.token}` };
+  const now = Date.now();
+  const modes = ["LIVE", "SYNTHETIC"] as const;
+  for (let i = 0; i < 2; i++) {
+    const r = await page.request.post("/v1/v2/evidence", {
+      headers: auth,
+      data: {
+        schema_version: "2.0",
+        event_id: `evt-gait-contrast-${now}-${i}`,
+        session_id: s.session_id,
+        subject_ref: s.subject_ref,
+        device_id: "galaxy-contrast",
+        device_kind: "PHONE_ANDROID",
+        body_position: "POCKET",
+        source: "IMU",
+        input_mode: modes[i],
+        source_id: "contrast-gait-v1",
+        observed_at: new Date(now - (2 - i) * 60_000).toISOString(),
+        sequence: i + 1,
+        clock_state: "UNSYNCED",
+        clock_sync: { state: "UNSYNCED", source: "NONE" },
+        capabilities: [{ sensor: "ACCEL", available: true, sampling_effective_hz: 50 }],
+        sampling_effective_hz: 50,
+        quality: { state: "VALID", reasons: [] },
+        kind: "GAIT_WINDOW_SUMMARY",
+        features: {
+          steps_candidate: 40 + i * 5,
+          cadence_spm: 100 + i * 4,
+          regularity_band: i === 0 ? "MEDIUM" : "HIGH",
+          oscillation_index: 0.12,
+          window_s: 30,
+          candidate: true,
+        },
+        detector_version: "mobility-rules-v1",
+        rule_version: "mobility-rules-v1",
+        refs: ["evt-contrast-0001"],
+        provenance: { mode: modes[i], ref: "contrast-mobility-v1", hardware_verified: false },
+      },
+    });
+    expect(r.status(), await r.text()).toBe(201);
+  }
+  await installSession(page, s);
+  await page.goto("/care");
+  const card = page.getByTestId("mobility-trends");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByTestId("mobility-trends-window")).toHaveCount(2, { timeout: 15_000 });
+  await expect(card.getByTestId("mobility-trends-trend")).toBeVisible();
+  await expect(card).toContainText("candidato/experimental");
+  const textLen = await card.evaluate((el) => (el.textContent ?? "").length);
+  expect(textLen, "cartão de mobilidade sem texto para medir").toBeGreaterThan(50);
+  const failures = await scanContrast(page);
+  expect(failures, `contraste abaixo do limite no cartão de mobilidade: ${JSON.stringify(failures, null, 2)}`).toEqual([]);
+  await capture(page, testInfo, "care-mobility-trends");
+});

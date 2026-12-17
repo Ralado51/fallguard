@@ -516,7 +516,8 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   texto, sem gráfico, com aviso "candidato/experimental, sem rótulo clínico"), e rótulo
   "gerado por IA" só com `ai.kind == AI_GENERATED` (fallback determinístico destacado).
   As tendências de mobilidade são **candidatas/experimentais**, não validadas em pessoas
-  reais (HV-12), sem alegação clínica, preventiva ou preditiva; só aparecem com
-  `VITE_V12_UX=1` e flags de servidor ligadas. Eventos v2 exibem
+  reais (HV-12), sem alegação clínica, preventiva ou preditiva; o contraste AA do cartão é
+  medido por scanner no e2e `contrast.spec.ts` (não é auditoria axe completa); só aparecem
+  com `VITE_V12_UX=1` e flags de servidor ligadas. Eventos v2 exibem
   `source`/`source_id` quando presentes no SSE; traduções EN sem revisão humana (HV-10). Com `VITE_V12_UX=0` o
   painel é o da v1.1.
