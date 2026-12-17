@@ -284,14 +284,12 @@ def _resolve_counter(
 class ResponseCache:
     """Cache em memória com TTL <= 30 dias e relógio injetável."""
 
-    def __init__(self, ttl_s: float, *, clock: Callable[[], float] = time.time) -> None:
+    def __init__(self, ttl_s: float = MAX_CACHE_TTL_S, *, clock: Callable[[], float] = time.time) -> None:
         self.ttl_s = validate_cache_ttl(ttl_s)
         self._clock = clock
         self._store: dict[str, tuple[float, Any]] = {}
 
     def get(self, key: str) -> Any | None:
-        if self.ttl_s <= 0:
-            return None
         entry = self._store.get(key)
         if entry is None:
             return None
@@ -301,10 +299,12 @@ class ResponseCache:
             return None
         return copy.deepcopy(value)
 
-    def set(self, key: str, value: Any) -> None:
-        if self.ttl_s <= 0:
+    def set(self, key: str, value: Any, ttl_s: float | None = None) -> None:
+        # TTL por entrada (elevação pode ter TTL 0 enquanto rota tem 24 h no mesmo cache).
+        ttl = self.ttl_s if ttl_s is None else validate_cache_ttl(ttl_s)
+        if ttl <= 0:
             return
-        self._store[key] = (self._clock() + self.ttl_s, copy.deepcopy(value))
+        self._store[key] = (self._clock() + ttl, copy.deepcopy(value))
 
     def clear(self) -> None:
         self._store.clear()
@@ -329,11 +329,25 @@ def _resolve_cache(
     global _DEFAULT_CACHE, _DEFAULT_CACHE_TTL
     if cache is not None:
         return cache
-    ttl = cache_ttl_from_env(env, default=default_ttl)
-    if _DEFAULT_CACHE is None or _DEFAULT_CACHE_TTL != ttl:
-        _DEFAULT_CACHE = ResponseCache(ttl)
-        _DEFAULT_CACHE_TTL = ttl
+    # Cache global único; o TTL efetivo (<= 30 dias) é aplicado por entrada no set().
+    if _DEFAULT_CACHE is None:
+        _DEFAULT_CACHE = ResponseCache(MAX_CACHE_TTL_S)
+        _DEFAULT_CACHE_TTL = None
     return _DEFAULT_CACHE
+
+
+def _effective_ttl(
+    env: Mapping[str, str] | None,
+    cache: ResponseCache | None,
+    *,
+    default_ttl: float,
+) -> float:
+    """TTL efetivo: env explícita > TTL do cache injetado > padrão da operação (<= 30 dias)."""
+    if env is not None and str(env.get(CACHE_TTL_ENV, "")).strip():
+        return cache_ttl_from_env(env, default=default_ttl)
+    if cache is not None:
+        return cache.ttl_s
+    return validate_cache_ttl(default_ttl)
 
 
 # --------------------------------------------------------------------------- HTTP
@@ -519,14 +533,16 @@ def _fetch_elevations(
     max_retries: int,
     timeout: float,
     key: str,
+    cache_ttl: float = 0.0,
 ) -> tuple[list[float], int]:
     elevations: list[float] = []
     requests_made = 0
     chunk_size = MAX_ELEVATION_LOCATIONS_PER_REQUEST
+    elev_ttl = cache_ttl
     for start in range(0, len(coords), chunk_size):
         chunk = coords[start : start + chunk_size]
         cache_key = "elevation:" + "|".join(f"{lat:.6f},{lon:.6f}" for lat, lon in chunk)
-        cached = cache.get(cache_key)
+        cached = cache.get(cache_key) if elev_ttl > 0 else None
         if cached is not None:
             elevations.extend(cached)
             continue
@@ -546,7 +562,7 @@ def _fetch_elevations(
         )
         requests_made += 1
         chunk_elevations = _parse_elevation_payload(payload, len(chunk))
-        cache.set(cache_key, chunk_elevations)
+        cache.set(cache_key, chunk_elevations, ttl_s=elev_ttl)
         elevations.extend(chunk_elevations)
     return elevations, requests_made
 
@@ -636,6 +652,7 @@ def elevation_profile(
     sleep_fn = time.sleep if sleep is None else sleep
     resolved_counter = _resolve_counter(env, counter, clock=clock)
     resolved_cache = _resolve_cache(env, cache, default_ttl=ELEVATION_DEFAULT_CACHE_TTL_S)
+    elev_ttl = _effective_ttl(env, cache, default_ttl=ELEVATION_DEFAULT_CACHE_TTL_S)
     elevations, requests_made = _fetch_elevations(
         coords,
         env=env,
@@ -646,6 +663,7 @@ def elevation_profile(
         max_retries=max_retries,
         timeout=http_timeout_from_env(env),
         key=key,
+        cache_ttl=elev_ttl,
     )
     samples = [(lat, lon, ele) for (lat, lon), ele in zip(coords, elevations)]
     metrics = compute_incline_metrics(samples)
@@ -731,7 +749,8 @@ def pedestrian_route(
         f"route:walk:{origin_coord[0]:.6f},{origin_coord[1]:.6f}"
         f"->{destination_coord[0]:.6f},{destination_coord[1]:.6f}"
     )
-    cached = resolved_cache.get(cache_key)
+    route_ttl = _effective_ttl(env, cache, default_ttl=DEFAULT_CACHE_TTL_S)
+    cached = resolved_cache.get(cache_key) if route_ttl > 0 else None
     if cached is not None:
         cached["cached"] = True
         return cached
@@ -794,5 +813,5 @@ def pedestrian_route(
             "não é validação de campo (HV-14)."
         ),
     }
-    resolved_cache.set(cache_key, result)
+    resolved_cache.set(cache_key, result, ttl_s=route_ttl)
     return copy.deepcopy(result)

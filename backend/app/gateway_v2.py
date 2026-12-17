@@ -50,6 +50,23 @@ MAX_MOBILITY_SAMPLES = 1200
 MIN_MOBILITY_SAMPLES = 10
 
 
+class HeartbeatSensor(BaseModel):
+    """Sensor do heartbeat v2 (sem `note`: contrato congelado não permite campo extra)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sensor: Literal["ACCEL", "GYRO", "BARO", "CAMERA", "POSE"]
+    available: bool
+    sampling_effective_hz: float | None = Field(default=None, gt=0, le=1000)
+
+
+class HeartbeatQuality(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    state: Literal["VALID", "DEGRADED", "INVALID"]
+    reasons: list[str] = Field(default_factory=list, max_length=16)
+
+
 class HeartbeatV2(BaseModel):
     """Heartbeat v2 (contracts/v1.2/heartbeat.v2.json). `received_at` é do servidor."""
 
@@ -60,12 +77,12 @@ class HeartbeatV2(BaseModel):
     device_id: str = Field(min_length=1, max_length=80)
     device_kind: Literal["PHONE_ANDROID", "WEAR_OS", "ESP32_C3_MPU6050", "WEBCAM", "REPLAY_FIXTURE"]
     body_position: Literal["WRIST", "TRUNK", "CHEST", "WAIST", "POCKET", "HAND", "FULL_BODY", "UNKNOWN"]
-    sensors: list[SensorCapability] = Field(min_length=1, max_length=8)
+    sensors: list[HeartbeatSensor] = Field(min_length=1, max_length=8)
     clock_state: Literal["SYNCED", "UNSYNCED", "UNKNOWN"]
     sent_at: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
     sequence: int = Field(ge=0)
     active: bool
-    quality: dict[str, Any]
+    quality: HeartbeatQuality
 
 
 class MobilityRequest(BaseModel):
@@ -419,11 +436,9 @@ def build_v2_router() -> APIRouter:
         if hb.session_id != session.session_id:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "heartbeat de outra sessão")
         q = hb.quality
-        if q.get("state") not in ("VALID", "DEGRADED", "INVALID"):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality.state inválido")
-        if q.get("state") == "VALID" and q.get("reasons"):
+        if q.state == "VALID" and q.reasons:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality VALID com motivos")
-        if q.get("state") != "VALID" and not q.get("reasons"):
+        if q.state != "VALID" and not q.reasons:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "quality não VALID sem motivos")
         now = _now()
         store = _store(request)
@@ -439,7 +454,7 @@ def build_v2_router() -> APIRouter:
                     available=s.available,
                     last_seen_at=now,
                     active=hb.active,
-                    quality_state=q["state"],
+                    quality_state=q.state,
                     sampling_effective_hz=s.sampling_effective_hz,
                 )
             _notify(conn, {"session_id": hb.session_id, "type": "v2_coverage"})
@@ -471,44 +486,14 @@ def build_v2_router() -> APIRouter:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "janela de outra sessão")
         now = _now()
         observed_at = req.observed_at or now.isoformat().replace("+00:00", "Z")
-        common = dict(
-            session_id=req.session_id,
-            subject_ref=session.subject_ref,
-            device_id=req.device_id,
-            device_kind=req.device_kind,
-            body_position=req.body_position,
-            input_mode=req.input_mode,
-            source_id=req.source_id,
-            provenance=req.provenance,
-            capabilities=[c.model_dump() for c in req.capabilities],
-            clock_state=req.clock_state,
-            sampling_effective_hz=None,
-        )
         events: list[dict[str, Any]] = []
-        if mobility_rules.analyze_gait(req.samples)["steps_candidate"] >= 1:
-            events.append(
-                mobility_rules.gait_summary_event(req.samples, req.refs, observed_at=observed_at, sequence=0, **common)
-            )
-        stumble = mobility_rules.stumble_candidate_event(req.samples, req.refs, observed_at=observed_at, sequence=1, **common)
-        if stumble:
-            events.append(stumble)
-        stairs = mobility_rules.stair_candidate_event(req.samples, req.refs, observed_at=observed_at, sequence=2, **common)
-        if stairs:
-            events.append(stairs)
-        windows = [
-            {
-                "samples": req.samples,
-                "session_id": req.session_id,
-                "device_id": req.device_id,
-                "subject_ref": session.subject_ref,
-                "refs": req.refs,
-                "observed_at": observed_at,
-                "stream_id": req.device_id,
-            }
-        ]
-        events.extend(
-            mobility_rules.activity_segment_events(windows, observed_at=observed_at, sequence=3, **common)
-        )
+        try:
+            _build_mobility_events(req, session, observed_at, events)
+        except (ValueError, ValidationError) as exc:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                {"code": "mobility_request_invalid", "detail": str(exc)[:200]},
+            ) from None
         # event_id determinístico por conteúdo (idempotência em retry da mesma janela)
         for ev in events:
             ev["event_id"] = "mob-" + _sha256(ev)[:20]
@@ -525,3 +510,43 @@ def build_v2_router() -> APIRouter:
         }
 
     return router
+
+
+def _build_mobility_events(
+    req: MobilityRequest, session: Session, observed_at: str, events: list[dict[str, Any]]
+) -> None:
+    common = dict(
+        session_id=req.session_id,
+        subject_ref=session.subject_ref,
+        device_id=req.device_id,
+        device_kind=req.device_kind,
+        body_position=req.body_position,
+        input_mode=req.input_mode,
+        source_id=req.source_id,
+        provenance=req.provenance,
+        capabilities=[c.model_dump() for c in req.capabilities],
+        clock_state=req.clock_state,
+        sampling_effective_hz=None,
+    )
+    if mobility_rules.analyze_gait(req.samples)["steps_candidate"] >= 1:
+        events.append(
+            mobility_rules.gait_summary_event(req.samples, req.refs, observed_at=observed_at, sequence=0, **common)
+        )
+    stumble = mobility_rules.stumble_candidate_event(req.samples, req.refs, observed_at=observed_at, sequence=1, **common)
+    if stumble:
+        events.append(stumble)
+    stairs = mobility_rules.stair_candidate_event(req.samples, req.refs, observed_at=observed_at, sequence=2, **common)
+    if stairs:
+        events.append(stairs)
+    windows = [
+        {
+            "samples": req.samples,
+            "session_id": req.session_id,
+            "device_id": req.device_id,
+            "subject_ref": session.subject_ref,
+            "refs": req.refs,
+            "observed_at": observed_at,
+            "stream_id": req.device_id,
+        }
+    ]
+    events.extend(mobility_rules.activity_segment_events(windows, observed_at=observed_at, sequence=3, **common))

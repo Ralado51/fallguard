@@ -239,3 +239,47 @@ def test_mobility_flag_off_404_and_production_path_persists_candidates(client, d
     assert {e["status"] for e in r2.json()["events"]} == {"duplicate"}
     count = db.execute("SELECT count(*) FROM v2_evidence WHERE session_id=%s", (s["session_id"],)).fetchone()[0]
     assert count == len(rows)
+
+
+def test_heartbeat_v2_rejects_fields_outside_frozen_contract(client, monkeypatch):
+    monkeypatch.setenv("FG_V12_AGENTS", "1")
+    s = new_session(client)
+    note_sensor = heartbeat(s, sensors=[{"sensor": "ACCEL", "available": True, "note": "extra"}])
+    assert client.post("/v1/v2/coverage/heartbeat", json=note_sensor, headers=auth(s)).status_code == 422
+    extra_quality = heartbeat(s, quality={"state": "VALID", "reasons": [], "extra": 1})
+    assert client.post("/v1/v2/coverage/heartbeat", json=extra_quality, headers=auth(s)).status_code == 422
+    too_many_reasons = heartbeat(s, quality={"state": "DEGRADED", "reasons": ["x"] * 17})
+    assert client.post("/v1/v2/coverage/heartbeat", json=too_many_reasons, headers=auth(s)).status_code == 422
+
+
+def test_mobility_malformed_returns_422_and_1200_samples_is_accepted(client, monkeypatch):
+    monkeypatch.setenv("FG_V12_AGENTS", "1")
+    monkeypatch.setenv("FG_V12_MOBILITY", "1")
+    s = new_session(client)
+    from app.mobility.fixtures import synthetic_provenance, walking_window
+
+    base = {
+        "session_id": s["session_id"],
+        "device_id": "galaxy-a54-demo",
+        "device_kind": "PHONE_ANDROID",
+        "body_position": "POCKET",
+        "input_mode": "SYNTHETIC",
+        "provenance": synthetic_provenance("fixture-mobility-v2"),
+        "capabilities": [{"sensor": "ACCEL", "available": True, "sampling_effective_hz": 50}],
+        "samples": walking_window(duration_s=2.0),
+        "refs": ["evt-phone-0001"],
+        "observed_at": now_iso(),
+    }
+    base["input_mode"] = "SYNTHETIC"
+    bad_prov = {**base, "provenance": {"mode": "SYNTHETIC"}}  # falta ref
+    r = client.post("/v1/v2/mobility/analyze", json=bad_prov, headers=auth(s))
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"]["code"] == "mobility_request_invalid"
+    bad_refs = {**base, "refs": ["ref inválida com espaço"]}
+    assert client.post("/v1/v2/mobility/analyze", json=bad_refs, headers=auth(s)).status_code == 422
+
+    big = {**base, "samples": walking_window(duration_s=23.98, hz=50.0)[:1200]}  # 1200 amostras
+    assert len(big["samples"]) == 1200
+    r2 = client.post("/v1/v2/mobility/analyze", json=big, headers=auth(s))
+    assert r2.status_code == 200, r2.text[:300]
+    assert len(r2.json()["events"]) >= 1

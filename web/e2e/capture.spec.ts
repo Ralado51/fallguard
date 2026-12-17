@@ -23,7 +23,7 @@ test("captura SYNTHETIC envia envelope v2, heartbeat e mostra fila entregue e co
   });
 
   await page.goto("/capture.html");
-  await expect(page.getByTestId("capture-warnings")).toContainText("não é dispositivo médico");
+  await expect(page.getByTestId("capture-warnings")).toContainText(/não é dispositivo médico/i);
   await expect(page.getByTestId("capture-warnings")).toContainText("primeiro plano");
 
   await page.getByTestId("capture-session-id").fill(session.session_id);
@@ -84,7 +84,9 @@ test("captura SYNTHETIC envia envelope v2, heartbeat e mostra fila entregue e co
   await expect
     .poll(async () => (await page.getByTestId("capture-coverage-aggregate").innerText()).trim(), { timeout: 15_000 })
     .not.toBe("—");
-  await expect(page.getByTestId("capture-coverage-row").filter({ hasText: DEVICE_ID })).toContainText("AVAILABLE");
+  await expect(
+    page.getByTestId("capture-coverage-row").filter({ hasText: DEVICE_ID }).filter({ hasText: "ACCEL" }),
+  ).toContainText("AVAILABLE");
 
   await page.getByTestId("capture-stop").click();
   await expect(page.getByTestId("capture-stop")).toBeDisabled();

@@ -17,7 +17,7 @@ from .store import Conflict, Session, Store, _now
 
 MAX_BODY_BYTES = 16 * 1024  # evidência é pequena; bloqueia payloads com mídia (ADR-0003)
 # Janela IMU de mobilidade (v1.2, FG_V12_MOBILITY): até 1200 amostras escalares, sem mídia.
-MOBILITY_MAX_BODY_BYTES = 64 * 1024
+MOBILITY_MAX_BODY_BYTES = 128 * 1024  # comporta 1200 amostras (~70 KiB), sem mídia
 
 
 async def limit_body_size(request: Request, call_next):

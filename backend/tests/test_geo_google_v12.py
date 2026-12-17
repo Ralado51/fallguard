@@ -891,3 +891,20 @@ def test_existing_geo_module_has_no_network_client_and_policy_documented():
     env_example = (repo_root / ".env.example").read_text(encoding="utf-8")
     assert "\nGOOGLE_MAPS_API_KEY=\n" in env_example
     assert SECRET_KEY not in env_example
+
+
+def test_global_cache_does_not_thrash_between_elevation_and_route():
+    """Cache global único: rota (24 h) e elevação (TTL 0 por padrão) coexistem sem se recriar."""
+    reset_default_cache()
+    clock = FakeClock()
+    transport = MockTransport(lambda req, n: _route_ok(req, n) if "routes" in req.url else _elevation_ok([0.0])(req, n))
+    counter = CallCounter(50, 500, clock=clock)
+    kwargs = dict(consent=CONSENT, env=ENV, transport=transport, counter=counter, clock=clock)
+    first = pedestrian_route(ORIGIN, DESTINATION, **kwargs)
+    assert first["cached"] is False
+    # Elevação no mesmo cache global (TTL padrão 0: não guarda, mas não descarta a rota).
+    elevation_profile([{"lat": 0.0, "lon": 0.0}, {"lat": 0.0, "lon": 0.001}], **kwargs)
+    second = pedestrian_route(ORIGIN, DESTINATION, **kwargs)
+    assert second["cached"] is True
+    route_calls = [r for r in transport.requests if "routes" in r.url]
+    assert len(route_calls) == 1
