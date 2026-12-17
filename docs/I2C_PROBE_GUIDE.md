@@ -1,0 +1,208 @@
+# Sonda I2C da ESP32-C3 Super Mini + MPU-6050 — passo a passo (primeiro teste em hardware)
+
+> **Estado: COMPILADO (PlatformIO) · NÃO GRAVADO nem EXECUTADO em hardware.**
+> Este é o primeiro teste físico da placa ESP32-C3 Super Mini (Tenstar Robot) com o
+> MPU-6050 já ligado pelo PO. A sonda não usa Wi-Fi, rede, HTTPS nem segredos; só lê o
+> barramento I2C e imprime na serial. A validação continua **pendente de execução humana**
+> (HV-09) até o PO colar a saída serial.
+
+## 1. Ambiente isolado (não altera o firmware principal)
+
+- Ambiente PlatformIO novo: `esp32c3_i2c_probe` em `firmware/platformio.ini`.
+  Os ambientes `esp32c3` e `esp32c3_bench_synthetic` e `firmware/src/main.cpp` não mudam.
+- Código: `firmware/probe/main.cpp` (compilado via `build_src_filter` só para este env).
+- Pinos: reaproveita as constantes únicas de `firmware/include/fg_config.h`:
+  **SDA = GPIO4** (`I2C_SDA_PIN`) e **SCL = GPIO5** (`I2C_SCL_PIN`). Para trocar, edite só
+  esse arquivo (o `static_assert` continua proibindo GPIO8/9).
+- Escala: ±4 g (8192 LSB/g) e ±500 °/s (65,5 LSB/°/s), as mesmas constantes do firmware
+  principal (`fg_mpu6050.h`). Barramento a 100 kHz.
+- Ligação física esperada: VCC→3.3 V, GND→G, SDA→GPIO4, SCL→GPIO5, AD0→G (0x68).
+
+### O que a sonda imprime (115200 baud, 8N1)
+
+1. Cabeçalho com versão (`0.1.0-probe`), data de build (`2026-12-17`), `MODO: LIVE` e os
+   pinos usados. Sem dados pessoais.
+2. `# i2c_scan (0x01..0x7F):` seguido de cada endereço que responder (ex.: `0x68`).
+3. `# mpu_who_am_i (addr 0x68, reg 0x75): 0x.. (decimal ..)` — valor **apenas informado**;
+   a sonda não assume que um clone responda `0x68`.
+4. Se o scan não achar nada: diagnóstico curto (alimentação 3V3, fios SDA/SCL, AD0
+   flutuando → 0x69, LED, pull-ups).
+5. Com o MPU encontrado (0x68; ou 0x69 se AD0 não estiver aterrado):
+   `# CSV: t_ms,ax_raw,ay_raw,az_raw,gx_raw,gy_raw,gz_raw,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps`
+   e uma linha a cada ~100 ms (10 Hz), com crus (int16) e convertidos (g e °/s).
+
+### Compilação (WSL, toolchain fora do repositório)
+
+```bash
+cd /home/airtonjustino/fallguard/firmware
+PLATFORMIO_CORE_DIR=$HOME/.local/fg-toolchain/platformio-core \
+  $HOME/.local/fg-toolchain/platformio-venv/bin/pio run -e esp32c3_i2c_probe
+```
+
+Resultado da compilação (17/12/2026, PlatformIO Core 6.2.0 / espressif32 9.0.0, esptool 5.4.0):
+**SUCCESS**, RAM **4,5%** (14.832 / 327.680 bytes), Flash **23,4%** (306.065 / 1.310.720
+bytes), `firmware.bin` 328.064 bytes. O binário compilado **não** entra no Git
+(`firmware/.pio/` é ignorado).
+
+### Onde estão os binários (fora do Git)
+
+Diretório local: `~/fallguard-artifacts/i2c-probe/` (no WSL), com:
+
+| Arquivo | Bytes | Offset de gravação |
+|---|---|---|
+| `fallguard-i2c-probe-esp32c3-merged.bin` | 393.600 | **0x0** (imagem única, recomendada) |
+| `bootloader.bin` | 19.456 | 0x0 |
+| `partitions.bin` | 3.072 | 0x8000 |
+| `boot_app0.bin` | 8.192 | 0xe000 |
+| `firmware.bin` | 328.064 | 0x10000 |
+| `SHA256SUMS.txt` | — | hashes SHA-256 |
+
+Caminho no Windows: `\\wsl.localhost\<distro>\home\airtonjustino\fallguard-artifacts\i2c-probe\`
+(ou `\\wsl$\<distro>\...`). Para copiar para o Windows:
+
+```powershell
+mkdir C:\fallguard-probe
+copy \\wsl.localhost\<distro>\home\airtonjustino\fallguard-artifacts\i2c-probe\fallguard-i2c-probe-esp32c3-merged.bin C:\fallguard-probe\
+```
+
+## 2. Gravação recomendada: pelo Windows com esptool (binário compilado no WSL)
+
+O caminho mais confiável é gravar pela USB do Windows usando a imagem única.
+
+1. Instale o esptool no Windows (Python 3):
+
+   ```powershell
+   py -m pip install --user esptool
+   ```
+
+2. Ligue a placa pela USB-C (cabo com dados) e veja a porta COM:
+
+   ```powershell
+   py -m serial.tools.list_ports
+   ```
+
+   Ou no Gerenciador de Dispositivos → "Portas (COM e LPT)". A ESP32-C3 Super Mini
+   costuma aparecer como `USB JTAG/serial debug unit` (VID:PID 303a:1001, driver nativo do
+   Windows) ou, em clones com chip conversor, como `USB-SERIAL CH340` (COMx) — se aparecer
+   como dispositivo desconhecido, instale o driver do CH340/CP2102. Anote a porta (ex.: COM5).
+
+3. Grave a imagem única no offset 0 (substitua `COM5` pela sua porta):
+
+   ```powershell
+   py -m esptool --chip esp32c3 --port COM5 --baud 460800 write_flash 0x0 C:\fallguard-probe\fallguard-i2c-probe-esp32c3-merged.bin
+   ```
+
+   Se der erro de conexão/timeout, tente baud menor (`--baud 115200`) e/ou o modo manual
+   da seção 3. Para conferir a gravação:
+
+   ```powershell
+   py -m esptool --chip esp32c3 --port COM5 verify_flash 0x0 C:\fallguard-probe\fallguard-i2c-probe-esp32c3-merged.bin
+   ```
+
+   Alternativa com os arquivos separados (mesmos offsets do PlatformIO):
+
+   ```powershell
+   py -m esptool --chip esp32c3 --port COM5 --baud 460800 write_flash --flash_mode dio --flash_freq 80m --flash_size 4MB ^
+     0x0 C:\fallguard-probe\bootloader.bin ^
+     0x8000 C:\fallguard-probe\partitions.bin ^
+     0xe000 C:\fallguard-probe\boot_app0.bin ^
+     0x10000 C:\fallguard-probe\firmware.bin
+   ```
+
+   (No PowerShell, use crase `` ` `` em vez de `^` para quebrar linha.)
+
+4. Abra a serial a 115200 no Windows:
+
+   ```powershell
+   py -m serial.tools.miniterm COM5 115200
+   ```
+
+   (ou Tera Term/PuTTY/Arduino IDE Serial Monitor em 115200 8N1). Pressione `RST` uma vez
+   se não aparecer nada; a saída deve começar por `FallGuard i2c_probe v0.1.0-probe`.
+   Para sair do miniterm: `Ctrl+]`.
+
+### Alternativa: PlatformIO no próprio Windows
+
+Se preferir gravar com o PlatformIO instalado no Windows (precisa do código-fonte):
+
+```powershell
+py -m pip install --user platformio
+cd \\wsl.localhost\<distro>\home\airtonjustino\fallguard\firmware
+py -m platformio run -e esp32c3_i2c_probe -t upload --upload-port COM5
+py -m platformio device monitor -p COM5 -b 115200
+```
+
+(O PlatformIO no Windows baixará a própria toolchain no perfil do Windows; é mais lento na
+primeira vez. Gravar com esptool + imagem única evita esse download.)
+
+## 3. Se a porta COM não aparecer ou a gravação falhar: modo de gravação (BOOT + RST)
+
+A ESP32-C3 entra no bootloader ROM se **GPIO9 (BOOT) estiver em LOW** no momento do reset.
+Na Super Mini, os botões são `BOOT` (GPIO9) e `RST` (EN):
+
+1. Segure `BOOT` (não solte).
+2. Pressione e solte `RST` uma vez.
+3. Solte `BOOT` — a placa fica no modo de gravação (porta serial permanece disponível,
+   normalmente sem reiniciar o firmware).
+4. Rode o `esptool write_flash` (o esptool com `--before default-reset` tenta o reset
+   automático por DTR/RTS; se a placa já estiver no modo manual, ele conecta direto).
+5. Depois de gravar, pressione `RST` uma vez para executar a sonda.
+
+Se mesmo assim não aparecer porta: teste outro cabo USB-C (muitos são só carga), outra
+porta USB do PC, e verifique se o LED de alimentação da placa acende. Segure `BOOT` antes
+de plugar o cabo USB e solte depois de ~1 s (também força o bootloader).
+
+## 4. Alternativa WSL: usbipd-win (viável, com ressalvas)
+
+O WSL2 não vê a porta COM do Windows; o `usbipd-win` anexa o dispositivo USB ao WSL.
+
+```powershell
+# PowerShell como administrador, uma vez:
+winget install usbipd
+
+# Listar dispositivos e achar o BUSID da placa (ex.: 1-3):
+usbipd list
+usbipd bind --busid 1-3
+usbipd attach --wsl --busid 1-3
+```
+
+No WSL:
+
+```bash
+ls -l /dev/ttyACM* /dev/ttyUSB*          # ex.: /dev/ttyACM0
+cd /home/airtonjustino/fallguard/firmware
+PLATFORMIO_CORE_DIR=$HOME/.local/fg-toolchain/platformio-core \
+  $HOME/.local/fg-toolchain/platformio-venv/bin/pio run -e esp32c3_i2c_probe -t upload --upload-port /dev/ttyACM0
+PLATFORMIO_CORE_DIR=$HOME/.local/fg-toolchain/platformio-core \
+  $HOME/.local/fg-toolchain/platformio-venv/bin/pio device monitor -p /dev/ttyACM0 -b 115200
+```
+
+Ressalvas: cada reset da placa (inclusive o da gravação) reenumera o USB; pode ser preciso
+rodar `usbipd attach --wsl --busid 1-3` de novo. Se o `/dev/ttyACM0` sumir durante a
+gravação, use o modo manual BOOT+RST (seção 3) ou grave pelo Windows com esptool (seção 2),
+que é o caminho recomendado.
+
+## 5. Critérios deste teste (primeiro hardware — HV-09, parcial)
+
+**Passa (sonda):**
+- a placa é reconhecida e a sonda executa;
+- `i2c_scan` lista o endereço do MPU-6050 (esperado `0x68`; `0x69` é aceitável se AD0
+  estiver flutuando/3V3 — registre qual apareceu);
+- `WHO_AM_I` (reg 0x75) imprime um valor; o valor é registrado como lido, sem exigir `0x68`
+  (clones podem diferir);
+- o CSV aparece a ~10 Hz com cabeçalho; parada a placa: `az_g` ≈ 1 g (ou outro eixo ≈ ±1 g
+  conforme a montagem) e giroscópio ≈ 0 °/s; movimentando suavemente os valores mudam;
+- nada de dados pessoais na saída; saída rotulada `MODO: LIVE`.
+
+**Falha:**
+- scan vazio mesmo após conferir 3V3/GND/SDA=GPIO4/SCL=GPIO5/AD0 (cole também o
+  diagnóstico impresso pela sonda);
+- `WHO_AM_I` com falha de leitura ou CSV ausente com sensor presente;
+- valores congelados ou em zero com o sensor ligado.
+
+**Depois da sonda (ainda HV-09 completo):** gravar o firmware principal (`esp32c3`), com
+`secrets.h` fora do Git, e seguir a seção D de `docs/DEVICE_TEST_GUIDE.md`.
+
+Evidência a entregar ao engenheiro: saída serial completa da sonda (texto colado), endereço
+I2C encontrado, valor de `WHO_AM_I`, placa/porta COM usada e commit testado. O resultado
+será registrado em `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09) como `executado (aguardando PO)`.

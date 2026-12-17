@@ -152,6 +152,12 @@ Evidência: prints, log `adb logcat`, `event_id`, modelo/versão Wear OS, commit
 
 ## D) ESP32-C3 + MPU-6050 em bancada — HV-09
 
+> **Primeiro teste em hardware (sonda I2C, sem rede/Wi-Fi/segredos):** antes do firmware
+> principal, use `docs/I2C_PROBE_GUIDE.md` — ambiente isolado `esp32c3_i2c_probe`
+> (`firmware/probe/main.cpp`), scan I2C 0x01..0x7F, `WHO_AM_I` (0x75)
+> e CSV cru/convertido a 10 Hz, com passo a passo de gravação pelo Windows (esptool),
+> modo BOOT+RST e usbipd-win. A sonda também está pendente de execução humana (HV-09).
+
 Status: **COMPILADO com PlatformIO (ambientes `esp32c3` e `esp32c3_bench_synthetic`,
 exit 0; RAM ~13%, Flash ~90%) e NÃO TESTADO EM HARDWARE** — já na `main` (branch
 `feat/v12-firmware` mesclada; o firmware foi compilado, mas segue não gravado e não testado

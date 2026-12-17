@@ -51,6 +51,23 @@ pio run -e esp32c3_bench_synthetic
 pio run -e esp32c3_bench_synthetic -t upload
 ```
 
+### Sonda I2C isolada (primeiro teste em hardware, sem rede/segredos)
+
+Ambiente separado `esp32c3_i2c_probe` (`firmware/probe/main.cpp`, via `build_src_filter`;
+os ambientes acima e `src/main.cpp` não mudam). Faz scan I2C 0x01..0x7F, lê `WHO_AM_I`
+(reg 0x75) e imprime CSV cru + convertido a ~10 Hz na serial (115200), rotulado `LIVE`.
+Usa as mesmas constantes de pino de `include/fg_config.h` (SDA=GPIO4, SCL=GPIO5).
+
+```bash
+pio run -e esp32c3_i2c_probe
+```
+
+Passo a passo de gravação pelo Windows (esptool), modo BOOT+RST, usbipd-win e critérios de
+passa/falha em `docs/I2C_PROBE_GUIDE.md`. Binários fora do Git em
+`~/fallguard-artifacts/i2c-probe/` (imagem única `fallguard-i2c-probe-esp32c3-merged.bin`
+para gravar em 0x0). **Compilado (SUCCESS, RAM 4,5%, Flash 23,4%); NÃO gravado nem
+executado em hardware (HV-09 pendente).**
+
 ### Resultado da compilação (17/12/2026, ambiente WSL2 — fora do repositório)
 
 Ferramentas fora do Git (`PLATFORMIO_CORE_DIR` em `~/.local/fg-toolchain/platformio-core`;

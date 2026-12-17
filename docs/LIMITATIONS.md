@@ -165,6 +165,11 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   não testado em hardware**; a placa física ainda não foi validada e **não há firmware
   testado**. Nenhuma fonte IMU LIVE real está em uso; o contrato é só envelope aceito pelo
   backend (teste de contrato).
+- **Sonda I2C isolada** (`firmware/probe/main.cpp`, env `esp32c3_i2c_probe`;
+  `docs/I2C_PROBE_GUIDE.md`): primeiro teste em hardware da ESP32-C3
+  Super Mini com MPU-6050, sem Wi-Fi/rede/segredos; compila (SUCCESS, RAM 4,5%, Flash 23,4%)
+  mas **não foi gravada nem executada em placa** — aguarda execução humana (HV-09); a
+  saída serial do PO é a evidência necessária.
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
