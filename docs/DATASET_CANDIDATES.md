@@ -40,3 +40,22 @@ sem licença, não há autorização de uso nem de redistribuição até respost
 - [ ] Rótulos e protocolo de anotação; quedas simuladas vs. reais
 - [ ] Split por participante planejado (PRD §9.2.2)
 - [ ] Decisão: usar em pesquisa local / incluir na demo / só citar / descartar
+
+## v1.2 — verificação em 17/12/2026
+
+Consulta às páginas oficiais feitas em 17/12/2026 (frente de mobilidade, RF34–RF36).
+**Não usado no repositório; nenhum dataset baixado.** A validação da v1.2 usa somente
+fixtures SINTÉTICAS autorais (`backend/app/mobility/fixtures.py`, rótulo `SYNTHETIC`).
+
+| Dataset | URL consultada (17/12/2026) | Licença segundo a fonte | Disponibilidade observada | Situação no FallGuard v1.2 |
+|---|---|---|---|---|
+| **UCI HAR** (Human Activity Recognition Using Smartphones) | https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones | **"This dataset is licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) license."** | Página pública respondeu; link de download público ("Download (58.2 MB)"), sem login indicado no conteúdo da página | Licença CC BY 4.0 confirmada na fonte oficial. **Não baixado e não usado no repositório** (nem na demo); qualquer uso futuro exige download fora do Git, registro de versão/hash e citação. Sensores: acelerômetro/giroscópio de smartphone (posição não validada para marcha real) — não comprova marcha/escadas reais = HV-12/HV-13 |
+| **FallAllD** | https://ieee-dataport.org/open-access/fallalld-comprehensive-dataset-human-falls-and-activities-daily-living | **"Creative Commons Attribution"** (link para CC BY 4.0) | Página pública respondeu e listou os arquivos (dados, vídeos, scripts); exibe "Open Access dataset files are accessible to all logged in users", "LOGIN TO ACCESS DATASET FILES" e o aviso contraditório "This dataset requires an IEEE DataPort Subscription". **Não foi exibido aviso de arquivos removidos** na consulta de 17/12/2026 | Licença CC BY 4.0 indicada na fonte; acesso ainda depende de conta IEEE (e o aviso de assinatura precisa ser conferido no download). Permanece o registro de possível indisponibilidade de arquivos de um registro do IEEE DataPort em 03/03/2026; **não baixado e não usado no repositório** |
+
+Observações honestas:
+- A verificação foi feita por leitura automatizada das páginas públicas; não houve login,
+  download nem inspeção dos arquivos.
+- Nenhum resultado de marcha ou escadas foi validado com estes datasets; os testes da v1.2
+  cobrem apenas o contrato e regras determinísticas sobre fixtures SINTÉTICAS.
+- Validação real de marcha (HV-12) e escadas (HV-13) continua pendente de dados humanos
+  autorizados e/ou aparelho físico.
