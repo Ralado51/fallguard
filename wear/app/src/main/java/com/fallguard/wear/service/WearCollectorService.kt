@@ -11,7 +11,6 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.fallguard.wear.BuildConfig
 import com.fallguard.wear.MainActivity
 import com.fallguard.wear.R
 import com.fallguard.wear.WearConfig
@@ -52,6 +51,7 @@ class WearCollectorService : Service() {
 
     private val clockTracker = ClockTracker()
     private val sequence = AtomicLong(0)
+    private val heartbeatSequence = AtomicLong(0)
     private val heuristic = ImuFallHeuristic()
     private val scheduler = Executors.newSingleThreadScheduledExecutor()
     private val bootId: String = "boot-" + UUID.randomUUID().toString().substring(0, 8)
@@ -176,11 +176,11 @@ class WearCollectorService : Service() {
             deviceId = config.deviceId,
             sessionId = config.sessionId,
             observedAtMs = clockTracker.observedAtMs(now),
+            sequence = heartbeatSequence.incrementAndGet(),
+            active = true,
             clockSync = clockTracker.current(now),
             capabilities = collector.capabilities(),
-            samplingEffectiveHz = collector.effectiveHz().takeIf { it > 0.0 },
-            transport = transport.name,
-            appVersion = BuildConfig.VERSION_NAME,
+            quality = Quality("VALID"),
         )
         runCatching { sender.heartbeat(Heartbeat.toJson(payload)) }
     }

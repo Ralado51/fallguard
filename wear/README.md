@@ -14,7 +14,7 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 | Item | Status |
 |---|---|
 | Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 17/12/2026 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
-| Testes unitários JUnit (`testDebugUnitTest`) | **28 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após correção de backoff na fila — ver abaixo) |
+| Testes unitários JUnit (`testDebugUnitTest`) | **31 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após alinhamento ao gateway v1.2 e heartbeat congelado — ver abaixo) |
 | Execução em emulador Wear OS | **NÃO EXECUTADO** |
 | Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
 | Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
@@ -49,21 +49,24 @@ gradle -p wear assembleDebug testDebugUnitTest --no-daemon --console=plain
 Resultado real observado:
 
 - `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK gerado em
-  `wear/app/build/outputs/apk/debug/app-debug.apk` (7.016.034 bytes; diretório `build/`
+  `wear/app/build/outputs/apk/debug/app-debug.apk` (6.939.843 bytes; diretório `build/`
   ignorado pelo git e **não versionado**).
-- `testDebugUnitTest`: na 1ª execução, **28 testes, 1 falha**:
-  `QueueIdempotencyTest.dueRespectsBackoffAfterFailure` (`AssertionError at
-  QueueIdempotencyTest.kt:67`, `expected:<1> but was:<0>`), porque `LocalQueue.markFailed`
-  chamava `Backoff.delayMs(attempts)` (attempts já incrementado → 1ª falha esperava 2000 ms em
-  vez de 1000 ms). Corrigido para `Backoff.delayMs(attempts - 1)` em `LocalQueue.kt`
-  (1ª falha = 1 s, 2ª = 2 s, 4 s …), alinhado ao `BackoffTest` e ao app Android.
-- Após a correção de código, a 2ª execução falhou em `QueueIdempotencyTest.kt:74`
-  (`expected:<2000> but was:<3000>`): a expectativa do teste somava `nowMs=1000` ao backoff de
-  1 s em vez de 2 s. Corrigida a expectativa para `3000` (1000 + 2000), sem alterar o backoff.
-- 3ª execução: **OK** — `BUILD SUCCESSFUL` (exit 0), **28 testes, 0 falhas, 0 erros,
-  0 pulados**: `BackoffTest` (1), `ClockStateTest` (5), `EnvelopeBuilderTest` (6),
+- `testDebugUnitTest`: reexecução em 17/12/2026 após alinhar as rotas ao gateway v1.2
+  (`/v1/v2/evidence`, `/v1/v2/coverage/heartbeat`), reescrever o heartbeat para o contrato
+  congelado `contracts/v1.2/heartbeat.v2.json` e mudar a cadência para 2 s: **OK** —
+  `BUILD SUCCESSFUL` (exit 0), **31 testes, 0 falhas, 0 erros, 0 pulados**:
+  `BackoffTest` (1), `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (3),
   `ImuFallHeuristicTest` (4), `QueueIdempotencyTest` (6), `RateTrackerTest` (3),
   `WatchFallEventTest` (3).
+- Histórico da 1ª execução (antes do alinhamento v2): **28 testes, 1 falha** em
+  `QueueIdempotencyTest.dueRespectsBackoffAfterFailure`, porque `LocalQueue.markFailed`
+  chamava `Backoff.delayMs(attempts)` (attempts já incrementado → 1ª falha esperava 2000 ms em
+  vez de 1000 ms). Corrigido para `Backoff.delayMs(attempts - 1)` em `LocalQueue.kt`
+  (1ª falha = 1 s, 2ª = 2 s, 4 s …), alinhado ao `BackoffTest` e ao app Android. A 2ª execução
+  falhou em `QueueIdempotencyTest.kt:74` (`expected:<2000> but was:<3000>`): a expectativa
+  somava `nowMs=1000` ao backoff de 1 s em vez de 2 s; corrigida para `3000` sem alterar o
+  backoff. A 3ª execução passou com 28 testes.
+- Compilado + testes JVM; **não testado em aparelho** (HV-07).
 
 O que **NÃO** foi verificado:
 
@@ -114,11 +117,16 @@ O que **NÃO** foi verificado:
 - **Transporte configurável:** `HTTPS_DIRECT` (padrão; `HttpsURLConnection` com validação de
   certificado padrão da plataforma, sem `TrustManager` customizado, só `https://`) ou
   `VIA_PHONE` (Wear OS Data Layer `MessageClient` para o nó do celular). Endpoints padrão são
-  placeholders `.invalid`; configurar em `app/build.gradle.kts` ou nas preferências locais.
-  Nenhum segredo é embutido no app.
-- **Heartbeat:** payload mínimo (sem nome, sem localização) a cada `HEARTBEAT_INTERVAL_MS`
-  (padrão 15 s). **Observação:** `contracts/v1.2/` não congela um schema de heartbeat; o
-  payload é experimental e deve ser reconciliado com o gateway v1.2 na integração.
+  placeholders `.invalid` apontando para as rotas do gateway v1.2 (`POST /v1/v2/evidence` e
+  `POST /v1/v2/coverage/heartbeat`); configurar em `app/build.gradle.kts` ou nas preferências
+  locais. Nenhum segredo é embutido no app.
+- **Heartbeat:** payload conforme o contrato congelado `contracts/v1.2/heartbeat.v2.json`
+  (`schema_version "2.0"`, `session_id`, `device_id`, `device_kind "WEAR_OS"`,
+  `body_position "WRIST"`, `sensors[]` com `available`/`sampling_effective_hz` sem `note`,
+  `clock_state`, `sent_at`, `sequence`, `active`, `quality {state, reasons}`), a cada
+  `HEARTBEAT_INTERVAL_MS` = **2 s** (mesma cadência do celular), para não deixar a cobertura
+  ficar stale (6 s) / unavailable (12 s) no gateway v1.2. O intervalo menor aumenta os
+  wake-ups de rádio e o consumo de bateria — trade-off não medido em relógio físico (HV-07).
 - **App desligado por padrão:** `BuildConfig.WEAR_ENABLED = false` e `enabled = false` nas
   preferências. Com a flag de build desligada, o botão da tela fica desabilitado e o serviço
   não inicia. Para um build de desenvolvimento/HV-07, mude `WEAR_ENABLED` localmente (não
@@ -157,8 +165,10 @@ Documentação obrigatória do RF37 — estes limites não foram medidos em rel�
    agressivo de sensores configurado (maior latência).
 5. **Giroscópio opcional.** Se o relógio não tiver giroscópio, `GYRO` é declarado
    `available = false` com nota `gyroscope_not_present`; nenhum giroscópio é simulado.
-6. **Heartbeat e fila.** Heartbeat de 15 s (mais espaçado que os 2 s do celular) reduz
-   radio wake-ups; o backend deve tratar a cobertura do pulso com limiares próprios. A fila
+6. **Heartbeat e fila.** Heartbeat de **2 s** (igual ao celular) para manter a cobertura do
+   relógio dentro dos limiares do gateway v1.2 (stale 6 s, unavailable 12 s). Isso troca
+   economia de bateria por cobertura fresca: são mais wake-ups de rádio que o intervalo
+   anterior de 15 s, e o consumo real não foi medido em relógio físico (HV-07). A fila
    limitada (500 eventos) evita crescimento de disco; eventos além do limite são descartados
    do mais antigo (contado em `evictedCount`).
 7. **Rádio e Wi-Fi/BT.** `HTTPS_DIRECT` usa o rádio do relógio (Wi-Fi/LTE/BT pelo celular);
@@ -264,6 +274,8 @@ Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer 
 
 - `EnvelopeBuilderTest` — campos obrigatórios, `WEAR_OS`/`WRIST`, `schema_version "2.0"`,
   JSON, validação de derivados e clock_state, heartbeat sem campos pessoais.
+- `HeartbeatTest` — payload exato do contrato congelado `heartbeat.v2.json`, regra de
+  `quality` (VALID sem reasons; DEGRADED/INVALID com reasons) e rejeição de campos extras.
 - `QueueIdempotencyTest` — idempotência `session_id|event_id`, limite com descarte do mais
   antigo, backoff, persistência em disco, drenagem com falha retentável/permanente.
 - `WatchFallEventTest` — rótulo exato **"algoritmo do relógio, não do FallGuard"**,
@@ -272,7 +284,7 @@ Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer 
 - `ClockStateTest` — `UNSYNCED`/`SYNCED`/`UNKNOWN`, expiração, offset, `observed_at`.
 - `BackoffTest`, `ImuFallHeuristicTest` (fixtures SINTÉTICAS), `RateTrackerTest`.
 
-**Estes testes foram executados em 17/12/2026** (JDK 17 + Gradle 8.9): 28 testes, 0 falhas
+**Estes testes foram executados em 17/12/2026** (JDK 17 + Gradle 8.9): 31 testes, 0 falhas
 (ver "Build verificado em 17/12/2026"). Fixtures sintéticas de teste não comprovam detecção em
 pessoas.
 

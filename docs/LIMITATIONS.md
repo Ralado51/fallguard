@@ -441,16 +441,22 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   concorrência/deadlock sob carga não medidos; eventos v2 não entram na timeline v1 do
   incidente (só SSE e tabela v2) e a fusão v2 não persiste vínculo adicional além do
   `incident_id` em `v2_evidence`.
-- **Android (RF31):** `assembleDebug` OK e 26 testes JUnit passaram com JDK 17.0.21 +
+- **Android (RF31):** `assembleDebug` OK e testes JUnit passaram com JDK 17.0.21 +
   Android SDK 35 + Gradle 8.9 (17/12/2026; toolchain fora do repositório, script
-  `android/scripts/install_toolchain_wsl.sh`). **Não verificado:** aparelho físico, emulador,
-  captura LIVE, envio real ao gateway, FGS/Doze/bateria, permissões reais; APK só em `build/`
-  ignorado; heartbeat do app ainda usa payload próprio (não o contrato heartbeat v2) — HV-11.
-- **Wear OS (RF37):** `assembleDebug` OK e 28 testes JUnit passaram (17/12/2026); correção
+  `android/scripts/install_toolchain_wsl.sh`). Rotas alinhadas ao gateway v1.2
+  (`POST /v1/v2/evidence` e `POST /v1/v2/coverage/heartbeat`) e heartbeat no contrato
+  congelado `contracts/v1.2/heartbeat.v2.json`. **Não verificado:** aparelho físico,
+  emulador, captura LIVE, envio real ao gateway, FGS/Doze/bateria, permissões reais; APK só
+  em `build/` ignorado — HV-11.
+- **Wear OS (RF37):** `assembleDebug` OK e testes JUnit passaram (17/12/2026); correção
   de backoff (1ª falha = 1 s) e expectativa de teste ajustada de 2000 para 3000 ms (correção
-  aritmética, revisada pela auditoria). **Não verificado:** relógio físico (HV-07), emulador,
-  Health Services real (esqueleto desligado), transporte via celular sem receptor no app
-  Android, FGS/AOD/bateria.
+  aritmética, revisada pela auditoria). Rotas alinhadas ao gateway v1.2
+  (`POST /v1/v2/evidence` e `POST /v1/v2/coverage/heartbeat`) e heartbeat no contrato
+  congelado `contracts/v1.2/heartbeat.v2.json`. Heartbeat passou de 15 s para **2 s** para
+  não deixar a cobertura stale (6 s) / unavailable (12 s): mais wake-ups de rádio e maior
+  consumo de bateria, trade-off não medido em relógio físico. **Não verificado:** relógio
+  físico (HV-07), emulador, Health Services real (esqueleto desligado), transporte via
+  celular sem receptor no app Android, FGS/AOD/bateria.
 - **Firmware ESP32:** atualizado para o contrato v2, **NÃO COMPILADO / NÃO TESTADO**
   (PlatformIO ausente); ainda envia heartbeat v1; HV-09 pendente.
 - **Agentes e fusão (RF32/RF33):** `fusion-rules-v2` e `coverage-rules-v2` testados só com
