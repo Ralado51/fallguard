@@ -159,9 +159,12 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   (I2C SDA=GPIO4, SCL=GPIO5, endereço 0x68; GPIO8/9 evitados), com cálculo local esboçado
   das features de `contracts/imu-evidence.v1.json`, NTP (`clock_state`), POST HTTPS com
   validação de certificado (`setCACert`), heartbeat de 2 s, dois botões e buzzer.
-- **Não compilado** (PlatformIO não executado neste ambiente) e **não testado em hardware**.
-  A placa física ainda não foi validada e **não há firmware testado**. Nenhuma fonte IMU LIVE
-  real está em uso; o contrato é só envelope aceito pelo backend (teste de contrato).
+- **Compilado** com PlatformIO Core 6.2.0 (platform espressif32 9.0.0, framework Arduino
+  4.40000.0; 17/12/2026, toolchain fora do repositório): `esp32c3` SUCCESS (Flash 91,2%,
+  RAM 13,1%) e `esp32c3_bench_synthetic` SUCCESS (Flash 89,8%, RAM 12,8%). **Não gravado e
+  não testado em hardware**; a placa física ainda não foi validada e **não há firmware
+  testado**. Nenhuma fonte IMU LIVE real está em uso; o contrato é só envelope aceito pelo
+  backend (teste de contrato).
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
@@ -458,8 +461,13 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   consumo de bateria, trade-off não medido em relógio físico. **Não verificado:** relógio
   físico (HV-07), emulador, Health Services real (esqueleto desligado), transporte via
   celular sem receptor no app Android, FGS/AOD/bateria.
-- **Firmware ESP32:** atualizado para o contrato v2, **NÃO COMPILADO / NÃO TESTADO**
-  (PlatformIO ausente); ainda envia heartbeat v1; HV-09 pendente.
+- **Firmware ESP32:** envelope v2 em `POST /v1/v2/evidence` e heartbeat v2 em
+  `POST /v1/v2/coverage/heartbeat` (`contracts/v1.2/heartbeat.v2.json`; `session_id` de
+  `FG_SESSION_ID`, sensores ACCEL/GYRO sem `note`, build de bancada envia `DEGRADED` +
+  `["synthetic_fixture_mode"]`). **Compilado** (PlatformIO Core 6.2.0 / espressif32 9.0.0:
+  `esp32c3` e `esp32c3_bench_synthetic` SUCCESS, Flash ~90%), **NÃO gravado e NÃO TESTADO em
+  hardware**; HV-09 pendente; fixtures v2 validadas com jsonschema. Sem fallback para
+  heartbeat v1 quando `FG_V12_AGENTS=0` (rota v2 responde 404).
 - **Agentes e fusão (RF32/RF33):** `fusion-rules-v2` e `coverage-rules-v2` testados só com
   fixtures SINTÉTICAS; sem dataset pareado real (H02).
 - **Mobilidade (RF34–RF36):** regras determinísticas **experimentais/candidatas**, não

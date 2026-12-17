@@ -1,9 +1,10 @@
-# Firmware experimental — ESP32-C3 + MPU-6050 (v1.2, envelope v2)
+# Firmware experimental — ESP32-C3 + MPU-6050 (v1.2, envelope v2 + heartbeat v2)
 
-> **EXPERIMENTAL · NÃO COMPILADO · NÃO TESTADO EM HARDWARE · NÃO TESTADO ATÉ HV-09.**
-> PlatformIO não foi executado neste ambiente e não há placa física validada. Nada aqui deve
-> ser apresentado como funcionando. Nenhuma métrica, captura LIVE ou resultado de bancada foi
-> produzido. Ver `docs/LIMITATIONS.md` e `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).
+> **EXPERIMENTAL · COMPILADO (PlatformIO) · NÃO TESTADO EM HARDWARE · NÃO TESTADO ATÉ HV-09.**
+> Os dois ambientes compilam com PlatformIO Core 6.2.0 (ver "Compilação e gravação" abaixo),
+> mas não há placa física validada: nada foi gravado, executado nem medido em hardware.
+> Nenhuma captura LIVE ou resultado de bancada foi produzido. Ver `docs/LIMITATIONS.md` e
+> `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).
 
 ## Pinos e ligação (ESP32-C3 DevKitM-1)
 
@@ -50,13 +51,31 @@ pio run -e esp32c3_bench_synthetic
 pio run -e esp32c3_bench_synthetic -t upload
 ```
 
-> **NÃO COMPILADO** neste repositório/ambiente: os comandos acima não foram executados e
-> nenhum binário foi gerado ou testado. O resultado do primeiro `pio run` é desconhecido
-> até a bancada (HV-09).
+### Resultado da compilação (17/12/2026, ambiente WSL2 — fora do repositório)
 
-## O que o firmware envia (contrato `contracts/v1.2/evidence-envelope.v2.json`)
+Ferramentas fora do Git (`PLATFORMIO_CORE_DIR` em `~/.local/fg-toolchain/platformio-core`;
+`firmware/.pio/` é ignorado pelo `.gitignore`):
 
-- **Envelope v2** (`schema_version: "2.0"`) em `POST /v1/evidence`:
+- PlatformIO Core 6.2.0; platform `espressif32 @ 9.0.0`;
+  `framework-arduinoespressif32 @ 4.40000.0`; `framework-arduinoespressif32-esp32c3-libs @ 4.0.0`;
+  `toolchain-riscv32-esp @ 15.2.0+20251204`; `toolchain-xtensa-esp-elf @ 15.2.0+20251204`;
+  `tool-esptool @ 2.50400.0` (esptool v5.4.0).
+- `pio run -e esp32c3`: **SUCCESS**, exit code 0, 92,17 s (após cache do toolchain).
+  RAM 13,1% (42.792 / 327.680 bytes); Flash 91,2% (1.195.747 / 1.310.720 bytes);
+  `firmware.bin` 1.224.208 bytes.
+- `pio run -e esp32c3_bench_synthetic`: **SUCCESS**, exit code 0, 1.278,20 s (incluiu o
+  download inicial do platform/toolchain/framework).
+  RAM 12,8% (42.096 / 327.680 bytes); Flash 89,8% (1.176.943 / 1.310.720 bytes);
+  `firmware.bin` 1.204.352 bytes.
+- Sem avisos/erros de compilação no código do projeto; **não gravado nem executado** em placa
+  (HV-09 pendente). Os binários ficam apenas em `firmware/.pio/` (ignorado, não versionado).
+- Atenção: Flash em ~90% deixa pouca margem para crescimento; qualquer recurso novo pode
+  exigir revisão de partição/tamanho.
+
+## O que o firmware envia
+
+- **Envelope v2** (`schema_version: "2.0"`, `contracts/v1.2/evidence-envelope.v2.json`) em
+  `POST /v1/v2/evidence`:
   - `device_kind: "ESP32_C3_MPU6050"`, `body_position` = `FG_BODY_POSITION` (padrão `"TRUNK"`),
     `source: "IMU"`, `device_id` = `FG_DEVICE_ID`, `source_id` = `FG_SOURCE_ID`.
   - `capabilities`: `ACCEL` e `GYRO` (MPU-6050; sem barômetro), com `sampling_effective_hz`.
@@ -75,21 +94,32 @@ pio run -e esp32c3_bench_synthetic -t upload
   - `provenance`: `mode: "LIVE"` **somente** com captura real do MPU-6050 no build normal;
     `mode: "SYNTHETIC"` no build `esp32c3_bench_synthetic` (janela sintética, sem sensor).
     `hardware_verified` permanece `false` até aprovação do PO após HV-09.
-- **Heartbeat** a cada 2 s em `POST /v1/coverage/heartbeat` (formato v1 `schema_version "1.0"`,
-  `modality: "IMU"`, `input_mode` LIVE/SYNTHETIC, `stream_id: imu-<boot_id>`, `quality`).
-  O servidor carimba `received_at`; `sent_at` vem do relógio NTP.
+- **Heartbeat v2** a cada 2 s em `POST /v1/v2/coverage/heartbeat` (contrato
+  `contracts/v1.2/heartbeat.v2.json`, `schema_version "2.0"`): `session_id` (`FG_SESSION_ID`),
+  `device_id`, `device_kind: "ESP32_C3_MPU6050"`, `body_position`, `sensors` (ACCEL e GYRO,
+  `available` e `sampling_effective_hz` — sem o campo `note`, proibido pelo contrato),
+  `clock_state`, `sent_at` (NTP), `sequence`, `active: true`, `quality {state, reasons}`.
+  Regra do gateway v2: `VALID` exige `reasons: []`; não `VALID` exige `reasons` não vazio
+  (build de bancada envia `DEGRADED` + `["synthetic_fixture_mode"]`; sem MPU-6050 envia
+  `INVALID` + `["mpu6050_not_detected"]`). O servidor carimba `received_at`.
+- As rotas `/v1/v2/*` exigem o gateway v1.2 habilitado no servidor (`FG_V12_AGENTS=1`);
+  com a flag desligada respondem 404 (comportamento documentado em `docs/LIMITATIONS.md`).
 - **TLS**: `WiFiClientSecure` com `setCACert(FG_ROOT_CA_PEM)`. **Não há `setInsecure()`**;
   `FG_API_BASE` sem `https://` ou sem CA raiz bloqueia o envio.
 - **Botões/buzzer**: "pedir ajuda" → `POST /v1/incidents/manual` (bip 880 Hz);
   "estou bem" → `POST /v1/incidents/{incident_id}/check-in` do último incidente conhecido
   (bip 440 Hz); impacto candidato → bip 660 Hz.
 
-## Fixture sintética
+## Fixtures sintéticas e validação
 
-`firmware/fixtures/envelope-v2.example.json` é uma fixture **SYNTHETIC** (`hardware_verified:
-false`) no formato do envelope v2 para `ESP32_C3_MPU6050`/`TRUNK`. Validada contra
-`contracts/v1.2/evidence-envelope.v2.json` (JSON Schema 2020-12, ref de
-`capabilities.v2.json` resolvida) com jsonschema; não é captura de hardware.
+- `firmware/fixtures/envelope-v2.example.json`: fixture **SYNTHETIC** (`hardware_verified:
+  false`) no formato do envelope v2 para `ESP32_C3_MPU6050`/`TRUNK`.
+- `firmware/fixtures/heartbeat-v2.example.json`: fixture do heartbeat v2 do build de bancada
+  (`quality.state = DEGRADED`, `reasons = ["synthetic_fixture_mode"]`), sem `note` em `sensors`.
+- `python3 firmware/scripts/validate_fixtures.py` valida as duas contra
+  `contracts/v1.2/evidence-envelope.v2.json` e `contracts/v1.2/heartbeat.v2.json` com
+  `jsonschema` Draft 2020-12 (17/12/2026: ambas OK; ref de `capabilities.v2.json` resolvida).
+  Nenhuma delas é captura de hardware.
 
 ## Roteiro de bancada para o PO (HV-09) — tudo NÃO TESTADO até ser executado
 
@@ -105,14 +135,18 @@ certificado válido (envelope v2 requer o gateway v1.2 habilitado no servidor, f
    SCL=GPIO5, AD0=GND; confirmar que GPIO8/9 não têm nada ligado; botões em GPIO6/GPIO7 para
    GND; buzzer em GPIO10.
 2. **Compilar/gravar**: `pio run -e esp32c3` e `-t upload`; abrir monitor 115200. Registrar
-   o commit e `FG_FIRMWARE_VERSION`. Anotar se compilou ou o erro exato.
+   o commit e `FG_FIRMWARE_VERSION`. A compilação já passou (ver acima); gravar/exercitar
+   na placa continua pendente e deve ser registrado com o log serial.
 3. **Sensor**: no log serial, esperar `MPU-6050 ok em 0x68 (SDA=GPIO4, SCL=GPIO5)`. Se
    aparecer "não respondeu", verificar I2C/energia/AD0 e registrar a falha.
 4. **NTP/TLS**: esperar `clock_state=SYNCED` no log. Se ficar `UNSYNCED`, verificar Wi-Fi e
    saída NTP (UDP 123). Verificar que um POST HTTPS retorna 200/201; testar também (opcional)
    que CA errada/vazia bloqueia o envio — não deve haver envio sem validação de certificado.
-5. **Heartbeat**: observar no log/backend `POST /v1/coverage/heartbeat` a cada ~2 s com HTTP
-   200; capturar `GET /v1/coverage` da sessão e anotar o estado de cobertura IMU.
+5. **Heartbeat v2**: observar no log/backend `POST /v1/v2/coverage/heartbeat` a cada ~2 s com
+   HTTP 200 (`{"accepted": true, ...}`; o gateway v1.2 precisa de `FG_V12_AGENTS=1` no
+   servidor). Capturar `GET /v1/v2/coverage` da sessão e anotar o estado de cobertura
+   ACCEL/GYRO em `TRUNK`. Em build de bancada o heartbeat deve chegar com
+   `quality.state = DEGRADED` e `reasons = ["synthetic_fixture_mode"]`.
 6. **Botões e buzzer**: pressionar "pedir ajuda" (GPIO6): deve bipar e criar incidente
    (`POST /v1/incidents/manual` 201). Depois pressionar "estou bem" (GPIO7): deve enviar
    check-in `ok` para o incidente conhecido (200) e bipar. Registrar respostas e IDs.
@@ -128,12 +162,15 @@ certificado válido (envelope v2 requer o gateway v1.2 habilitado no servidor, f
 
 ### Checklist HV-09 (marcar apenas após evidência real)
 
-- [ ] Compilou com PlatformIO (`pio run -e esp32c3`) — registrar versão/commit e saída.
+- [x] Compilou com PlatformIO (`pio run -e esp32c3` e `esp32c3_bench_synthetic`) —
+      17/12/2026, PlatformIO Core 6.2.0 / espressif32 9.0.0 (ver saída acima; binário ainda
+      não gravado).
 - [ ] Gravou e conectou ao Wi-Fi.
 - [ ] MPU-6050 respondeu em 0x68 com SDA=GPIO4/SCL=GPIO5 (sem GPIO8/9).
 - [ ] NTP sincronizou (`clock_state=SYNCED`, `clock_sync.source=NTP`).
 - [ ] HTTPS com validação de certificado funcionou (CA raiz correta; sem `setInsecure`).
-- [ ] Heartbeat a cada ~2 s observado em `/v1/coverage/heartbeat` e em `/v1/coverage`.
+- [ ] Heartbeat v2 a cada ~2 s observado em `/v1/v2/coverage/heartbeat` e em `/v1/v2/coverage`
+      (contrato `contracts/v1.2/heartbeat.v2.json`; `quality` coerente com o modo).
 - [ ] Envelope v2 aceito pelo gateway (`schema_version "2.0"`, `device_kind`
       `ESP32_C3_MPU6050`, `body_position "TRUNK"`, capabilities ACCEL/GYRO, `provenance`
       LIVE só em captura real).
@@ -148,8 +185,8 @@ certificado válido (envelope v2 requer o gateway v1.2 habilitado no servidor, f
 
 ## Limitações conhecidas
 
-- **Não compilado** (PlatformIO não executado neste ambiente) e **não testado em hardware**;
-  tudo neste diretório está **NÃO TESTADO até HV-09**.
+- **Compilado, mas NÃO gravado e NÃO testado em hardware**; tudo neste diretório está
+  **NÃO TESTADO até HV-09**. Nenhuma execução real foi observada.
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   não há validação de detecção de queda nem alegação de eficácia.
 - `hardware_verified` é sempre `false` no firmware; só deve virar `true` após HV-09 aceito.
@@ -157,7 +194,9 @@ certificado válido (envelope v2 requer o gateway v1.2 habilitado no servidor, f
   perdidos), sem TLS pinning além da CA raiz, sem OTA, sem eventos derivados de mobilidade.
 - `body_position` é fixo pela montagem declarada (`FG_BODY_POSITION`, padrão `TRUNK`); não há
   detecção automática de posição.
-- Heartbeat mantém o formato v1 (`schema_version "1.0"`) aceito pelo backend atual; não há
-  contrato heartbeat v2 nos contratos congelados.
-- `tone()` para o buzzer depende da versão do core Arduino-ESP32 usada pelo PlatformIO;
-  ajustar se o `pio run` apontar indisponibilidade.
+- Heartbeat migrado para o contrato v2 (`POST /v1/v2/coverage/heartbeat`); com o gateway v1.2
+  desligado (`FG_V12_AGENTS=0`) a rota responde 404 e o firmware não tem fallback para o
+  heartbeat v1.
+- Flash em ~90% nos dois ambientes (91,2% no `esp32c3`); pouca margem para crescimento.
+- O envio HTTPS foi compilado mas não exercitado contra um servidor real; o comportamento de
+  `tone()` na placa (core Arduino-ESP32 4.40000.0) não foi observado em hardware.
