@@ -182,11 +182,18 @@ class LlmSummaryService:
         *,
         transport: Transport | None = None,
         clock: Callable[[], datetime] | None = None,
+        counter: Any | None = None,
     ):
         self.config = config if config is not None else load_config()
         self._transport: Transport = transport if transport is not None else GeminiTransport()
         self._clock: Callable[[], datetime] = clock or (lambda: datetime.now(timezone.utc))
-        self._counter = CallCounter(self.config.max_per_session, self.config.max_per_day)
+        # v1.2: em produção o contador pode ser persistido em PostgreSQL (PgLlmCallCounter);
+        # sem banco (ou nos testes) permanece em memória do processo.
+        self._counter = (
+            counter
+            if counter is not None
+            else CallCounter(self.config.max_per_session, self.config.max_per_day)
+        )
 
     def __repr__(self) -> str:
         return f"LlmSummaryService(config={self.config!r}, transport={type(self._transport).__name__})"
