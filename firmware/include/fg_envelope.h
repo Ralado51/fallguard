@@ -153,28 +153,28 @@ inline String buildEnvelopeV2(const EnvelopeV2Input &in) {
   String out;
   out.reserve(1024);
   out += "{\"schema_version\":\"2.0\"";
-  out += ",\"event_id\":" + jsonString(in.eventId);
-  out += ",\"session_id\":" + jsonString(in.sessionId);
-  out += ",\"subject_ref\":" + jsonString(in.subjectRef);
-  out += ",\"device_id\":" + jsonString(in.deviceId);
-  out += ",\"device_kind\":" + jsonString(in.deviceKind);
-  out += ",\"body_position\":" + jsonString(in.bodyPosition);
-  out += ",\"source\":" + jsonString(in.source);
-  out += ",\"input_mode\":" + jsonString(in.inputMode);
-  out += ",\"source_id\":" + jsonString(in.sourceId);
-  out += ",\"observed_at\":" + jsonString(in.observedAt);
-  out += ",\"sequence\":" + String((unsigned long)in.sequence);
-  out += ",\"clock_state\":" + jsonString(in.clockState);
-  out += ",\"clock_sync\":{\"state\":" + jsonString(in.clock.synced ? "SYNCED" : "UNSYNCED");
-  out += ",\"source\":" + jsonString(in.clock.synced ? "NTP" : "NONE");
+  out += String(",\"event_id\":") + jsonString(in.eventId);
+  out += String(",\"session_id\":") + jsonString(in.sessionId);
+  out += String(",\"subject_ref\":") + jsonString(in.subjectRef);
+  out += String(",\"device_id\":") + jsonString(in.deviceId);
+  out += String(",\"device_kind\":") + jsonString(in.deviceKind);
+  out += String(",\"body_position\":") + jsonString(in.bodyPosition);
+  out += String(",\"source\":") + jsonString(in.source);
+  out += String(",\"input_mode\":") + jsonString(in.inputMode);
+  out += String(",\"source_id\":") + jsonString(in.sourceId);
+  out += String(",\"observed_at\":") + jsonString(in.observedAt);
+  out += String(",\"sequence\":") + String((unsigned long)in.sequence);
+  out += String(",\"clock_state\":") + jsonString(in.clockState);
+  out += String(",\"clock_sync\":{\"state\":") + jsonString(in.clock.synced ? "SYNCED" : "UNSYNCED");
+  out += String(",\"source\":") + jsonString(in.clock.synced ? "NTP" : "NONE");
   if (in.clock.synced) {
     out += ",\"offset_ms\":0";
     if (in.clock.syncedAtIso.length() > 0) {
-      out += ",\"synced_at\":" + jsonString(in.clock.syncedAtIso);
+      out += String(",\"synced_at\":") + jsonString(in.clock.syncedAtIso);
     }
   }
   out += "}";
-  out += ",\"capabilities\":" + in.capabilitiesJson;
+  out += String(",\"capabilities\":") + in.capabilitiesJson;
   out += ",\"sampling_effective_hz\":";
   if (isfinite(in.samplingEffectiveHz) && in.samplingEffectiveHz > 0.0f &&
       in.samplingEffectiveHz <= 1000.0f) {
@@ -182,17 +182,17 @@ inline String buildEnvelopeV2(const EnvelopeV2Input &in) {
   } else {
     out += "null";
   }
-  out += ",\"quality\":{\"state\":" + jsonString(in.qualityState);
+  out += String(",\"quality\":{\"state\":") + jsonString(in.qualityState);
   out += ",\"reasons\":" +
          (in.qualityReasonsJson.length() > 0 ? in.qualityReasonsJson : String("[]"));
   out += "}";
-  out += ",\"kind\":" + jsonString(in.kind);
-  out += ",\"features\":" + in.featuresJson;
-  if (hasRefs) out += ",\"refs\":" + in.refsJson;
-  out += ",\"detector_version\":" + jsonString(in.detectorVersion);
-  if (in.ruleVersion.length() > 0) out += ",\"rule_version\":" + jsonString(in.ruleVersion);
-  out += ",\"provenance\":{\"mode\":" + jsonString(in.provenanceMode);
-  out += ",\"ref\":" + jsonString(in.provenanceRef);
+  out += String(",\"kind\":") + jsonString(in.kind);
+  out += String(",\"features\":") + in.featuresJson;
+  if (hasRefs) out += String(",\"refs\":") + in.refsJson;
+  out += String(",\"detector_version\":") + jsonString(in.detectorVersion);
+  if (in.ruleVersion.length() > 0) out += String(",\"rule_version\":") + jsonString(in.ruleVersion);
+  out += String(",\"provenance\":{\"mode\":") + jsonString(in.provenanceMode);
+  out += String(",\"ref\":") + jsonString(in.provenanceRef);
   out += ",\"hardware_verified\":";
   out += in.hardwareVerified ? "true" : "false";
   out += "}}";
