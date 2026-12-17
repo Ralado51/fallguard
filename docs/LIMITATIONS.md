@@ -160,8 +160,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   das features de `contracts/imu-evidence.v1.json`, NTP (`clock_state`), POST HTTPS com
   validação de certificado (`setCACert`), heartbeat de 2 s, dois botões e buzzer.
 - **Compilado** com PlatformIO Core 6.2.0 (platform espressif32 9.0.0, framework Arduino
-  4.40000.0; 17/12/2026, toolchain fora do repositório): `esp32c3` SUCCESS (Flash 91,2%,
-  RAM 13,1%) e `esp32c3_bench_synthetic` SUCCESS (Flash 89,8%, RAM 12,8%). **Não gravado e
+  4.40000.0; 17/12/2026, toolchain fora do repositório): `esp32c3` SUCCESS (Flash 38,0% com
+  a partição `huge_app.csv` de 3 MB de app; era 91,2% com a tabela padrão; RAM 13,1%) e
+  `esp32c3_bench_synthetic` SUCCESS (Flash 37,4%, RAM 12,8%). **Não gravado e
   não testado em hardware**; a placa física ainda não foi validada e **não há firmware
   testado**. Nenhuma fonte IMU LIVE real está em uso; o contrato é só envelope aceito pelo
   backend (teste de contrato).
@@ -465,7 +466,8 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   `POST /v1/v2/coverage/heartbeat` (`contracts/v1.2/heartbeat.v2.json`; `session_id` de
   `FG_SESSION_ID`, sensores ACCEL/GYRO sem `note`, build de bancada envia `DEGRADED` +
   `["synthetic_fixture_mode"]`). **Compilado** (PlatformIO Core 6.2.0 / espressif32 9.0.0:
-  `esp32c3` e `esp32c3_bench_synthetic` SUCCESS, Flash ~90%), **NÃO gravado e NÃO TESTADO em
+  `esp32c3` e `esp32c3_bench_synthetic` SUCCESS, Flash ~38% com a partição `huge_app.csv`
+  — a tabela padrão deixava ~91%), **NÃO gravado e NÃO TESTADO em
   hardware**; HV-09 pendente; fixtures v2 validadas com jsonschema. Sem fallback para
   heartbeat v1 quando `FG_V12_AGENTS=0` (rota v2 responde 404).
 - **Agentes e fusão (RF32/RF33):** `fusion-rules-v2` e `coverage-rules-v2` testados só com

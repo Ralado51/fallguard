@@ -60,17 +60,18 @@ Ferramentas fora do Git (`PLATFORMIO_CORE_DIR` em `~/.local/fg-toolchain/platfor
   `framework-arduinoespressif32 @ 4.40000.0`; `framework-arduinoespressif32-esp32c3-libs @ 4.0.0`;
   `toolchain-riscv32-esp @ 15.2.0+20251204`; `toolchain-xtensa-esp-elf @ 15.2.0+20251204`;
   `tool-esptool @ 2.50400.0` (esptool v5.4.0).
-- `pio run -e esp32c3`: **SUCCESS**, exit code 0, 92,17 s (após cache do toolchain).
-  RAM 13,1% (42.792 / 327.680 bytes); Flash 91,2% (1.195.747 / 1.310.720 bytes);
+- `pio run -e esp32c3`: **SUCCESS**, exit code 0, 25,00 s (após cache do toolchain).
+  RAM 13,1% (42.792 / 327.680 bytes); Flash 38,0% (1.195.747 / 3.145.728 bytes);
   `firmware.bin` 1.224.208 bytes.
-- `pio run -e esp32c3_bench_synthetic`: **SUCCESS**, exit code 0, 1.278,20 s (incluiu o
-  download inicial do platform/toolchain/framework).
-  RAM 12,8% (42.096 / 327.680 bytes); Flash 89,8% (1.176.943 / 1.310.720 bytes);
+- `pio run -e esp32c3_bench_synthetic`: **SUCCESS**, exit code 0, 25,13 s.
+  RAM 12,8% (42.096 / 327.680 bytes); Flash 37,4% (1.176.943 / 3.145.728 bytes);
   `firmware.bin` 1.204.352 bytes.
+- Partição: `board_build.partitions = huge_app.csv` (app0 de 3 MB numa flash de 4 MB; sem
+  OTA, que não é usado). Antes, com a tabela padrão (~1,25 MB de app), o uso era 91,2% /
+  89,8% — sem margem para crescimento; com `huge_app.csv` fica ~38% / ~37%. A imagem
+  gravada inclui a nova tabela de partições (o upload regrava a tabela; sem OTA).
 - Sem avisos/erros de compilação no código do projeto; **não gravado nem executado** em placa
   (HV-09 pendente). Os binários ficam apenas em `firmware/.pio/` (ignorado, não versionado).
-- Atenção: Flash em ~90% deixa pouca margem para crescimento; qualquer recurso novo pode
-  exigir revisão de partição/tamanho.
 
 ## O que o firmware envia
 
@@ -197,6 +198,6 @@ certificado válido (envelope v2 requer o gateway v1.2 habilitado no servidor, f
 - Heartbeat migrado para o contrato v2 (`POST /v1/v2/coverage/heartbeat`); com o gateway v1.2
   desligado (`FG_V12_AGENTS=0`) a rota responde 404 e o firmware não tem fallback para o
   heartbeat v1.
-- Flash em ~90% nos dois ambientes (91,2% no `esp32c3`); pouca margem para crescimento.
+- Flash em ~38% / ~37% com a partição `huge_app.csv` (3 MB de app); a tabela padrão deixava ~90% e foi trocada para dar margem. Ainda sem OTA (não usado).
 - O envio HTTPS foi compilado mas não exercitado contra um servidor real; o comportamento de
   `tone()` na placa (core Arduino-ESP32 4.40000.0) não foi observado em hardware.
