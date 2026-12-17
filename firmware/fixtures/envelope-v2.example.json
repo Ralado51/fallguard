@@ -1,0 +1,58 @@
+{
+  "schema_version": "2.0",
+  "event_id": "evt-esp32-fixture-0001",
+  "session_id": "SESSION_ID",
+  "subject_ref": "SUBJECT_REF",
+  "device_id": "esp32c3-bench-fixture",
+  "device_kind": "ESP32_C3_MPU6050",
+  "body_position": "TRUNK",
+  "source": "IMU",
+  "input_mode": "SYNTHETIC",
+  "source_id": "fixture-esp32c3-mpu6050",
+  "observed_at": "2026-12-17T12:00:00.000Z",
+  "sequence": 1,
+  "clock_state": "SYNCED",
+  "clock_sync": {
+    "state": "SYNCED",
+    "source": "NTP",
+    "offset_ms": 0,
+    "synced_at": "2026-12-17T11:59:58.000Z"
+  },
+  "capabilities": [
+    {
+      "sensor": "ACCEL",
+      "available": true,
+      "sampling_effective_hz": 50,
+      "note": "synthetic_fixture_mode"
+    },
+    {
+      "sensor": "GYRO",
+      "available": true,
+      "sampling_effective_hz": 50,
+      "note": "synthetic_fixture_mode"
+    }
+  ],
+  "sampling_effective_hz": 50,
+  "quality": {
+    "state": "VALID",
+    "reasons": ["synthetic_fixture_mode"]
+  },
+  "kind": "POSSIBLE_IMPACT",
+  "features": {
+    "boot_id": "fixtureboot0001",
+    "clock_state": "SYNCED",
+    "window_s": 1.5,
+    "sample_rate_hz": 50.0,
+    "accel_unit": "g",
+    "peak_accel_g": 4.0,
+    "free_fall_s": 0.2,
+    "post_impact_still_s": 0.76,
+    "orientation_change_deg": 90.0
+  },
+  "detector_version": "imu-rules-v1",
+  "provenance": {
+    "mode": "SYNTHETIC",
+    "ref": "fixture-bench-esp32c3-mpu6050",
+    "hardware_verified": false
+  }
+}
