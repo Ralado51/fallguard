@@ -369,6 +369,7 @@ export function CarePage() {
                       {v2Events.map((ev) => (
                         <li key={ev.event_id} data-testid="v2-event-item">
                           <code>{ev.event_id}</code> · {ev.kind} · {ev.device_id} ({ev.device_kind}, {ev.body_position}) ·{" "}
+                          {ev.source && ev.source_id ? <>{ev.source}/{ev.source_id} · </> : null}
                           <InputModeBadge mode={ev.input_mode as "LIVE" | "REPLAY" | "SYNTHETIC"} />
                           {ev.incident_id ? <> · <code>{ev.incident_id}</code></> : null}
                         </li>

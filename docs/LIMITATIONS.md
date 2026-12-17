@@ -438,9 +438,10 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   os agentes ainda são recarregados por sessão a cada evento (estado limitado a 200
   evidências recentes); as rotas `/v1/v2/agents/*` antigas continuam com estado em memória;
   corpo limitado a 16 KiB (128 KiB só em `/v1/v2/mobility/analyze`, até 1200 amostras);
-  concorrência/deadlock sob carga não medidos; eventos v2 não entram na timeline v1 do
-  incidente (só SSE e tabela v2) e a fusão v2 não persiste vínculo adicional além do
-  `incident_id` em `v2_evidence`.
+  concorrência/deadlock sob carga não medidos; eventos v2 vinculados a um incidente entram
+  na timeline como entradas `V2_EVIDENCE` (append-only; o resumo determinístico cita o
+  evento com ref), e o SSE `v2_evidence` inclui `source`/`source_id`; a fusão v2 não
+  persiste vínculo adicional além do `incident_id` em `v2_evidence`.
 - **Android (RF31):** `assembleDebug` OK e 26 testes JUnit passaram com JDK 17.0.21 +
   Android SDK 35 + Gradle 8.9 (17/12/2026; toolchain fora do repositório, script
   `android/scripts/install_toolchain_wsl.sh`). **Não verificado:** aparelho físico, emulador,
@@ -488,5 +489,5 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **UX web v1.2 (item 3, `VITE_V12_UX=0`):** cartão de cobertura por dispositivo no `/care`,
   eventos v1.2 via SSE com dispositivo/posição, e rótulo "gerado por IA" só com
   `ai.kind == AI_GENERATED` (fallback determinístico destacado). Não há UI de tendências de
-  mobilidade; eventos v2 exibidos não trazem `source`/`source_id`; traduções EN sem revisão
-  humana (HV-10). Com `VITE_V12_UX=0` o painel é o da v1.1.
+  mobilidade; eventos v2 exibem `source`/`source_id` quando presentes no SSE; traduções EN
+  sem revisão humana (HV-10). Com `VITE_V12_UX=0` o painel é o da v1.1.

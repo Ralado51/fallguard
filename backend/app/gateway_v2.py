@@ -39,7 +39,7 @@ from .agents.envelope import EnvelopeV2, SensorCapability
 from .common import EVENTS_CHANNEL
 from .mobility import mobility_enabled
 from .mobility import rules as mobility_rules
-from .models import EvidenceIn
+from .models import EvidenceIn, TimelineEntry, V2TimelineEvidence
 from .store import Conflict, Session, Store
 
 _bearer = HTTPBearer(auto_error=False)
@@ -312,6 +312,30 @@ def ingest_v2_envelope(
                 incident_id,
             ),
         )
+        if incident_id is not None:
+            # v1.2: evento v2 entra na timeline do incidente (append-only; tipo próprio).
+            tl = TimelineEntry(
+                at=now,
+                type="V2_EVIDENCE",
+                actor_type="SYSTEM",
+                v2_evidence=V2TimelineEvidence(
+                    event_id=env.event_id,
+                    device_id=env.device_id,
+                    device_kind=env.device_kind,
+                    body_position=env.body_position,
+                    kind=env.kind,
+                    input_mode=env.input_mode,
+                    source=env.source,
+                    source_id=env.source_id,
+                    provenance_mode=env.provenance.mode,
+                    provenance_ref=env.provenance.ref,
+                    quality_state=env.quality.state,
+                ),
+            )
+            cur.execute(
+                "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
+                (incident_id, now, Jsonb(tl.model_dump(mode="json"))),
+            )
         for t in result.traces:
             cur.execute(
                 "INSERT INTO v2_agent_traces (session_id, event_id, at, agent, rule_version, decision, reasons, data) "
@@ -348,6 +372,8 @@ def ingest_v2_envelope(
                 "device_kind": env.device_kind,
                 "body_position": env.body_position,
                 "input_mode": env.input_mode,
+                "source": env.source,
+                "source_id": env.source_id,
                 "incident_id": incident_id,
             },
         )
