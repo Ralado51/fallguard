@@ -102,15 +102,20 @@ uint8_t scanI2c() {
   return found;
 }
 
+void logLine(const char *line) {
+  Serial.println(line);
+  Serial.flush();
+  delay(100);  // linhas curtas + pausa: evita perda de bytes no CDC USB
+}
+
 void printNoDeviceDiagnosis() {
-  Serial.println("# DIAGNOSTICO: nenhum dispositivo respondeu no I2C.");
-  Serial.println("#  - Confira VCC do MPU-6050 em 3V3 (nunca 5V) e GND comum com a placa.");
-  Serial.println("#  - Confira os fios: SDA -> GPIO4, SCL -> GPIO5 (nao trocados).");
-  Serial.println("#  - Confira AD0: ligado ao GND => endereco 0x68; se AD0 estiver flutuando ou");
-  Serial.println("#    em 3V3, o sensor pode responder em 0x69.");
-  Serial.println("#  - Confira se o modulo tem LED de alimentacao aceso e se ha pull-ups I2C");
-  Serial.println("#    (modulos GY-521 normalmente ja tem).");
-  Serial.println("#  - GPIO8/GPIO9 nao sao usados (strapping/USB).");
+  logLine("# DIAGNOSTICO: nenhum dispositivo respondeu no I2C.");
+  logLine("#  - Confira VCC do MPU-6050 em 3V3 (nunca 5V) e GND comum.");
+  logLine("#  - Confira os fios: SDA -> GPIO4, SCL -> GPIO5 (nao trocados).");
+  logLine("#  - Confira AD0: GND => 0x68; flutuando/3V3 pode ser 0x69.");
+  logLine("#  - Confira o LED de alimentacao do modulo e os pull-ups I2C");
+  logLine("#    (modulos GY-521 normalmente ja tem).");
+  logLine("#  - GPIO8/GPIO9 nao sao usados (strapping/USB).");
 }
 
 void printWhoAmI() {
@@ -149,15 +154,7 @@ void setupMpu() {
 
 }  // namespace
 
-void setup() {
-  Serial.begin(115200);
-  delay(300);
-  printHeader();
-
-  Wire.begin(fg::I2C_SDA_PIN, fg::I2C_SCL_PIN);
-  Wire.setClock(100000);
-  delay(50);
-
+void attemptInit() {
   const uint8_t found = scanI2c();
   if (found == 0) {
     printNoDeviceDiagnosis();
@@ -171,7 +168,7 @@ void setup() {
   } else if (readReg(MPU_ADDR_ALT, MPU_REG_WHO_AM_I, who)) {
     g_mpuAddr = MPU_ADDR_ALT;
   } else {
-    Serial.println("# Nenhum MPU-6050 em 0x68 ou 0x69; dispositivo(s) acima nao sao MPU-6050 esperado.");
+    logLine("# Nenhum MPU-6050 em 0x68 ou 0x69; dispositivo acima nao e o esperado.");
     return;
   }
 
@@ -179,11 +176,29 @@ void setup() {
   setupMpu();
 }
 
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  printHeader();
+
+  Wire.begin(fg::I2C_SDA_PIN, fg::I2C_SCL_PIN);
+  Wire.setClock(100000);
+  delay(50);
+
+  attemptInit();
+}
+
 void loop() {
   static uint32_t last = 0;
   static bool first = true;
+  static uint32_t lastRetry = 0;
   if (!g_mpuReady) {
-    delay(1000);
+    // Sem sensor: re-varre o I2C a cada 5 s (útil ao corrigir a fiação com a placa ligada).
+    if (lastRetry == 0 || millis() - lastRetry >= 5000) {
+      lastRetry = millis();
+      attemptInit();
+    }
+    delay(20);
     return;
   }
   const uint32_t now = millis();
