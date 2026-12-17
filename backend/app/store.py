@@ -21,6 +21,8 @@ from psycopg_pool import ConnectionPool
 
 from . import fusion
 from . import incidents as life
+from .alerts import AlertsMixin
+from .common import EVENTS_CHANNEL, _now  # reexportados para compatibilidade
 from .coverage import CoveragePolicy, LastHeartbeat, coverage_report
 from .models import EvidenceIn, EvidenceRecord, HeartbeatIn, Incident, TimelineEntry
 from .validation import VALIDATION_VERSION
@@ -29,11 +31,6 @@ SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
 INCIDENT_RULE_VERSION = "incident-rules-v1"
 POLICY_VERSION = "policy-demo-v1"
 CANDIDATE_KINDS = fusion.CANDIDATE_KINDS
-EVENTS_CHANNEL = "fg_events"  # LISTEN/NOTIFY → SSE (/v1/events/stream)
-
-
-def _now() -> datetime:
-    return datetime.now(UTC)
 
 
 def _sha256(s: str) -> str:
@@ -67,7 +64,7 @@ class Conflict(Exception):
     """Mesmo (session_id, event_id) com conteúdo diferente, ou sequência reutilizada."""
 
 
-class Store:
+class Store(AlertsMixin):
     def __init__(self, pool: ConnectionPool, policy: CoveragePolicy | None = None) -> None:
         self.pool = pool
         self.policy = policy or CoveragePolicy()
@@ -400,189 +397,6 @@ class Store:
         )
 
     # --- ciclo de vida do incidente (RF13–RF19) ----------------------------
-    def _transition(
-        self,
-        cur,
-        inc: Incident,
-        to_status: str,
-        actor_type: str,
-        rule_version: str,
-        reasons: list[str],
-        now: datetime,
-        *,
-        resolution_reason: str | None = None,
-        delivery_status: str | None = None,
-    ) -> Incident:
-        """Aplica UMA transição validada e grava a entrada append-only na timeline."""
-        if not life.can_transition(inc.status, to_status):
-            raise life.InvalidTransition(inc.status, to_status)
-        new = inc.model_copy(
-            update={
-                "status": to_status,
-                "updated_at": now,
-                "actor_type": actor_type,
-                "audit_version": inc.audit_version + 1,
-                "resolution_reason": resolution_reason if resolution_reason is not None else inc.resolution_reason,
-                "delivery_status": delivery_status if delivery_status is not None else inc.delivery_status,
-            }
-        )
-        cur.execute(
-            "UPDATE incidents SET status=%s, audit_version=%s, updated_at=%s, data=%s WHERE incident_id=%s",
-            (new.status, new.audit_version, now, Jsonb(new.model_dump(mode="json")), new.incident_id),
-        )
-        entry = TimelineEntry(
-            at=now,
-            type="TRANSITION",
-            actor_type=actor_type,  # type: ignore[arg-type]
-            from_status=inc.status,  # type: ignore[arg-type]
-            to_status=to_status,  # type: ignore[arg-type]
-            rule_version=rule_version,
-            reasons=reasons,
-        )
-        cur.execute(
-            "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
-            (new.incident_id, now, Jsonb(entry.model_dump(mode="json"))),
-        )
-        cur.execute(
-            "SELECT pg_notify(%s, %s)",
-            (EVENTS_CHANNEL, json.dumps({"session_id": new.session_id, "incident_id": new.incident_id, "type": "incident"})),
-        )
-        return new
-
-    def _locked_incident(self, cur, session_id: str, incident_id: str) -> Incident | None:
-        row = cur.execute(
-            "SELECT data FROM incidents WHERE incident_id=%s AND session_id=%s FOR UPDATE",
-            (incident_id, session_id),
-        ).fetchone()
-        # Incidente de outra sessão é indistinguível de inexistente (RF25).
-        return Incident.model_validate(row[0]) if row else None
-
-    def _send_test_alert(self, cur, inc: Incident, now: datetime, actor: str, reasons: list[str]) -> Incident:
-        """Política de alerta de TESTE (RF15): ALERT_PENDING → ALERT_SENT. Nenhum contato real."""
-        inc = self._transition(
-            cur, inc, "ALERT_SENT", "SYSTEM", life.ALERT_POLICY_VERSION,
-            [*reasons, "test_alert_no_real_contact"], now, delivery_status="SENT",
-        )
-        return inc
-
-    def manual_incident(self, session_id: str, subject_ref: str, reason: str | None, now: datetime) -> Incident:
-        """RF13: pedido manual cria incidente de teste sem depender de sensores."""
-        incident_id = f"inc-{uuid.uuid4().hex[:16]}"
-        reasons = ["user:manual_help_request"]
-        if reason:
-            reasons.append(f"user_reason:{reason}")
-        inc = Incident(
-            incident_id=incident_id,
-            session_id=session_id,
-            subject_ref=subject_ref,
-            status="ALERT_PENDING",
-            source_event_ids=[],
-            rule_version=life.MANUAL_RULE_VERSION,
-            policy_version=life.ALERT_POLICY_VERSION,
-            coverage_snapshot={},
-            reasons=reasons,
-            created_at=now,
-            updated_at=now,
-            delivery_status="PENDING",
-            actor_type="USER",
-            audit_version=1,
-        )
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            cur.execute(
-                "INSERT INTO incidents (incident_id, session_id, status, audit_version, created_at, updated_at, data) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                (incident_id, session_id, inc.status, inc.audit_version, now, now, Jsonb(inc.model_dump(mode="json"))),
-            )
-            entry = TimelineEntry(
-                at=now, type="TRANSITION", actor_type="USER", from_status=None,
-                to_status="ALERT_PENDING", rule_version=life.MANUAL_RULE_VERSION, reasons=reasons,
-            )
-            cur.execute(
-                "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
-                (incident_id, now, Jsonb(entry.model_dump(mode="json"))),
-            )
-            inc = self._send_test_alert(cur, inc, now, "USER", ["manual_help"])
-        return inc
-
-    def check_in(self, session_id: str, incident_id: str, response: str, now: datetime) -> Incident | None:
-        """RF15/RF16: resposta do usuário ao check-in."""
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            inc = self._locked_incident(cur, session_id, incident_id)
-            if inc is None:
-                return None
-            if inc.status != "CHECK_IN":
-                raise life.InvalidTransition(inc.status, "RESOLVED" if response == "ok" else "ALERT_PENDING")
-            if response == "ok":
-                # "Estou bem" registra relato; não prova ausência de lesão (F05).
-                return self._transition(
-                    cur, inc, "RESOLVED", "USER", life.CHECKIN_RULE_VERSION,
-                    ["user_reported_ok"], now, resolution_reason="user_reported_ok",
-                )
-            inc = self._transition(
-                cur, inc, "ALERT_PENDING", "USER", life.CHECKIN_RULE_VERSION,
-                ["user_requested_help"], now, delivery_status="PENDING",
-            )
-            return self._send_test_alert(cur, inc, now, "USER", ["user_requested_help"])
-
-    def apply_checkin_timeouts(self, now: datetime) -> int:
-        """RF15: timeout de check-in de demo (padrão 10 s) aplica a política de alerta de teste."""
-        n = 0
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            rows = cur.execute(
-                "SELECT incident_id, session_id, updated_at, data FROM incidents "
-                "WHERE status='CHECK_IN' ORDER BY updated_at FOR UPDATE SKIP LOCKED"
-            ).fetchall()
-            for incident_id, session_id, updated_at, data in rows:
-                if (now - updated_at).total_seconds() < life.CHECKIN_TIMEOUT_S:
-                    continue
-                inc = Incident.model_validate(data)
-                inc = self._transition(
-                    cur, inc, "ALERT_PENDING", "SYSTEM", life.CHECKIN_RULE_VERSION,
-                    [f"check_in_timeout_{life.CHECKIN_TIMEOUT_S:g}s"], now, delivery_status="PENDING",
-                )
-                self._send_test_alert(cur, inc, now, "SYSTEM", ["check_in_timeout"])
-                n += 1
-        return n
-
-    def receipt(self, session_id: str, incident_id: str, now: datetime) -> Incident | None:
-        """RF17: confirmação técnica de recebimento do alerta pelo painel."""
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            inc = self._locked_incident(cur, session_id, incident_id)
-            if inc is None:
-                return None
-            return self._transition(
-                cur, inc, "RECEIVED", "SYSTEM", life.RECEIPT_RULE_VERSION,
-                ["technical_receipt_confirmed"], now,
-            )
-
-    def acknowledge(self, session_id: str, incident_id: str, now: datetime) -> Incident | None:
-        """RF18: cuidador reconhece o alerta; não significa atendimento."""
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            inc = self._locked_incident(cur, session_id, incident_id)
-            if inc is None:
-                return None
-            return self._transition(
-                cur, inc, "ACKNOWLEDGED", "CAREGIVER", life.ACK_RULE_VERSION,
-                ["caregiver_acknowledged", "not_an_attendance_confirmation"], now,
-            )
-
-    def resolve(self, session_id: str, incident_id: str, reason: str, now: datetime) -> Incident | None:
-        """RF19: resolução explícita com motivo; preserva evidências e transições anteriores."""
-        with self.pool.connection() as conn, conn.transaction():
-            cur = conn.cursor()
-            inc = self._locked_incident(cur, session_id, incident_id)
-            if inc is None:
-                return None
-            return self._transition(
-                cur, inc, "RESOLVED", "CAREGIVER", life.RESOLVE_RULE_VERSION,
-                [f"resolution_reason:{reason}"], now, resolution_reason=reason,
-            )
-
     # --- incidentes --------------------------------------------------------
     def list_incidents(self, session_id: str) -> list[Incident]:
         with self.pool.connection() as conn:
