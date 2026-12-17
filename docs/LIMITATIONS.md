@@ -178,8 +178,10 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 ## Qualidade e auditoria de dependências
 
 - Suíte completa executada **3 vezes seguidas** (backend pytest com PostgreSQL real, Vitest
-  e Playwright E2E) em 16/12/2026: sem falhas nas três execuções; nenhum teste foi alterado
-  para mascarar instabilidade.
+  e Playwright E2E) em 16/12/2026: sem falhas nas três execuções (backend 154, Vitest 43,
+  E2E 42 a cada rodada); nenhum teste foi alterado para mascarar instabilidade. Após o fluxo
+  SYNTHETIC de um clique, a suíte completa rodou de novo: backend 154, Vitest 43, E2E 45
+  passed.
 - `pip-audit` (backend): **No known vulnerabilities found**. `npm audit` (web): **0
   vulnerabilities**. Nenhuma dependência precisou ser atualizada; auditorias refletem o
   estado do dia da execução e não garantem ausência futura de vulnerabilidades.
