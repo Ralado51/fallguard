@@ -459,8 +459,8 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   congelado `contracts/v1.2/heartbeat.v2.json`. Heartbeat passou de 15 s para **2 s** para
   não deixar a cobertura stale (6 s) / unavailable (12 s): mais wake-ups de rádio e maior
   consumo de bateria, trade-off não medido em relógio físico. **Não verificado:** relógio
-  físico (HV-07), emulador, Health Services real (esqueleto desligado), transporte via
-  celular sem receptor no app Android, FGS/AOD/bateria.
+  físico (HV-07), emulador, Health Services real (esqueleto desligado), transporte `VIA_PHONE` **não funcional e desligado** (sem receptor no app Android;
+  `TransportFactory` força `HTTPS_DIRECT`), FGS/AOD/bateria.
 - **Firmware ESP32:** envelope v2 em `POST /v1/v2/evidence` e heartbeat v2 em
   `POST /v1/v2/coverage/heartbeat` (`contracts/v1.2/heartbeat.v2.json`; `session_id` de
   `FG_SESSION_ID`, sensores ACCEL/GYRO sem `note`, build de bancada envia `DEGRADED` +

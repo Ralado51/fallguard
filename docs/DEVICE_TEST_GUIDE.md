@@ -133,8 +133,8 @@ Passos:
    com movimentos suaves do braço (não provoque quedas).
 4. Verifique no `/care`: dispositivo `watch-po` (`WEAR_OS`, `WRIST`) com `ACCEL` disponível,
    `GYRO` conforme o relógio, heartbeat v2 a cada ~2 s e eventos v2.
-5. Se usar o transporte via celular (`VIA_PHONE`), registre que o receptor no celular ainda
-   não está implementado — use `HTTPS_DIRECT`.
+5. O transporte via celular (`VIA_PHONE`) está **desligado e não é funcional** nesta versão
+   (sem receptor no app Android); o relógio usa sempre `HTTPS_DIRECT`.
 6. Evento nativo de queda do Health Services: só aparece se habilitado e validado; o rótulo
    obrigatório é **"algoritmo do relógio, não do FallGuard"**. Sem Samsung Health Sensor SDK.
 

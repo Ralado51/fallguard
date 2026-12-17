@@ -14,11 +14,11 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 | Item | Status |
 |---|---|
 | Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 17/12/2026 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
-| Testes unitários JUnit (`testDebugUnitTest`) | **31 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após alinhamento ao gateway v1.2 e heartbeat congelado — ver abaixo) |
+| Testes unitários JUnit (`testDebugUnitTest`) | **34 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após alinhamento ao gateway v1.2 e heartbeat congelado — ver abaixo) |
 | Execução em emulador Wear OS | **NÃO EXECUTADO** |
 | Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
 | Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
-| Receptor do transporte `VIA_PHONE` no celular | **NÃO IMPLEMENTADO** neste módulo (o app do celular precisa escutar `/fallguard/v2/envelope` e `/fallguard/v2/heartbeat`) |
+| Transporte `VIA_PHONE` | **NÃO FUNCIONAL E DESLIGADO**: o receptor no app Android não foi implementado; `TransportFactory` força `HTTPS_DIRECT` para qualquer configuração |
 
 Nada aqui foi executado em hardware real. Entradas de teste são **SINTÉTICAS** e servem só
 para lógica pura.
@@ -72,7 +72,7 @@ O que **NÃO** foi verificado:
 
 - Execução em Galaxy Watch físico ou emulador Wear OS — **HV-07 pendente**.
 - Comportamento real de `SensorManager`, foreground service `dataSync`, Doze/AOD, bateria,
-  Data Layer (`VIA_PHONE`), TLS e permissões de runtime em dispositivo.
+  TLS e permissões de runtime em dispositivo (`VIA_PHONE` está desligado).
 - Build `release` (apenas `debug` foi compilado).
 - Os testes JVM cobrem apenas lógica pura; não exercitam `WearCollectorService`,
   `WearSensorCollector`, transports nem a UI.
@@ -114,9 +114,7 @@ O que **NÃO** foi verificado:
   antigo é descartado. Falha retentável agenda reenvio com backoff exponencial determinístico
   (1 s, 2 s, 4 s … = 1 s × 2^(tentativa−1), teto 300 s); falha permanente (HTTP 4xx de contrato) é descartada e
   contada. Drenagem a cada 5 s.
-- **Transporte configurável:** `HTTPS_DIRECT` (padrão; `HttpsURLConnection` com validação de
-  certificado padrão da plataforma, sem `TrustManager` customizado, só `https://`) ou
-  `VIA_PHONE` (Wear OS Data Layer `MessageClient` para o nó do celular). Endpoints padrão são
+ Endpoints padrão são
   placeholders `.invalid` apontando para as rotas do gateway v1.2 (`POST /v1/v2/evidence` e
   `POST /v1/v2/coverage/heartbeat`); configurar em `app/build.gradle.kts` ou nas preferências
   locais. Nenhum segredo é embutido no app.
@@ -171,9 +169,9 @@ Documentação obrigatória do RF37 — estes limites não foram medidos em rel�
    anterior de 15 s, e o consumo real não foi medido em relógio físico (HV-07). A fila
    limitada (500 eventos) evita crescimento de disco; eventos além do limite são descartados
    do mais antigo (contado em `evictedCount`).
-7. **Rádio e Wi-Fi/BT.** `HTTPS_DIRECT` usa o rádio do relógio (Wi-Fi/LTE/BT pelo celular);
-   `VIA_PHONE` usa Bluetooth via Data Layer. Sem rede, os eventos ficam na fila com backoff
-   até 300 s entre tentativas.
+7. **Rádio e Wi-Fi/BT.** `HTTPS_DIRECT` usa o rádio do relógio (Wi-Fi/LTE/BT pelo celular).
+   `VIA_PHONE` está desligado (sem receptor no celular). Sem rede, os eventos ficam na fila
+   com backoff até 300 s entre tentativas.
 
 ## Permissões
 
@@ -267,8 +265,8 @@ gradle :app:assembleDebug --no-daemon
    commite), configure `EVIDENCE_URL`/`HEARTBEAT_URL` para o servidor de teste com TLS válido
    e toque em "Iniciar coleta". Use apenas sessões de demonstração; nunca commite dados reais.
 
-Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer nos paths
-`/fallguard/v2/envelope` e `/fallguard/v2/heartbeat` (fora do escopo deste módulo).
+`VIA_PHONE` está desligado nesta versão: o app do celular não tem o listener do Data Layer
+e `TransportFactory` força `HTTPS_DIRECT` (ver `TransportFactoryTest`).
 
 ## Testes unitários (JUnit, lógica pura)
 
