@@ -333,3 +333,88 @@ O que **não** foi corrigido / segue em aberto:
   para caberem no tempo do teste.
 - **`coverage_snapshot` do incidente** é o estado conhecido no instante da criação; heartbeats
   atrasados não o alteram depois (append-only).
+
+## Resumo determinístico de incidente (RF29/RF30)
+
+- **Não há LLM real.** O resumo exibido é montado por regras determinísticas
+  (`incident-summary-deterministic-v1`) só com fatos estruturados da timeline e referências
+  internas (`event_id` das evidências; `incident:<id>` quando o incidente não tem evidência de
+  sensor, como o pedido manual). O rótulo é sempre "Resumo determinístico (não é IA)".
+- **Provedor externo desligado por padrão:** `DisabledSummaryProvider` não tem chave, não faz
+  chamada de rede e não importa biblioteca de LLM. Um provedor só pode ser ligado após decisão
+  do PO (Q1 em `docs/QUESTIONS_FOR_PO.md`); nenhum provedor real foi implementado ou testado.
+- **Validador de saída:** rejeita campo não suportado, afirmação sem referência de evidência
+  (ou referência desconhecida) e ação/classificação/diagnóstico (por nome de campo e por lista
+  de termos proibidos em português/inglês). É uma checagem estrutural/heurística, não uma
+  prova semântica; provedores falsos nos testes são mocks de contrato.
+- **Falha/timeout do provedor:** cai para o resumo determinístico (ou `OMITTED` se nem o
+  determinístico puder ser montado); o incidente e a timeline não são alterados. O timeout
+  (`timeout_s`, padrão 2 s) não bloqueia o fluxo crítico, mas uma thread lenta do provedor
+  pode continuar em segundo plano até terminar (não há cancelamento forçado de thread em Python).
+- **Idioma:** os fatos/limites do resumo vêm do backend em pt-BR mesmo com a interface em
+  inglês; só o rótulo é traduzido no cliente.
+
+## Fila experimental de entrega no cliente (RF28, P1)
+
+- **Experimental e local ao navegador:** `web/src/outbox.ts` guarda evidências em
+  `localStorage` quando a rede/backend cai, reenvia com o mesmo `event_id` (idempotência no
+  servidor) e só marca "ENTREGUE" após a resposta do servidor. **Não é o transporte
+  relógio–celular real** (Wear OS Data Layer / Android, M12) — esse transporte não existe.
+- **Limites de engenharia:** 50 itens na fila, 16 KiB por item (igual ao limite do backend),
+  idade máxima de 15 min (depois vira "FALHOU"), backoff exponencial de 1 s até 8 s, itens
+  4xx (exceto 429) viram "FALHOU" sem retentar. Se o `localStorage` estiver indisponível, a
+  fila fica só em memória.
+- **Só enquanto a página está aberta:** a retentativa roda por timer/evento `online` da
+  página; não há service worker nem background sync. Recarregar a página preserva os itens
+  pendentes (lidos do `localStorage`), mas fechar o navegador interrompe as tentativas.
+- **Sem limpeza automática de finalizados:** itens entregues/falhados permanecem no
+  armazenamento até o limite de 50 (os finalizados mais antigos são descartados ao enfileirar)
+  ou até `clearFinalized` ser chamado; o painel filtra pela sessão atual.
+- **Testado** em Vitest (unidade, relógio/rede falsos) e E2E em Chromium headless com backend
+  local (queda via rota abortada e retorno); não testado em rede celular real nem com
+  múltiplas abas disputando a mesma fila.
+
+## Modularização do backend (PRD §8)
+
+- Refatoração sem mudança de comportamento: `detection.py` (especificações dos detectores e
+  validação semântica; `validation.py` mantém reexportação de compatibilidade),
+  `gateway.py` (limite de payload e ingestão validada), `coverage.py` (regras + casos de uso
+  HTTP), `alerts.py` (ações de alerta/ciclo de vida), `incidents.py` (regras + ledger),
+  `fusion.py` (regras + persistência da fusão), `benchmark.py`, `summary.py`, `events.py`.
+  `store.py` compõe mixins e mantém sessões, cobertura (persistência) e ingestão no banco.
+- A extração foi mecânica; nenhum teste exigiu mudança de comportamento. `main.py` continua
+  concentrando rotas e dependências HTTP.
+
+## Robustez operacional
+
+- Testes em `backend/tests/test_robustness.py` usam PostgreSQL (`pgserver`) e uvicorn reais em
+  subprocessos com diretório descartável:
+  - **Reinício do banco com SSE ativo:** o stream SSE aberto termina quando o banco cai; o
+    processo do backend permanece vivo e `/healthz` continua respondendo; ao voltar o banco, o
+    pool reabre conexões, a sessão e a timeline persistem e uma nova conexão SSE recebe o
+    snapshot e volta a receber eventos. Enquanto o banco está fora, requisições que dependem
+    do banco falham (comportamento esperado; o cliente reconecta).
+  - **Reinício do backend com sessões abertas:** token, sessão, incidentes e timeline
+    sobrevivem (estão no PostgreSQL); nova conexão SSE recebe snapshot.
+  - **50 sessões concorrentes:** verifica só ausência de erro (todas criam sessão, enviam
+    evidência e consultam cobertura). **Não** mede latência, vazão ou capacidade; o pool padrão
+    é de 10 conexões (`FG_DB_POOL_MAX`) e cada stream SSE mantém uma conexão LISTEN dedicada —
+    escala de demo, não de produção. Não testado com múltiplos workers uvicorn/instâncias.
+
+## MediaPipe em Web Worker
+
+- Avaliado em `docs/ADR/0005-mediapipe-web-worker.md` e **não implementado**. Continua na
+  thread principal; nenhum ganho de desempenho foi medido ou alegado. Reavaliar só com
+  medição em hardware real e prova de compatibilidade do tasks-vision em worker, mantendo
+  verdes os testes de privacidade, webcam, câmera negada/ausente e contraste.
+
+## Internacionalização (opcional)
+
+- pt-BR continua padrão; o seletor visível no cabeçalho alterna para inglês (persistido em
+  `localStorage`). Textos em `web/src/i18n/messages.ts`.
+- Cobertura: home, `/demo`, `/care`, cabeçalho, rodapé, avisos de protótipo/não é dispositivo
+  médico e cartão de resumo (rótulo). **Não traduzidos:** corpo de `/monitor`, `/benchmark`,
+  `/incidents/{id}` (exceto cabeçalho/rodapé), `/spike.html` e mensagens de erro detalhadas do
+  backend; fatos/limites do resumo determinístico continuam em pt-BR.
+- Traduções EN feitas pelo engenheiro; **sem revisão humana** (HV-10). Contraste AA verificado
+  em EN na home, `/demo` e `/care`; rotas testadas nos dois idiomas (pt-BR padrão e EN).
