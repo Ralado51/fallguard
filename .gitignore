@@ -16,3 +16,6 @@ web/public/samples/
 # Artefatos de teste E2E (capturas/relatórios; nunca versionar)
 web/test-results/
 web/playwright-report/
+# Firmware: segredos e artefatos de build nunca versionados
+firmware/include/secrets.h
+firmware/.pio/
