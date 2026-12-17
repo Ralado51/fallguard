@@ -62,6 +62,12 @@ Usa as mesmas constantes de pino de `include/fg_config.h` (SDA=GPIO4, SCL=GPIO5)
 pio run -e esp32c3_i2c_probe
 ```
 
+Modo de diagnóstico isolado `esp32c3_i2c_diag` (`firmware/probe/diag.cpp`): mapa de nível
+dos GPIOs expostos (INPUT sem pull-up e INPUT_PULLDOWN) e varredura de todos os pares
+(SDA,SCL) em 0x68/0x69; executado em hardware em 17/12/2026 (log local
+`~/fallguard-artifacts/i2c-probe/serial-diag-2026-12-17.log`): pull-up externo em GPIO2,4,5;
+`sda=4 scl=5 addr=0x68 RESPONDEU who_am_i=0x70`.
+
 Passo a passo de gravação pelo Windows (esptool), modo BOOT+RST, usbipd-win e critérios de
 passa/falha em `docs/I2C_PROBE_GUIDE.md`. Binários fora do Git em
 `~/fallguard-artifacts/i2c-probe/` (imagem única `fallguard-i2c-probe-esp32c3-merged.bin`

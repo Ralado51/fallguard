@@ -212,7 +212,44 @@ Status: **executado em hardware pelo agente, pendente de aceite do PO.**
   regulador — não ligar 5 V nos pinos de lógica); AD0→GND; pull-ups I2C presentes.
   Com a placa ligada, a sonda re-varre a cada 5 s: ao corrigir a fiação, a saída muda sozinha.
 
-## 6. Critérios deste teste (primeiro hardware — HV-09, parcial)
+## 6. Modo de diagnóstico (`esp32c3_i2c_diag`)
+
+Ambiente separado em `firmware/platformio.ini` (`firmware/probe/diag.cpp`), sem alterar o
+firmware principal nem a sonda:
+
+```bash
+cd firmware
+pio run -e esp32c3_i2c_diag
+pio run -e esp32c3_i2c_diag -t upload --upload-port /dev/ttyACM0
+```
+
+1. **Mapa de nível:** cada GPIO exposto (0,1,2,3,4,5,6,7,10,20,21; ignora 8, 9 e USB) é
+   lido como `INPUT` sem pull-up e como `INPUT_PULLDOWN`. Nível 1 nos dois modos indica
+   **pull-up externo** (ex.: pull-ups do GY-521 em pino ligado ao módulo alimentado).
+2. **Varredura de pares:** todos os pares `(SDA,SCL)` nas duas ordens (110 pares), timeout
+   20 ms, procurando `0x68` e `0x69`; em resposta, lê `WHO_AM_I` (0x75) e imprime o valor.
+3. **Resumo** no fim; o resumo é repetido a cada 10 s (nova varredura só ao reiniciar).
+
+### Resultado do diagnóstico (17/12/2026)
+
+Status: **executado em hardware pelo agente, pendente de aceite do PO.** Log local fora do
+Git: `~/fallguard-artifacts/i2c-probe/serial-diag-2026-12-17.log`. Imagem única do
+diagnóstico em `~/fallguard-artifacts/i2c-probe/fallguard-i2c-diag-esp32c3-merged.bin`.
+
+O que o log mostra:
+- Mapa de nível: `PULLUP_EXTERNO` em **GPIO2, GPIO4 e GPIO5** (`nopull=1 pulldown=1`);
+  demais pinos sem pull-up externo (GPIO6 e 20/21 com `nopull=1 pulldown=0`; GPIO0,1,3,7,10
+  com `nopull=0 pulldown=0`).
+- Varredura de pares: `pares_testados=110 respostas=1` —
+  **`sda=4 scl=5 addr=0x68 RESPONDEU who_am_i=0x70`**.
+- `WHO_AM_I` lido = **0x70** (valor informado como lido; não se assume o valor 0x68 do chip
+  original — clones podem diferir).
+- Observação: a sonda `esp32c3_i2c_probe` tinha retornado `NENHUM` em GPIO4/5 nas capturas
+  anteriores; o diagnóstico achou 0x68 no mesmo par. A causa da diferença não foi
+  determinada (o diagnóstico faz `Wire.end()`/`Wire.begin()` com timeout de 20 ms antes de
+  cada par). Repetir a sonda `esp32c3_i2c_probe` para obter `WHO_AM_I` e CSV.
+
+## 7. Critérios deste teste (primeiro hardware — HV-09, parcial)
 
 **Passa (sonda):**
 - a placa é reconhecida e a sonda executa;
