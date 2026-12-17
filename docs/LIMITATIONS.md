@@ -153,6 +153,28 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   ordem" (e2e `failures.spec`).
 - Nenhum destes testes substitui validação humana (HV-01…HV-08).
 
+## Firmware da placa (EXPERIMENTAL, NÃO VALIDADO)
+
+- `firmware/` contém apenas um **esqueleto** PlatformIO/Arduino para ESP32-C3 + MPU-6050
+  (I2C SDA=GPIO4, SCL=GPIO5, endereço 0x68; GPIO8/9 evitados), com cálculo local esboçado
+  das features de `contracts/imu-evidence.v1.json`, NTP (`clock_state`), POST HTTPS com
+  validação de certificado (`setCACert`), heartbeat de 2 s, dois botões e buzzer.
+- **Não compilado** (PlatformIO não executado neste ambiente) e **não testado em hardware**.
+  A placa física ainda não foi validada e **não há firmware testado**. Nenhuma fonte IMU LIVE
+  real está em uso; o contrato é só envelope aceito pelo backend (teste de contrato).
+- Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
+  sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
+  `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
+
+## Qualidade e auditoria de dependências
+
+- Suíte completa executada **3 vezes seguidas** (backend pytest com PostgreSQL real, Vitest
+  e Playwright E2E) em 16/12/2026: sem falhas nas três execuções; nenhum teste foi alterado
+  para mascarar instabilidade.
+- `pip-audit` (backend): **No known vulnerabilities found**. `npm audit` (web): **0
+  vulnerabilities**. Nenhuma dependência precisou ser atualizada; auditorias refletem o
+  estado do dia da execução e não garantem ausência futura de vulnerabilidades.
+
 ## Revisão de segurança da superfície pública
 
 Correções feitas e cobertas por `backend/tests/test_security.py`:
