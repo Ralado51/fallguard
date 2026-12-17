@@ -6,6 +6,9 @@ O engenheiro implementa subordinado às decisões do Product Owner (PO).
 
 - `docs/PRD.md` é a **fonte oficial de verdade**. Não o edite para adequá-lo à implementação.
   Mudanças no PRD só com autorização explícita do PO.
+- Para o trabalho novo da v1.2 (RF31–RF38 e frentes da decisão v1.2), `docs/PRD_v1.2.md` e
+  `docs/PO_DECISION_v1.2.md` são a fonte oficial; `docs/PRD.md` v1.1 permanece como baseline
+  histórico e continua valendo para tudo que não seja v1.2.
 - Não altere decisões de produto, arquitetura, prioridade, tecnologia, requisito funcional ou
   critério de aceite sem autorização explícita. Não transforme P0 em P1. Não simplifique
   requisito para declarar tarefa concluída.

@@ -1,7 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
+// FG_E2E_V12=0 roda a suíte v1.1 com TODAS as flags v1.2 desligadas (padrão: ligadas).
+const V12 = process.env.FG_E2E_V12 !== "0";
+
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: V12 ? [] : ["**/v12-ux.spec.ts", "**/capture.spec.ts"],
   timeout: 180_000,
   // Serial: inferência em CPU é pesada; em paralelo a carga do modelo estoura o tempo.
   workers: 1,
@@ -22,9 +26,7 @@ export default defineConfig({
         FG_RATE_LIMIT_RPM: "1000",
         FG_RATE_LIMIT_SESSION_RPM: "1000",
         // v1.2: gateway v2, mobilidade e resumo LLM (sem chave → fallback determinístico).
-        FG_V12_AGENTS: "1",
-        FG_V12_MOBILITY: "1",
-        FG_LLM_ENABLED: "1",
+        ...(V12 ? { FG_V12_AGENTS: "1", FG_V12_MOBILITY: "1", FG_LLM_ENABLED: "1" } : {}),
       },
       url: "http://localhost:8000/healthz",
       reuseExistingServer: true,
@@ -33,7 +35,7 @@ export default defineConfig({
     {
       // Fixtures sintéticas garantidas antes do dev server (falha alto se não der).
       command: "npm run fixtures && npm run dev -- --port 5173 --strictPort",
-      env: { VITE_V12_UX: "1" },
+      env: V12 ? { VITE_V12_UX: "1" } : {},
       url: "http://localhost:5173/spike.html",
       reuseExistingServer: true,
       // Clone limpo: gerar a fixture (uv instala numpy/imageio) + baixar o modelo leva minutos.
