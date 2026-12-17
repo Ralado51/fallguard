@@ -153,9 +153,9 @@ Evidência: prints, log `adb logcat`, `event_id`, modelo/versão Wear OS, commit
 ## D) ESP32-C3 + MPU-6050 em bancada — HV-09
 
 Status: **COMPILADO com PlatformIO (ambientes `esp32c3` e `esp32c3_bench_synthetic`,
-exit 0; RAM ~13%, Flash ~90%) e NÃO TESTADO EM HARDWARE** — resultado na branch
-`feat/v12-firmware` (ainda sem merge; na `main`/v1.2-rc1 o firmware segue não compilado).
-Instruções atuais em `firmware/README.md` da branch. O firmware é experimental, envia
+exit 0; RAM ~13%, Flash ~90%) e NÃO TESTADO EM HARDWARE** — já na `main` (branch
+`feat/v12-firmware` mesclada; o firmware foi compilado, mas segue não gravado e não testado
+em hardware). Instruções atuais em `firmware/README.md`. O firmware é experimental, envia
 heartbeat v2 para `POST /v1/v2/coverage/heartbeat` e envelope v2 para
 `POST /v1/v2/evidence`, usa TLS com validação de certificado (sem `setInsecure`) e
 NTP/`clock_state`. Requer `FG_V12_AGENTS=1` no backend (com a flag desligada as rotas v2
