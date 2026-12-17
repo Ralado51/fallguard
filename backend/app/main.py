@@ -357,3 +357,9 @@ def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> 
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
     return produce_summary(s.incident, s.timeline).model_dump(mode="json")
+
+
+# --- v1.2 (flag FG_V12_AGENTS, padrão desligada): rotas isoladas dos agentes determinísticos ---
+from .agents.router import build_router as _build_agents_router  # noqa: E402
+
+app.include_router(_build_agents_router(), dependencies=[Depends(current_principal)])
