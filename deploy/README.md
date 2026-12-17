@@ -9,7 +9,10 @@ Arquivos:
 - `smoke.sh` — verificação pós-deploy (`./deploy/smoke.sh https://<host>`), sem usar segredos.
 - `docker-compose.traefik.yml` — override para o Traefik compartilhado da VPS (sem Caddy;
   só o `web`/nginx na rede externa `proxy`; backend/db só na rede interna; labels
-  `traefik.*`; sem portas publicadas pelo Compose).
+  `traefik.*` com roteador/serviço nomeados por `FG_TRAEFIK_NAME`, padrão `fallguard`;
+  sem portas publicadas pelo Compose).
+- `v12/deploy.env.example` + `../docs/DEPLOY_V12_SUBDOMAIN.md` — segundo projeto Compose
+  (`-p fallguard-v12`, volume/banco próprios, roteador `fallguard-v12`) no mesmo Traefik.
 - `nginx.conf` — SPA + proxy `/v1`/SSE sem buffer para `backend:8000` e cabeçalhos de segurança.
 - `docker-compose.yml` — modo alternativo com Caddy (`db`, `backend`, `web` com healthchecks;
   80/443 publicados).
