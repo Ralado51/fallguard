@@ -72,9 +72,10 @@ Passo a passo de gravação pelo Windows (esptool), modo BOOT+RST, usbipd-win e 
 passa/falha em `docs/I2C_PROBE_GUIDE.md`. Binários fora do Git em
 `~/fallguard-artifacts/i2c-probe/` (imagem única `fallguard-i2c-probe-esp32c3-merged.bin`
 para gravar em 0x0). **Compilado (SUCCESS, RAM 4,7%, Flash 23,9%); gravado e executado em
-hardware pelo agente (17/12/2026, pendente de aceite do PO): o scan I2C 0x01..0x7F não
-achou nenhum dispositivo, então não houve WHO_AM_I nem CSV — ver `docs/I2C_PROBE_GUIDE.md`
-§5 e `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).** O env da sonda usa
+hardware pelo agente (17/12/2026, pendente de aceite do PO): após capturas iniciais sem
+resposta, a captura 3 achou o sensor em 0x68 com `WHO_AM_I=0x70` (módulo vendido como
+MPU-6050; ID corresponde ao MPU-6500 em RM-MPU-6500A-00, chip não confirmado) e gerou CSV
+a 10,0 Hz — ver `docs/I2C_PROBE_GUIDE.md` §5 e `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).** O env da sonda usa
 `ARDUINO_USB_CDC_ON_BOOT=1`/`ARDUINO_USB_MODE=1` para o USB-C nativo da Super Mini; os
 ambientes principais não foram alterados (achado registrado em `docs/LIMITATIONS.md`).
 

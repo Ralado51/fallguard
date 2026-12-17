@@ -178,6 +178,18 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   GPIO2,4,5 e resposta em `sda=4 scl=5 addr=0x68` com `who_am_i=0x70` (clone; valor apenas
   informado). A diferença em relação ao `NENHUM` das capturas da sonda não foi explicada;
   CSV, taxa efetiva, repouso e ruído ainda não foram medidos.
+- **Sonda com sensor lido (17/12/2026):** `esp32c3_i2c_probe` agora lista `0x68` e lê
+  `WHO_AM_I=0x70` (log local `~/fallguard-artifacts/i2c-probe/serial-2026-12-17-3.log`);
+  CSV a 10,0 Hz (197 linhas/19,6 s); repouso |a|=0,997 g (ax 0,890, ay -0,203, az -0,400 g;
+  Z não ≈1 g porque a placa não está com Z para cima), giroscópio médio |g|=2,2 °/s;
+  ruído σ ≈0,007–0,009 g e 0,6–1,5 °/s em 20 s sem calibração. **Módulo vendido como
+  MPU-6050 com `WHO_AM_I=0x70`** — valor corresponde ao ID do MPU-6500 em
+  `RM-MPU-6500A-00` rev. 2.1 (§4.38; MPU-6000/6050 = 0x68 em `RM-MPU-6000A-00` rev. 4.0);
+  **o chip não está confirmado** além do WHO_AM_I. Registradores usados e sensibilidades
+  (±4 g = 8.192 LSB/g; ±500 °/s = 65,5 LSB/(°/s), `PS-MPU-6500A-01` rev. 1.1) são
+  compatíveis com o mapa do MPU-6500. O firmware principal não lê WHO_AM_I e não rejeita
+  0x70, mas também não registra o chip identificado no log/payload. Ainda sem captura com
+  inclinação manual para comparar.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
 - **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da

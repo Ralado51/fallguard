@@ -1,10 +1,10 @@
 # Sonda I2C da ESP32-C3 Super Mini + MPU-6050 — passo a passo (primeiro teste em hardware)
 
-> **Estado: COMPILADO (PlatformIO) · NÃO GRAVADO nem EXECUTADO em hardware.**
-> Este é o primeiro teste físico da placa ESP32-C3 Super Mini (Tenstar Robot) com o
-> MPU-6050 já ligado pelo PO. A sonda não usa Wi-Fi, rede, HTTPS nem segredos; só lê o
-> barramento I2C e imprime na serial. A validação continua **pendente de execução humana**
-> (HV-09) até o PO colar a saída serial.
+> **Estado: COMPILADO e EXECUTADO EM HARDWARE pelo agente (pendente de aceite do PO).**
+> Este é o primeiro teste físico da placa ESP32-C3 Super Mini (Tenstar Robot) com o módulo
+> vendido como MPU-6050 ligado pelo PO. A sonda não usa Wi-Fi, rede, HTTPS nem segredos; só
+> lê o barramento I2C e imprime na serial. Resultados nas seções 5 e 6; a validação
+> continua registrada como HV-09 pendente de aceite do PO.
 
 ## 1. Ambiente isolado (não altera o firmware principal)
 
@@ -211,6 +211,49 @@ Status: **executado em hardware pelo agente, pendente de aceite do PO.**
   da Super Mini); se o módulo GY-521 aceita 3,3 V no VCC (alguns clones pedem 5 V no VCC do
   regulador — não ligar 5 V nos pinos de lógica); AD0→GND; pull-ups I2C presentes.
   Com a placa ligada, a sonda re-varre a cada 5 s: ao corrigir a fiação, a saída muda sozinha.
+
+### Captura 3 — sonda `esp32c3_i2c_probe` com sensor detectado (17/12/2026)
+
+Status: **executado em hardware pelo agente, pendente de aceite do PO.** Log local fora do
+Git: `~/fallguard-artifacts/i2c-probe/serial-2026-12-17-3.log`. A sonda **não foi alterada**
+entre as capturas 1/2 e esta; o log agora mostra resposta.
+
+O que o log mostra:
+- `# i2c_scan (0x01..0x7F): 0x68`; `# mpu_who_am_i (addr 0x68, reg 0x75): 0x70 (decimal 112)`;
+  `# mpu_config: ok (+/-4 g, +/-500 dps)`; cabeçalho CSV e 197 linhas em 19,6 s.
+- **Taxa efetiva:** 197 linhas, `t_ms` de 377 a 19.977, `dt` = 100 ms em todas as amostras
+  (mín = máx = 100 ms) → **10,0 Hz**.
+- **Repouso (placa parada, 197 amostras):** `ax` = 0,890 g (σ 0,0082), `ay` = −0,203 g
+  (σ 0,0090), `az` = −0,400 g (σ 0,0069); **norma |a| = 0,997 g (σ 0,0077)**. O eixo Z
+  **não** está perto de 1 g porque o vetor da gravidade está majoritariamente em X
+  (placa inclinada/em pé, não deitada com Z para cima); a norma ≈ 1 g é o que confere.
+- **Giroscópio em repouso:** `gx` = −0,51 °/s (σ 1,32), `gy` = 1,67 °/s (σ 1,45),
+  `gz` = 0,35 °/s (σ 0,64); |g| médio 2,21 °/s (máx 13,2 °/s).
+- **Ruído aproximado (σ, amostra curta de 20 s, sem calibração nem filtro):** acelerômetro
+  ~0,007–0,009 g por eixo (~60–75 LSB crus); giroscópio ~0,6–1,5 °/s por eixo.
+- Observação: nas capturas 1/2 a sonda retornou `NENHUM` em GPIO4/5; nesta retornou `0x68`
+  sem mudança de código. O log não comprova a causa da diferença.
+
+### Identificação do módulo (WHO_AM_I = 0x70)
+
+- O módulo é **vendido como MPU-6050**, mas o `WHO_AM_I` lido é **0x70**. Pelos documentos
+  do fabricante, o reset de `WHO_AM_I` (registrador 117 / 0x75) é **0x68** no
+  MPU-6000/MPU-6050 (`RM-MPU-6000A-00` rev. 4.0) e **0x70** no MPU-6500
+  (`RM-MPU-6500A-00` rev. 2.1, §4.38). Portanto o valor lido **corresponde ao ID do
+  MPU-6500**, não ao do MPU-6050. **O chip não está confirmado** além do `WHO_AM_I` (não
+  foi lido o `WHO_AM_I` de outro chip, nem `WHO_AM_I` após reset, nem verificada a
+  procedência do módulo).
+- Compatibilidade dos registradores usados com o mapa do MPU-6500 (`RM-MPU-6500A-00`
+  rev. 2.1): `PWR_MGMT_1` = 0x6B, `ACCEL_CONFIG` = 0x1C, `GYRO_CONFIG` = 0x1B,
+  `ACCEL_XOUT_H` = 0x3B, `TEMP_OUT_H/L` = 0x41–0x42, `GYRO_XOUT_H..GYRO_ZOUT_L` =
+  0x43–0x48 (rajada de 14 bytes em 0x3B, mesmo layout usado pela sonda e pelo firmware);
+  I2C 0x68/0x69 conforme AD0. Sensibilidades no `PS-MPU-6500A-01` rev. 1.1: `AFS_SEL=1`
+  (±4 g) = 8.192 LSB/g e `FS_SEL=1` (±500 °/s) = 65,5 LSB/(°/s) — as mesmas constantes
+  usadas no código (`MPU_ACCEL_LSB_PER_G`, `MPU_GYRO_LSB_PER_DPS`).
+- **Firmware principal (`esp32c3`):** não lê `WHO_AM_I` nem rejeita outro valor — o
+  driver só escreve `PWR_MGMT_1`/`ACCEL_CONFIG`/`GYRO_CONFIG` e confere o ACK
+  (`firmware/include/fg_mpu6050.h`); portanto não há rejeição a 0x70 e nenhuma mudança foi
+  feita no firmware principal. Ele também não registra o chip identificado no log/payload.
 
 ## 6. Modo de diagnóstico (`esp32c3_i2c_diag`)
 
