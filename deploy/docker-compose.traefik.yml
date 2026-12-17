@@ -8,6 +8,11 @@
 # - Sem container privilegiado, sem docker.sock, sem expor PostgreSQL.
 # Valores padrão do Traefik (podem vir do .env da VPS): rede "proxy", entrypoint
 # "websecure", certresolver "leresolver".
+# Nome do roteador/serviço (e de qualquer middleware, se houver) vem de FG_TRAEFIK_NAME
+# (padrão "fallguard" = v1.1). Para um segundo projeto no MESMO Traefik compartilhado
+# (ex.: v1.2), defina FG_TRAEFIK_NAME=fallguard-v12 no --env-file para não colidir com o
+# roteador "fallguard" da v1.1. Não há labels de middleware neste override; se forem
+# adicionadas, devem usar o mesmo prefixo ${FG_TRAEFIK_NAME:-fallguard}-...
 services:
   db:
     networks:
@@ -36,14 +41,16 @@ services:
       timeout: 3s
       retries: 4
       start_period: 10s
+    # Labels em formato de lista para que ${FG_TRAEFIK_NAME:-fallguard} seja interpolado
+    # também no NOME da label (o Compose não interpola variáveis em chaves de mapa).
     labels:
-      traefik.enable: "true"
-      traefik.docker.network: ${FG_TRAEFIK_NETWORK:-proxy}
-      traefik.http.routers.fallguard.rule: Host(`${FG_PUBLIC_HOST}`)
-      traefik.http.routers.fallguard.entrypoints: ${FG_TRAEFIK_ENTRYPOINT:-websecure}
-      traefik.http.routers.fallguard.tls: "true"
-      traefik.http.routers.fallguard.tls.certresolver: ${FG_TRAEFIK_CERTRESOLVER:-leresolver}
-      traefik.http.services.fallguard.loadbalancer.server.port: "8080"
+      - "traefik.enable=true"
+      - "traefik.docker.network=${FG_TRAEFIK_NETWORK:-proxy}"
+      - "traefik.http.routers.${FG_TRAEFIK_NAME:-fallguard}.rule=Host(`${FG_PUBLIC_HOST}`)"
+      - "traefik.http.routers.${FG_TRAEFIK_NAME:-fallguard}.entrypoints=${FG_TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.${FG_TRAEFIK_NAME:-fallguard}.tls=true"
+      - "traefik.http.routers.${FG_TRAEFIK_NAME:-fallguard}.tls.certresolver=${FG_TRAEFIK_CERTRESOLVER:-leresolver}"
+      - "traefik.http.services.${FG_TRAEFIK_NAME:-fallguard}.loadbalancer.server.port=8080"
 
 networks:
   internal:

@@ -1,6 +1,10 @@
 # FallGuard — deploy inicial (PRD §8: Docker Compose, HTTPS, infraestrutura isolada).
 # Segredos NUNCA ficam no repositório: use --env-file com um arquivo fora do Git.
 # Variáveis obrigatórias: FG_DB_PASSWORD, FG_PUBLIC_HOST (domínio com DNS apontando para o host).
+# Nome do projeto Compose: FG_COMPOSE_PROJECT (padrão "fallguard" = v1.1; use
+# "fallguard-v12" no segundo projeto, junto com -p fallguard-v12, para volumes/containers
+# próprios e sem tocar no projeto fallguard da v1.1).
+name: ${FG_COMPOSE_PROJECT:-fallguard}
 services:
   db:
     image: postgres:16-alpine
@@ -55,6 +59,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.web
+      args:
+        # UX v1.2 no build: 0 por padrão (v1.1); 1 só no --env-file do projeto v1.2.
+        VITE_V12_UX: "${VITE_V12_UX:-0}"
     restart: unless-stopped
     depends_on:
       backend:
