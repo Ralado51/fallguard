@@ -65,8 +65,12 @@ pio run -e esp32c3_i2c_probe
 Passo a passo de gravação pelo Windows (esptool), modo BOOT+RST, usbipd-win e critérios de
 passa/falha em `docs/I2C_PROBE_GUIDE.md`. Binários fora do Git em
 `~/fallguard-artifacts/i2c-probe/` (imagem única `fallguard-i2c-probe-esp32c3-merged.bin`
-para gravar em 0x0). **Compilado (SUCCESS, RAM 4,5%, Flash 23,4%); NÃO gravado nem
-executado em hardware (HV-09 pendente).**
+para gravar em 0x0). **Compilado (SUCCESS, RAM 4,7%, Flash 23,9%); gravado e executado em
+hardware pelo agente (17/12/2026, pendente de aceite do PO): o scan I2C 0x01..0x7F não
+achou nenhum dispositivo, então não houve WHO_AM_I nem CSV — ver `docs/I2C_PROBE_GUIDE.md`
+§5 e `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).** O env da sonda usa
+`ARDUINO_USB_CDC_ON_BOOT=1`/`ARDUINO_USB_MODE=1` para o USB-C nativo da Super Mini; os
+ambientes principais não foram alterados (achado registrado em `docs/LIMITATIONS.md`).
 
 ### Resultado da compilação (17/12/2026, ambiente WSL2 — fora do repositório)
 

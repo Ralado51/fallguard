@@ -167,9 +167,18 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   backend (teste de contrato).
 - **Sonda I2C isolada** (`firmware/probe/main.cpp`, env `esp32c3_i2c_probe`;
   `docs/I2C_PROBE_GUIDE.md`): primeiro teste em hardware da ESP32-C3
-  Super Mini com MPU-6050, sem Wi-Fi/rede/segredos; compila (SUCCESS, RAM 4,5%, Flash 23,4%)
-  mas **não foi gravada nem executada em placa** — aguarda execução humana (HV-09); a
-  saída serial do PO é a evidência necessária.
+  Super Mini com MPU-6050, sem Wi-Fi/rede/segredos; compila (SUCCESS, RAM 4,7%, Flash
+  23,9%). **Executada em hardware pelo agente em 17/12/2026 (pendente de aceite do PO):**
+  gravação via usbipd em `/dev/ttyACM0` OK; o scan I2C 0x01..0x7F não encontrou **nenhum**
+  dispositivo (nem 0x68 nem 0x69), portanto não houve `WHO_AM_I`, CSV, taxa efetiva, repouso
+  ou ruído — log local fora do Git em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log`.
+  A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
+  fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
+- **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da
+  sonda usa `ARDUINO_USB_MODE=1` + `ARDUINO_USB_CDC_ON_BOOT=1` para `Serial` sair pela USB.
+  Os ambientes `esp32c3`/`esp32c3_bench_synthetic` do firmware principal não foram alterados
+  e ainda não têm essas flags — se forem gravados nessa placa, o log serial do sketch tende a
+  não aparecer na USB (só o log do ROM). Não verificado em hardware no firmware principal.
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.

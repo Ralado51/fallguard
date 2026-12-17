@@ -16,6 +16,12 @@
   esse arquivo (o `static_assert` continua proibindo GPIO8/9).
 - Escala: ±4 g (8192 LSB/g) e ±500 °/s (65,5 LSB/°/s), as mesmas constantes do firmware
   principal (`fg_mpu6050.h`). Barramento a 100 kHz.
+- USB: o env define `ARDUINO_USB_MODE=1` e `ARDUINO_USB_CDC_ON_BOOT=1`, porque na Super Mini
+  o USB-C está no USB Serial/JTAG nativo (GPIO18/19): sem essas flags o `Serial` do sketch
+  sai pela UART0 e nada aparece na porta USB (só o log do ROM). Os ambientes do firmware
+  principal não foram alterados.
+- Sem sensor, o loop re-varre o I2C a cada 5 s e repete o diagnóstico (útil ao corrigir a
+  fiação com a placa ligada); com sensor, imprime CSV a ~10 Hz.
 - Ligação física esperada: VCC→3.3 V, GND→G, SDA→GPIO4, SCL→GPIO5, AD0→G (0x68).
 
 ### O que a sonda imprime (115200 baud, 8N1)
@@ -40,8 +46,8 @@ PLATFORMIO_CORE_DIR=$HOME/.local/fg-toolchain/platformio-core \
 ```
 
 Resultado da compilação (17/12/2026, PlatformIO Core 6.2.0 / espressif32 9.0.0, esptool 5.4.0):
-**SUCCESS**, RAM **4,5%** (14.832 / 327.680 bytes), Flash **23,4%** (306.065 / 1.310.720
-bytes), `firmware.bin` 328.064 bytes. O binário compilado **não** entra no Git
+**SUCCESS**, RAM **4,7%** (15.260 / 327.680 bytes), Flash **23,9%** (313.001 / 1.310.720
+bytes), `firmware.bin` 330.448 bytes. O binário compilado **não** entra no Git
 (`firmware/.pio/` é ignorado).
 
 ### Onde estão os binários (fora do Git)
@@ -50,11 +56,11 @@ Diretório local: `~/fallguard-artifacts/i2c-probe/` (no WSL), com:
 
 | Arquivo | Bytes | Offset de gravação |
 |---|---|---|
-| `fallguard-i2c-probe-esp32c3-merged.bin` | 393.600 | **0x0** (imagem única, recomendada) |
+| `fallguard-i2c-probe-esp32c3-merged.bin` | 395.984 | **0x0** (imagem única, recomendada) |
 | `bootloader.bin` | 19.456 | 0x0 |
 | `partitions.bin` | 3.072 | 0x8000 |
 | `boot_app0.bin` | 8.192 | 0xe000 |
-| `firmware.bin` | 328.064 | 0x10000 |
+| `firmware.bin` | 330.448 | 0x10000 |
 | `SHA256SUMS.txt` | — | hashes SHA-256 |
 
 Caminho no Windows: `\\wsl.localhost\<distro>\home\airtonjustino\fallguard-artifacts\i2c-probe\`
@@ -182,7 +188,27 @@ rodar `usbipd attach --wsl --busid 1-3` de novo. Se o `/dev/ttyACM0` sumir duran
 gravação, use o modo manual BOOT+RST (seção 3) ou grave pelo Windows com esptool (seção 2),
 que é o caminho recomendado.
 
-## 5. Critérios deste teste (primeiro hardware — HV-09, parcial)
+## 5. Resultado da execução em hardware (17/12/2026)
+
+Status: **executado em hardware pelo agente, pendente de aceite do PO.**
+
+- Gravação: `pio run -e esp32c3_i2c_probe -t upload --upload-port /dev/ttyACM0` (usbipd)
+  → **SUCCESS**, hash verificado, reset automático. (A primeira tentativa, sem as flags de
+  USB CDC, gravou mas não mostrou saída do sketch; corrigido no próprio env da sonda.)
+- Serial: 20 s a 115200 via pyserial, com reconexão e reset por RTS; log local fora do Git
+  em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log` (2.792 bytes; não commitado).
+- Resultado: 5 varreduras de `0x01` a `0x7F` — **`NENHUM` dispositivo respondeu** (nem 0x68,
+  nem 0x69, nem qualquer outro endereço). Por isso **não houve leitura de `WHO_AM_I` nem CSV**:
+  taxa efetiva, valores de repouso e ruído **não foram medidos**.
+- Interpretação: o barramento I2C nos pinos GPIO4/GPIO5 não viu nenhum ACK; o problema não é
+  o endereço (0x69 também seria listado) e sim alimentação, fiação/pinos ou o próprio módulo.
+- A conferir fisicamente: LED de alimentação do módulo; 3,3 V entre VCC e GND no módulo;
+  continuidade dos jumpers; se SDA/SCL não estão trocados (SDA→GPIO4, SCL→GPIO5 no silkscreen
+  da Super Mini); se o módulo GY-521 aceita 3,3 V no VCC (alguns clones pedem 5 V no VCC do
+  regulador — não ligar 5 V nos pinos de lógica); AD0→GND; pull-ups I2C presentes.
+  Com a placa ligada, a sonda re-varre a cada 5 s: ao corrigir a fiação, a saída muda sozinha.
+
+## 6. Critérios deste teste (primeiro hardware — HV-09, parcial)
 
 **Passa (sonda):**
 - a placa é reconhecida e a sonda executa;
