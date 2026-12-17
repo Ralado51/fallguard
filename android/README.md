@@ -5,22 +5,61 @@ aparelho tiver**, declarando `available: false` quando ausente) em foreground se
 envelope v2 congelado em `contracts/v1.2/evidence-envelope.v2.json` e envia por HTTPS com
 heartbeat e fila local idempotente.
 
-> **Status: NÃO COMPILADO.** O ambiente onde este código foi escrito não tem JDK, Gradle nem
-> Android SDK; portanto o projeto **não foi compilado** e os testes JUnit **não foram
-> executados**. Nenhuma captura em aparelho físico foi feita: validação em dispositivo = **HV-11**
-> (pendente). O app **nunca** deve ser apresentado como captura `LIVE` validada sem essa
-> validação.
+> **Status: COMPILADO E TESTES JVM EXECUTADOS em 17/12/2026** (ver "Build verificado em
+> 17/12/2026" abaixo). Nenhuma captura em aparelho físico nem execução em emulador foi feita:
+> validação em dispositivo = **HV-11** (pendente). O app **nunca** deve ser apresentado como
+> captura `LIVE` validada sem essa validação.
 >
 > Produto experimental em modo TEST. **Não é dispositivo médico.** Sem validação clínica, sem
 > alegação de prevenção, eficácia ou superioridade.
 
-## O que foi verificado neste ambiente
+## Build verificado em 17/12/2026
+
+Ambiente: WSL2 Linux x86_64, toolchain instalada **fora do repositório** em
+`~/.local/fg-toolchain` por `android/scripts/install_toolchain_wsl.sh`:
+
+- Temurin JDK `17.0.21.1+2` (Adoptium API, build 17.0.21.1+2)
+- Android SDK command-line tools `12.0` (`commandlinetools-linux-11076708_latest.zip`);
+  pacotes instalados: `platform-tools`, `platforms;android-35`, `platforms;android-34`,
+  `build-tools;35.0.0`, `build-tools;34.0.0`
+- Gradle `8.9` (o `gradle-wrapper.jar` continua não versionado; usou-se o binário baixado)
+- AGP `8.7.3`, Kotlin `2.0.21`
+
+Comandos exatos (a partir da raiz do worktree):
+
+```bash
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"
+export ANDROID_SDK_ROOT="$HOME/.local/fg-toolchain/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+gradle -p android assembleDebug testDebugUnitTest --no-daemon --console=plain
+```
+
+Resultado real observado (saída do Gradle):
+
+- `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK gerado em
+  `android/app/build/outputs/apk/debug/app-debug.apk` (2.100.124 bytes; diretório `build/`
+  ignorado pelo git e **não versionado**).
+- `testDebugUnitTest`: **OK** — **26 testes, 0 falhas, 0 erros, 0 pulados**:
+  `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (4), `OutboxQueueTest` (9),
+  `WindowTest` (2).
+- Primeira tentativa de compilação já passou sem correções de código.
+
+O que **NÃO** foi verificado:
+
+- Instalação/execução em aparelho físico (Galaxy) ou emulador — **HV-11 pendente**.
+- Comportamento real de sensores, foreground service, notificações, permissões de runtime e
+  rede/TLS em dispositivo.
+- Build `release` (apenas `debug` foi compilado).
+- Os testes JVM cobrem apenas lógica pura; não exercitam `CaptureService`, `HttpSender`,
+  `FileOutboxStore` ou a UI.
+
+## O que foi verificado anteriormente (sem toolchain)
 
 - A fixture `app/src/test/resources/fixtures/envelope_v2_synthetic.json` (rotulada
   `SYNTHETIC`) foi parseada como JSON e validada contra o JSON Schema congelado
   `contracts/v1.2/evidence-envelope.v2.json` com o validador de `backend/tests/test_contracts_v12.py`
   (controle negativo: campo extra é rejeitado).
-- Nada além disso: compilação, testes JUnit e execução em aparelho **não foram** executados.
 
 ## Estrutura
 
@@ -53,7 +92,11 @@ android/
         └── WindowTest.kt           # taxa efetiva, picos, heurística
 ```
 
-## Build (quando houver JDK 17 + Android SDK)
+## Build (JDK 17 + Android SDK)
+
+Para instalar a toolchain no WSL fora do repositório:
+`bash android/scripts/install_toolchain_wsl.sh` (baixa Temurin JDK 17, Android command-line
+tools, platforms/build-tools 34/35 e Gradle 8.9 em `~/.local/fg-toolchain`).
 
 Pré-requisitos:
 
@@ -141,7 +184,8 @@ Caminhos padrão configuráveis em `AppConfig.kt`:
 
 ## Limitações conhecidas
 
-- **Não compilado** e **não testado em aparelho** neste ambiente (HV-11 pendente).
+- **Compilado (debug) e testes JVM passando** em 17/12/2026, mas **não testado em aparelho**
+  nem emulador (HV-11 pendente).
 - Android limita coleta em segundo plano: o serviço depende de foreground service ativo e de
   permissões concedidas pelo usuário; OEMs podem encerrar o serviço (bateria/otimizações).
 - Barômetro é opcional e declarado `available: false` quando ausente; escadas não são
