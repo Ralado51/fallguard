@@ -194,12 +194,14 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `ARDUINO_USB_CDC_ON_BOOT=1` (log serial no USB-C nativo da Super Mini; esp32c3 Flash
   91,4%, sobram 112.237 bytes; bench Flash 90,0%). Firmware principal **gravado em
   /dev/ttyACM0 em 17/12/2026** (upload SUCCESS, hash verificado): boot ok, sensor em 0x68
-  com `mpu_who_am_i=0x70`, mas o log mostrou `Wi-Fi indisponível; operação local apenas`
-  porque o `secrets.h` local estava só com o modelo de campos vazios; nada foi enviado ao
-  gateway (`GET /v1/v2/coverage` com `caregiver_token` → HTTP 200, `aggregate=NO_COVERAGE`,
-  `coverage=[]`). Fluxo de rede (Wi-Fi, NTP, TLS, heartbeat, evidência LIVE) **não
-  verificado em hardware** — aguarda `secrets.h` preenchido pelo PO e nova captura. Ainda
-  sem captura com inclinação manual para comparar.
+  com `mpu_who_am_i=0x70`. Com `secrets.h` só com o modelo (campos vazios), o log mostrou
+  `Wi-Fi indisponível; operação local apenas`; nada foi enviado ao gateway. Depois de o PO
+  preencher o `secrets.h` (17/12/2026, 2ª gravação, Flash 91,6%), o Wi-Fi **continuou sem
+  conectar** (`wifi:sta is connecting, return error` nas reconexões); `GET /v1/v2/coverage`
+  com `caregiver_token` → HTTP 200, `aggregate=NO_COVERAGE`, `coverage=[]`. Causa não
+  provada (SSID configurado não corresponde à única rede visível no Windows, 5 GHz; ESP32-C3
+  só opera em 2,4 GHz). Fluxo de rede (Wi-Fi, NTP, TLS, heartbeat, evidência LIVE) **não
+  verificado em hardware**. Ainda sem captura com inclinação manual para comparar.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
 - **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da
