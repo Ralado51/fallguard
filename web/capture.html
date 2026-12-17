@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- ADR-0003: nenhuma conexão fora da própria origem (API via proxy same-origin /v1). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>FallGuard — Captura web v1.2 (modo TESTE)</title>
+  </head>
+  <body>
+    <div id="capture-root"></div>
+    <script type="module" src="/src/capture/main.tsx"></script>
+  </body>
+</html>
