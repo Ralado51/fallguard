@@ -71,7 +71,8 @@ class QueueIdempotencyTest {
         assertEquals(1000, failed.nextAttemptAtMs)
 
         queue.markFailed("s", "e1", nowMs = 1000, baseMs = 1000, maxMs = 10_000)
-        assertEquals(2000, queue.all().single().nextAttemptAtMs)
+        // 2ª falha: backoff 2000 ms a partir de nowMs=1000 → 3000.
+        assertEquals(3000, queue.all().single().nextAttemptAtMs)
     }
 
     @Test

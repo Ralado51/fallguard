@@ -93,7 +93,8 @@ class LocalQueue(
         val attempts = current.attempts + 1
         val updated = current.copy(
             attempts = attempts,
-            nextAttemptAtMs = nowMs + Backoff.delayMs(attempts, baseMs, maxMs),
+            // 1ª falha (attempts == 1) agenda baseMs; 2ª agenda 2*baseMs; etc.
+            nextAttemptAtMs = nowMs + Backoff.delayMs(attempts - 1, baseMs, maxMs),
         )
         entries[k] = updated
         persist(updated)

@@ -13,8 +13,8 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 
 | Item | Status |
 |---|---|
-| Compilação (`gradlew assembleDebug`) | **NÃO COMPILADO** — este ambiente não tem JDK, Gradle nem Android SDK |
-| Testes unitários JUnit | **NÃO EXECUTADOS** — código versionado em `app/src/test/`, sem toolchain para rodar |
+| Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 17/12/2026 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
+| Testes unitários JUnit (`testDebugUnitTest`) | **28 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após correção de backoff na fila — ver abaixo) |
 | Execução em emulador Wear OS | **NÃO EXECUTADO** |
 | Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
 | Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
@@ -22,6 +22,57 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 
 Nada aqui foi executado em hardware real. Entradas de teste são **SINTÉTICAS** e servem só
 para lógica pura.
+
+## Build verificado em 17/12/2026
+
+Ambiente: WSL2 Linux x86_64, toolchain instalada **fora do repositório** em
+`~/.local/fg-toolchain` pelo script `android/scripts/install_toolchain_wsl.sh` (no worktree do
+app Android):
+
+- Temurin JDK `17.0.21.1+2` (Adoptium API, build 17.0.21.1+2)
+- Android SDK command-line tools `12.0` (`commandlinetools-linux-11076708_latest.zip`);
+  pacotes instalados: `platform-tools`, `platforms;android-34`, `platforms;android-35`,
+  `build-tools;34.0.0`, `build-tools;35.0.0`
+- Gradle `8.9` (o `gradle-wrapper.jar` continua não versionado; usou-se o binário baixado)
+- AGP `8.7.3`, Kotlin `2.0.21`
+
+Comandos exatos (a partir da raiz do worktree):
+
+```bash
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"
+export ANDROID_SDK_ROOT="$HOME/.local/fg-toolchain/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+gradle -p wear assembleDebug testDebugUnitTest --no-daemon --console=plain
+```
+
+Resultado real observado:
+
+- `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK gerado em
+  `wear/app/build/outputs/apk/debug/app-debug.apk` (7.016.034 bytes; diretório `build/`
+  ignorado pelo git e **não versionado**).
+- `testDebugUnitTest`: na 1ª execução, **28 testes, 1 falha**:
+  `QueueIdempotencyTest.dueRespectsBackoffAfterFailure` (`AssertionError at
+  QueueIdempotencyTest.kt:67`, `expected:<1> but was:<0>`), porque `LocalQueue.markFailed`
+  chamava `Backoff.delayMs(attempts)` (attempts já incrementado → 1ª falha esperava 2000 ms em
+  vez de 1000 ms). Corrigido para `Backoff.delayMs(attempts - 1)` em `LocalQueue.kt`
+  (1ª falha = 1 s, 2ª = 2 s, 4 s …), alinhado ao `BackoffTest` e ao app Android.
+- Após a correção de código, a 2ª execução falhou em `QueueIdempotencyTest.kt:74`
+  (`expected:<2000> but was:<3000>`): a expectativa do teste somava `nowMs=1000` ao backoff de
+  1 s em vez de 2 s. Corrigida a expectativa para `3000` (1000 + 2000), sem alterar o backoff.
+- 3ª execução: **OK** — `BUILD SUCCESSFUL` (exit 0), **28 testes, 0 falhas, 0 erros,
+  0 pulados**: `BackoffTest` (1), `ClockStateTest` (5), `EnvelopeBuilderTest` (6),
+  `ImuFallHeuristicTest` (4), `QueueIdempotencyTest` (6), `RateTrackerTest` (3),
+  `WatchFallEventTest` (3).
+
+O que **NÃO** foi verificado:
+
+- Execução em Galaxy Watch físico ou emulador Wear OS — **HV-07 pendente**.
+- Comportamento real de `SensorManager`, foreground service `dataSync`, Doze/AOD, bateria,
+  Data Layer (`VIA_PHONE`), TLS e permissões de runtime em dispositivo.
+- Build `release` (apenas `debug` foi compilado).
+- Os testes JVM cobrem apenas lógica pura; não exercitam `WearCollectorService`,
+  `WearSensorCollector`, transports nem a UI.
 
 ## Decisões de produto e contrato
 
@@ -58,7 +109,7 @@ para lógica pura.
   chave **`session_id|event_id`** (mesma chave de idempotência do contrato v2). Reenfileirar a
   mesma chave é ignorado. Tamanho limitado (`QUEUE_MAX_SIZE`, padrão 500); ao exceder, o mais
   antigo é descartado. Falha retentável agenda reenvio com backoff exponencial determinístico
-  (1 s × 2^tentativa, teto 300 s); falha permanente (HTTP 4xx de contrato) é descartada e
+  (1 s, 2 s, 4 s … = 1 s × 2^(tentativa−1), teto 300 s); falha permanente (HTTP 4xx de contrato) é descartada e
   contada. Drenagem a cada 5 s.
 - **Transporte configurável:** `HTTPS_DIRECT` (padrão; `HttpsURLConnection` com validação de
   certificado padrão da plataforma, sem `TrustManager` customizado, só `https://`) ou
@@ -163,24 +214,28 @@ wear/
         └── test/java/com/fallguard/wear/core/  (JUnit: envelope, fila, rótulo, clock_state, backoff, heurística, taxa)
 ```
 
-## Build (quando houver JDK/Android SDK)
+## Build (JDK 17 + Android SDK)
 
 Requisitos: **JDK 17**, **Android SDK** com Platform 34 e Build-Tools (via Android Studio
 ou `sdkmanager`), `ANDROID_HOME`/`ANDROID_SDK_ROOT` definido, Gradle 8.9 (ou Android Studio).
-O `gradle-wrapper.jar` não é versionado; gere o wrapper com `gradle wrapper --gradle-version 8.9`
-ou abra o projeto no Android Studio.
+O `gradle-wrapper.jar` não é versionado; use o `gradle` instalado (8.9+), gere o wrapper com
+`gradle wrapper --gradle-version 8.9`, ou rode o script de instalação da toolchain no WSL
+(`android/scripts/install_toolchain_wsl.sh`, no worktree Android), que instala tudo em
+`~/.local/fg-toolchain` fora do repositório.
 
 ```bash
 cd wear
-export ANDROID_HOME="$HOME/Android/Sdk"     # ajuste para o seu SDK
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"            # ajuste para o seu JDK 17
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"         # ajuste para o seu SDK
+export PATH="$JAVA_HOME/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
 # Opcional: aceitar licenças e instalar platform/build-tools
 # sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
 # Testes unitários JVM (lógica pura)
-./gradlew :app:testDebugUnitTest
+gradle :app:testDebugUnitTest --no-daemon
 
 # APK de debug
-./gradlew :app:assembleDebug
+gradle :app:assembleDebug --no-daemon
 # saída: app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -217,8 +272,9 @@ Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer 
 - `ClockStateTest` — `UNSYNCED`/`SYNCED`/`UNKNOWN`, expiração, offset, `observed_at`.
 - `BackoffTest`, `ImuFallHeuristicTest` (fixtures SINTÉTICAS), `RateTrackerTest`.
 
-**Estes testes não foram executados neste ambiente** (sem java/gradle). Fixtures sintéticas
-de teste não comprovam detecção em pessoas.
+**Estes testes foram executados em 17/12/2026** (JDK 17 + Gradle 8.9): 28 testes, 0 falhas
+(ver "Build verificado em 17/12/2026"). Fixtures sintéticas de teste não comprovam detecção em
+pessoas.
 
 ## Pendência de validação humana — HV-07 (física)
 
