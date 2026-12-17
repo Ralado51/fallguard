@@ -1,0 +1,27 @@
+{
+  "schema_version": "2.0",
+  "session_id": "SESSION_ID",
+  "device_id": "esp32c3-bench-fixture",
+  "device_kind": "ESP32_C3_MPU6050",
+  "body_position": "TRUNK",
+  "sensors": [
+    {
+      "sensor": "ACCEL",
+      "available": true,
+      "sampling_effective_hz": 50
+    },
+    {
+      "sensor": "GYRO",
+      "available": true,
+      "sampling_effective_hz": 50
+    }
+  ],
+  "clock_state": "SYNCED",
+  "sent_at": "2026-12-17T12:00:02.000Z",
+  "sequence": 1,
+  "active": true,
+  "quality": {
+    "state": "DEGRADED",
+    "reasons": ["synthetic_fixture_mode"]
+  }
+}
