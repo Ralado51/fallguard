@@ -3,7 +3,16 @@
  * Modo TESTE. Incidente de outra sessão é indistinguível de inexistente (404, RF25).
  */
 import { useEffect, useState } from "react";
-import { getTimeline, loadSession, type DemoSession, type Incident, type TimelineEntry } from "../api";
+import {
+  getIncidentSummary,
+  getTimeline,
+  loadSession,
+  type DemoSession,
+  type Incident,
+  type IncidentSummary,
+  type TimelineEntry,
+} from "../api";
+import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
@@ -14,6 +23,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
   const [session] = useState<DemoSession | null>(() => loadSession());
   const [incident, setIncident] = useState<Incident | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
+  const [summary, setSummary] = useState<IncidentSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,6 +35,14 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
         setIncident(r.incident);
         setTimeline(r.timeline);
         setError(null);
+        // Resumo é acessório: falha vira "sem resumo", nunca derruba a timeline.
+        getIncidentSummary(session, incidentId)
+          .then((s) => {
+            if (!cancelled) setSummary(s);
+          })
+          .catch(() => {
+            if (!cancelled) setSummary(null);
+          });
       })
       .catch((e) => {
         if (!cancelled) setError(String((e as Error).message || e));
@@ -106,6 +124,8 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                 </span>
               </div>
             </section>
+
+            {summary && <IncidentSummaryCard summary={summary} />}
 
             <section className="fg-section" aria-labelledby="timeline-title">
               <h2 id="timeline-title">Timeline (append-only)</h2>

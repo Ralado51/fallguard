@@ -51,6 +51,23 @@ export interface TimelineEntry {
   reasons: string[];
 }
 
+export interface SummaryFact {
+  text: string;
+  refs: string[];
+}
+
+/** RF29/RF30: resumo determinístico (não é IA) montado só com fatos da timeline. */
+export interface IncidentSummary {
+  summary_version: string;
+  rules_version: string;
+  kind: "DETERMINISTIC" | "OMITTED";
+  label: string;
+  incident_id: string;
+  provider: string;
+  facts: SummaryFact[];
+  limits: string[];
+}
+
 export interface EvidenceAck {
   status: "accepted" | "duplicate";
   event_id: string;
@@ -141,6 +158,15 @@ export async function getTimeline(
 ): Promise<{ incident: Incident; timeline: TimelineEntry[] }> {
   return (await call<{ incident: Incident; timeline: TimelineEntry[] }>(
     `/v1/incidents/${encodeURIComponent(incidentId)}/timeline`,
+    {},
+    session,
+  )).body;
+}
+
+/** RF29/RF30: resumo determinístico do incidente (não é IA; provedor externo desligado). */
+export async function getIncidentSummary(session: DemoSession, incidentId: string): Promise<IncidentSummary> {
+  return (await call<IncidentSummary>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/summary`,
     {},
     session,
   )).body;

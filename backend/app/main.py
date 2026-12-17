@@ -38,6 +38,7 @@ from .models import (
     TimelineEntry,
 )
 from .store import Conflict, Session, Store, _now
+from .summary import produce_summary
 from .validation import VALIDATION_VERSION, validate_semantics
 
 MAX_BODY_BYTES = 16 * 1024  # evidência é pequena; bloqueia payloads com mídia (ADR-0003)
@@ -393,3 +394,16 @@ def incident_timeline(incident_id: str, session: SessionDep, store: StoreDep) ->
         "incident": s.incident.model_dump(mode="json"),
         "timeline": [TimelineEntry.model_validate(e).model_dump(mode="json") for e in s.timeline],
     }
+
+
+@app.get("/v1/incidents/{incident_id}/summary")
+def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> dict:
+    """RF29/RF30: resumo DETERMINÍSTICO (não é IA), só com fatos da timeline e referências.
+
+    Provedor externo desligado por padrão; qualquer falha/timeout/saída inválida cai no
+    resumo determinístico (ou omitido). Nunca altera o incidente nem a timeline.
+    """
+    s = store.get_incident(session.session_id, incident_id)
+    if s is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
+    return produce_summary(s.incident, s.timeline).model_dump(mode="json")

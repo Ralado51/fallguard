@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   acknowledgeIncident,
   ApiError,
+  getIncidentSummary,
   getTimeline,
   loadSession,
   requestManualHelp,
@@ -22,9 +23,11 @@ import {
   type CoverageState,
   type DemoSession,
   type Incident,
+  type IncidentSummary,
   type TimelineEntry,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
+import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
@@ -71,6 +74,7 @@ export function CarePage() {
   const [lastOk, setLastOk] = useState<Date | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
+  const [summary, setSummary] = useState<IncidentSummary | null>(null);
   const [ended, setEnded] = useState(false);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -199,9 +203,23 @@ export function CarePage() {
 
   useEffect(() => {
     if (!session || !selected) return;
+    let cancelled = false;
     getTimeline(session, selected)
-      .then((r) => setTimeline(r.timeline))
+      .then((r) => {
+        if (!cancelled) setTimeline(r.timeline);
+      })
       .catch((e) => setCommError(String((e as Error).message)));
+    // Resumo determinístico é acessório: falha não derruba a timeline nem o painel.
+    getIncidentSummary(session, selected)
+      .then((s) => {
+        if (!cancelled) setSummary(s);
+      })
+      .catch(() => {
+        if (!cancelled) setSummary(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [session, selected, incidents]);
 
   return (
@@ -426,12 +444,22 @@ export function CarePage() {
                       <button
                         type="button"
                         className="fg-btn fg-btn-secondary"
-                        onClick={() => setSelected(selected === inc.incident_id ? null : inc.incident_id)}
+                        onClick={() => {
+                          const closing = selected === inc.incident_id;
+                          setSelected(closing ? null : inc.incident_id);
+                          if (closing) {
+                            setTimeline(null);
+                            setSummary(null);
+                          }
+                        }}
                         aria-expanded={selected === inc.incident_id}
                       >
                         {selected === inc.incident_id ? "Ocultar timeline" : "Ver timeline e evidências"}
                       </button>
                     </div>
+                    {selected === inc.incident_id && summary && (
+                      <IncidentSummaryCard summary={summary} testId="care-summary" />
+                    )}
                     {selected === inc.incident_id && timeline && (
                       <ol data-testid="timeline" className="fg-timeline">
                         {timeline.map((e, i) => (
