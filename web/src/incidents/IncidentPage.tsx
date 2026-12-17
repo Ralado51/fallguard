@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { getTimeline, loadSession, type DemoSession, type Incident, type TimelineEntry } from "../api";
+import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 
@@ -127,7 +128,9 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                     {e.type === "EVIDENCE" && e.evidence ? (
                       <>
                         evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
-                        {String(e.evidence.input_mode)}, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
+                        <InputModeBadge
+                          mode={String(e.evidence.input_mode) as "LIVE" | "REPLAY" | "SYNTHETIC"}
+                        />, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
                         <code>{String(e.evidence.detector_version)}</code>, qualidade{" "}
                         <code>{String((e.evidence as { quality?: { state?: string } }).quality?.state ?? "")}</code>)
                         {e.evidence.ordering === "out_of_order" && (

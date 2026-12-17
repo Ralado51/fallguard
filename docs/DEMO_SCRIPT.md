@@ -15,7 +15,7 @@ medidos — são apenas um roteiro de gravação). Corte só tempo morto.
 | 1 | Câmera/fala + `/` | 0:00–0:20 | Problema: pessoa idosa sozinha, cuidador; aviso de protótipo |
 | 2 | Repositório/`git log` | 0:20–0:50 | Passo a passo da construção e uso do Nexus (modelo/agente) |
 | 3 | `/` (início) | 0:50–1:00 | Hero, 3 passos, selos LIVE/REPLAY/SYNTHETIC e aviso |
-| 4 | `/demo` | 1:00–1:25 | Sessão isolada, pedido manual de teste, fluxo SYNTHETIC de um clique (se disponível) |
+| 4 | `/demo` | 1:00–1:25 | Sessão isolada, pedido manual de teste e botão “Rodar demonstração SYNTHETIC de um clique” (vai para `/care`) |
 | 5 | `/spike.html` | 1:25–2:10 | Entrada real/labels, qualidade, evidência e estado de entrega |
 | 6 | `/monitor` | 2:10–2:35 | Replay IMU SYNTHETIC, análise da janela e entrega |
 | 7 | `/care` | 2:35–3:15 | Cobertura, incidente em tempo real, check-in, reconhecer, resolver |
@@ -81,20 +81,25 @@ morto):
    é liberada; (d) se aparecer evidência candidata, mostrar o estado de entrega ("recebida
    pelo servidor → incidente …" ou "FALHA NA ENTREGA" se o backend estiver fora). Não forçar
    detecção: se a entrada real não gerar candidato, dizer que é um resultado negativo honesto.
-4. **`/monitor`:** escolher a fixture IMU sintética (`data/samples/synthetic-imu-impact.csv`,
+4. **`/care` (a partir do fluxo de um clique):** alternativa guiada — em `/demo`, clicar em
+   “Rodar demonstração SYNTHETIC de um clique”: ele envia uma evidência visual e uma IMU
+   SINTÉTICAS na mesma janela (fusão), abre `/care` com o incidente em CHECK_IN e a timeline
+   mostra `fusion:candidate_pair` e os selos **SYNTHETIC**; “Reiniciar demo” limpa o estado.
+   Deixar claro em voz alta que são dados SINTÉTICOS, não detecção real.
+5. **`/monitor`:** escolher a fixture IMU sintética (`data/samples/synthetic-imu-impact.csv`,
    gerada por `npm run fixtures`). Mostrar o selo **SYNTHETIC**, a análise da janela
    (taxa efetiva, pico de aceleração/angular, recuperação) e a entrega. Opcional: mostrar
    também uma janela inválida (gap) como **INVALID** com motivo (RF07).
-5. **`/care`:** mostrar a cobertura dos sensores (DISPONÍVEL/DEGRADADA/INDISPONÍVEL/SEM
+6. **`/care`:** mostrar a cobertura dos sensores (DISPONÍVEL/DEGRADADA/INDISPONÍVEL/SEM
    COBERTURA) e o incidente em tempo real. Demonstrar o ciclo: check-in de teste ("Estou
    bem" ou "Preciso de ajuda"), recebimento técnico automático no painel, "Reconhecer alerta"
    (dizer que não significa atendimento) e "Registrar resolução" com motivo.
-6. **`/incidents/{id}`:** abrir a timeline completa: evidência (fonte, modo, detector,
+7. **`/incidents/{id}`:** abrir a timeline completa: evidência (fonte, modo, detector,
    qualidade), fusão (regras usadas) e transições com ator, regra e horário.
-7. **`/benchmark`:** mostrar o selo **SYNTHETIC**, denominadores (6 FALL / 6 ADL), matriz
+8. **`/benchmark`:** mostrar o selo **SYNTHETIC**, denominadores (6 FALL / 6 ADL), matriz
    TP/FP/FN/TN, erros por cenário, comando de reprodução e limitações. Dizer que são
    cenários sintéticos e que não há dataset licenciado nem validação humana ainda.
-8. (Opcional) **Cobertura degradada:** parar a câmera/aba do spike e mostrar no `/care` o
+9. (Opcional) **Cobertura degradada:** parar a câmera/aba do spike e mostrar no `/care` o
    estado mudar para INDISPONÍVEL/SEM COBERTURA enquanto o incidente continua aberto.
 
 Não mostrar: token de sessão, `localStorage`, arquivo `.env`, prints de painel com dados

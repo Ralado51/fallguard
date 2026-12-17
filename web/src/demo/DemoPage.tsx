@@ -11,8 +11,10 @@ import {
   type DemoSession,
   type Incident,
 } from "../api";
+import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { runSyntheticDemoFlow } from "./syntheticFlow";
 
 function PoseIcon() {
   return (
@@ -82,6 +84,11 @@ export function DemoPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState<Incident | null>(null);
+  const [flow, setFlow] = useState<{
+    state: "idle" | "running" | "done" | "error";
+    step?: "vision" | "fusion" | "care";
+    incidentId?: string | null;
+  }>({ state: "idle" });
 
   useEffect(() => {
     if (session) return;
@@ -97,9 +104,27 @@ export function DemoPage() {
       setSession(await restartDemo(session));
       setManual(null);
       setError(null);
+      setFlow({ state: "idle" });
     } catch (e) {
       setError(`Não foi possível reiniciar: ${String((e as Error).message)}`);
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const runFlow = async () => {
+    if (!session) return;
+    setBusy(true);
+    setError(null);
+    setFlow({ state: "running", step: "vision" });
+    try {
+      const res = await runSyntheticDemoFlow(session, (step) => setFlow({ state: "running", step }));
+      setFlow({ state: "done", incidentId: res.incidentId });
+      // Fluxo guiado: segue para o painel do cuidador com o incidente já criado.
+      window.setTimeout(() => window.location.assign("/care"), 400);
+    } catch (e) {
+      setFlow({ state: "error" });
+      setError(`Falha no fluxo sintético: ${String((e as Error).message)}`);
       setBusy(false);
     }
   };
@@ -148,7 +173,7 @@ export function DemoPage() {
               {new Date(session.expires_at).toLocaleString("pt-BR", { hour12: false })}
             </p>
             <div className="fg-demo-actions">
-              <button type="button" className="fg-btn fg-btn-secondary" onClick={restart} disabled={busy}>
+              <button type="button" className="fg-btn fg-btn-secondary" data-testid="demo-reset" onClick={restart} disabled={busy}>
                 Reiniciar demo
               </button>
               <button
@@ -169,6 +194,50 @@ export function DemoPage() {
             )}
           </section>
         )}
+
+        <section aria-labelledby="demo-flow" className="fg-section-card" style={{ marginTop: 16 }}>
+          <h2 id="demo-flow" className="fg-card-title">Fluxo sintético de um clique (para demo gravada)</h2>
+          <p className="fg-muted" style={{ fontSize: 13 }}>
+            Usa evidências <InputModeBadge mode="SYNTHETIC" /> explicitamente rotuladas: uma visual e uma IMU na
+            mesma janela, enviadas ao backend real para demonstrar a fusão e abrir o incidente no painel do cuidador.
+            Não é detecção real nem validação em humanos.
+          </p>
+          <ol className="fg-demo-steps">
+            <li>
+              <span className="fg-chip">1</span> <strong>Captura</strong> — evidência visual <InputModeBadge mode="SYNTHETIC" />
+            </li>
+            <li>
+              <span className="fg-chip">2</span> <strong>Fusão</strong> — evidência IMU <InputModeBadge mode="SYNTHETIC" /> na
+              mesma sessão/sujeito e janela (fusion-rules-v1)
+            </li>
+            <li>
+              <span className="fg-chip">3</span> <strong>Cuidador</strong> — abre <code>/care</code> com o incidente em
+              CHECK_IN e a timeline com a fusão
+            </li>
+          </ol>
+          <div className="fg-demo-actions">
+            <button
+              type="button"
+              data-testid="demo-synthetic-flow"
+              className="fg-btn fg-btn-primary"
+              onClick={runFlow}
+              disabled={busy || !session}
+            >
+              Rodar demonstração SYNTHETIC de um clique
+            </button>
+          </div>
+          <p data-testid="demo-flow-status" role="status" aria-live="polite" style={{ marginTop: 10 }}>
+            {flow.state === "idle" && "Pronto para rodar o fluxo sintético."}
+            {flow.state === "running" &&
+              (flow.step === "vision"
+                ? "1/3 Captura SINTÉTICA: enviando evidência visual…"
+                : flow.step === "fusion"
+                  ? "2/3 Fusão: enviando evidência IMU SINTÉTICA…"
+                  : "3/3 Abrindo o painel do cuidador…")}
+            {flow.state === "done" && `Fluxo concluído · incidente ${flow.incidentId ?? "—"} · abrindo /care…`}
+            {flow.state === "error" && "Fluxo interrompido: veja o erro acima."}
+          </p>
+        </section>
 
         <section aria-labelledby="demo-steps" className="fg-section-card" style={{ marginTop: 16 }}>
           <h2 id="demo-steps" className="fg-card-title">Passo a passo da demonstração</h2>

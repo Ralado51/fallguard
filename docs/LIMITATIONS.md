@@ -166,6 +166,15 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
 
+## Fluxo SYNTHETIC de um clique em /demo
+
+- O botão “Rodar demonstração SYNTHETIC de um clique” gera evidências **SINTÉTICAS**
+  explicitamente rotuladas (visual + IMU na mesma janela), envia ao backend real para
+  demonstrar a fusão e abre `/care`. **Não é detecção real** nem validação em humanos; serve
+  para a demo gravada e para o teste E2E do fluxo completo (`demo-flow.spec.ts`).
+- “Reiniciar demo” limpa a sessão e o estado do fluxo; erro de backend aparece como alerta
+  visível sem navegar para `/care`.
+
 ## Qualidade e auditoria de dependências
 
 - Suíte completa executada **3 vezes seguidas** (backend pytest com PostgreSQL real, Vitest

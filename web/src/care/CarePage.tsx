@@ -25,6 +25,7 @@ import {
   type TimelineEntry,
 } from "../api";
 import { StreamError, streamSessionEvents } from "../sse";
+import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 
@@ -451,8 +452,10 @@ export function CarePage() {
                             {e.type === "EVIDENCE" && e.evidence ? (
                               <>
                                 evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
-                                {String(e.evidence.input_mode)}, fonte <code>{String(e.evidence.source_id)}</code>,
-                                detector <code>{String(e.evidence.detector_version)}</code>
+                                <InputModeBadge
+                                  mode={String(e.evidence.input_mode) as "LIVE" | "REPLAY" | "SYNTHETIC"}
+                                />, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
+                                <code>{String(e.evidence.detector_version)}</code>
                                 {e.evidence.ordering === "out_of_order" && (
                                   <>
                                     {" "}· <strong data-testid="evidence-out-of-order">fora de ordem</strong> (atraso{" "}
