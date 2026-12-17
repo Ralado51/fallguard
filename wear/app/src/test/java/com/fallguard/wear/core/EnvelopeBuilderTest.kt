@@ -120,11 +120,10 @@ class EnvelopeBuilderTest {
             deviceId = "galaxy-watch-test",
             sessionId = "session-test-1",
             observedAtMs = 1_766_000_000_000L,
+            sequence = 1,
+            active = true,
             clockSync = ClockSync(ClockState.UNSYNCED),
             capabilities = caps,
-            samplingEffectiveHz = 25.0,
-            transport = "HTTPS_DIRECT",
-            appVersion = "0.1.0-v1.2-dev",
         )
         val json = Heartbeat.toJson(payload)
         assertTrue(json.contains("\"device_kind\":\"WEAR_OS\""))

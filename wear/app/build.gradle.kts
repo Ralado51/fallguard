@@ -21,12 +21,14 @@ android {
         // Transporte: HTTPS_DIRECT (padrão) ou VIA_PHONE.
         buildConfigField("String", "TRANSPORT", "\"HTTPS_DIRECT\"")
         // Endpoint configurável em tempo de build; nunca aponta para host real versionado.
-        buildConfigField("String", "EVIDENCE_URL", "\"https://fallguard.example.invalid/v1.2/evidence\"")
-        buildConfigField("String", "HEARTBEAT_URL", "\"https://fallguard.example.invalid/v1.2/heartbeat\"")
+        // Rotas do gateway v1.2 (backend/app/gateway_v2.py).
+        buildConfigField("String", "EVIDENCE_URL", "\"https://fallguard.example.invalid/v1/v2/evidence\"")
+        buildConfigField("String", "HEARTBEAT_URL", "\"https://fallguard.example.invalid/v1/v2/coverage/heartbeat\"")
         // Integração opcional com evento nativo de queda do Health Services (desligada por padrão).
         buildConfigField("boolean", "HEALTH_SERVICES_FALL_ENABLED", "false")
-        // Heartbeat menos frequente que no celular por causa da bateria (ver README).
-        buildConfigField("long", "HEARTBEAT_INTERVAL_MS", "15000L")
+        // 2 s para não deixar a cobertura stale (6 s) / unavailable (12 s) no gateway v1.2;
+        // trade-off de bateria documentado no README.
+        buildConfigField("long", "HEARTBEAT_INTERVAL_MS", "2000L")
         // Amostragem padrão do SensorManager (Hz). Ver trade-offs de bateria no README.
         buildConfigField("int", "SAMPLING_HZ", "25")
         buildConfigField("int", "QUEUE_MAX_SIZE", "500")

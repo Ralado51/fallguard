@@ -25,47 +25,69 @@ class HeartbeatScheduler(private val intervalMs: Long = 2_000L) {
 }
 
 /**
- * Payload de heartbeat v2 do celular. Não é um evento de evidência (não tem `kind`);
- * alimenta a cobertura adaptativa por (device_id, sensor, body_position) no gateway v1.2.
- * Endpoint/rota v2 são da frente 4 (gateway) — caminho configurável no app.
+ * Payload de heartbeat v2 do celular conforme o contrato congelado
+ * `contracts/v1.2/heartbeat.v2.json` (POST /v1/v2/coverage/heartbeat).
+ * Sem campos extras (`additionalProperties: false` no gateway): `sensors` carrega
+ * `sensor`/`available`/`sampling_effective_hz` (sem `note`), e `quality` segue a regra
+ * VALID ⇒ reasons vazio; DEGRADED/INVALID ⇒ reasons não vazio.
  */
 object HeartbeatPayloadBuilder {
     fun build(
+        sessionId: String,
         deviceId: String,
         bodyPosition: String,
-        sourceId: String,
-        inputMode: String,
         sentAt: String,
         sequence: Long,
         active: Boolean,
         quality: Quality,
         clockSync: ClockSync,
         capabilities: List<SensorCapability>,
-        samplingEffectiveHz: Double?,
     ): String {
+        require(EnvelopeContract.ID_PATTERN.matches(sessionId)) { "session_id inválido" }
         require(deviceId.length in 1..80) { "device_id inválido" }
         require(bodyPosition in EnvelopeContract.BODY_POSITIONS) { "body_position inválido" }
-        require(inputMode in EnvelopeContract.INPUT_MODES) { "input_mode inválido" }
         require(EnvelopeContract.DATE_TIME.matches(sentAt)) { "sent_at inválido" }
+        require(sequence >= 0) { "sequence negativo" }
+        require(capabilities.isNotEmpty() && capabilities.size <= 8) { "sensors deve ter 1..8 itens" }
+        for (cap in capabilities) {
+            require(cap.sensor in EnvelopeContract.SENSORS) { "sensor inválido: ${cap.sensor}" }
+            cap.samplingEffectiveHz?.let {
+                require(it > 0.0 && it <= 1000.0) { "sampling_effective_hz fora de (0, 1000]" }
+            }
+        }
+        require(quality.state in EnvelopeContract.QUALITY_STATES) { "quality.state inválido" }
+        require(quality.reasons.size <= 16) { "quality.reasons > 16" }
+        require(quality.reasons.all { it.length <= 128 }) { "quality.reason longa demais" }
+        if (quality.state == "VALID") {
+            require(quality.reasons.isEmpty()) { "quality VALID exige reasons vazio" }
+        } else {
+            require(quality.reasons.isNotEmpty()) { "quality não VALID exige reasons não vazio" }
+        }
         val sb = StringBuilder(512)
         sb.append('{')
         sb.append("\"schema_version\":").append(Json.quote(EnvelopeContract.SCHEMA_VERSION))
-        sb.append(",\"heartbeat\":true")
+        sb.append(",\"session_id\":").append(Json.quote(sessionId))
         sb.append(",\"device_id\":").append(Json.quote(deviceId))
         sb.append(",\"device_kind\":").append(Json.quote(EnvelopeContract.DEVICE_KIND))
         sb.append(",\"body_position\":").append(Json.quote(bodyPosition))
-        sb.append(",\"source_id\":").append(Json.quote(sourceId))
-        sb.append(",\"input_mode\":").append(Json.quote(inputMode))
+        sb.append(",\"sensors\":").append(sensorsJson(capabilities))
+        sb.append(",\"clock_state\":").append(Json.quote(clockSync.state.name))
         sb.append(",\"sent_at\":").append(Json.quote(sentAt))
         sb.append(",\"sequence\":").append(sequence)
         sb.append(",\"active\":").append(active)
         sb.append(",\"quality\":").append(EnvelopeBuilder.qualityJson(quality))
-        sb.append(",\"clock_state\":").append(Json.quote(clockSync.state.name))
-        sb.append(",\"clock_sync\":").append(EnvelopeBuilder.clockSyncJson(clockSync))
-        sb.append(",\"capabilities\":").append(EnvelopeBuilder.capabilitiesJson(capabilities))
-        sb.append(",\"sampling_effective_hz\":")
-            .append(samplingEffectiveHz?.let { Json.number(it) } ?: "null")
         sb.append('}')
         return sb.toString()
     }
+
+    /** `sensors` do heartbeat: sem `note` (proibido pelo contrato congelado). */
+    private fun sensorsJson(caps: List<SensorCapability>): String =
+        caps.joinToString(",", "[", "]") { cap ->
+            val sb = StringBuilder("{")
+            sb.append("\"sensor\":").append(Json.quote(cap.sensor))
+            sb.append(",\"available\":").append(cap.available)
+            sb.append(",\"sampling_effective_hz\":")
+                .append(cap.samplingEffectiveHz?.let { Json.number(it) } ?: "null")
+            sb.append('}').toString()
+        }
 }
