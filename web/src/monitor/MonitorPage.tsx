@@ -8,6 +8,8 @@ import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type Evid
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { OutboxPanel } from "../ui/OutboxPanel";
+import { useOutbox } from "../ui/useOutbox";
 import { loadManifest } from "../samples";
 import type { SampleEntry } from "../samples";
 import { replayImuFile } from "../imu/replay";
@@ -28,6 +30,11 @@ export function MonitorPage() {
   const [verified, setVerified] = useState<boolean>(false);
   const seqRef = useRef(0);
   const streamIdRef = useRef(`imu-${crypto.randomUUID()}`);
+  // RF28 (experimental): fila local para quando a rede/backend cai.
+  const { items: outboxItems, enqueue } = useOutbox((item) => {
+    if (!session) throw new Error("sem sessão de demo");
+    return postEvidence(session, item.evidence);
+  });
 
   useEffect(() => {
     ensureSession()
@@ -81,7 +88,11 @@ export function MonitorPage() {
         // RF22: backend indisponível → falha visível, nunca confirmação falsa.
         const reason = String((e as Error).message || e);
         setDelivery({ state: "failed", reason });
-        setStatus("Falha ao entregar a evidência ao backend (nenhuma entrega confirmada).");
+        // RF28 (experimental): guarda na fila local; confirmação só após resposta do servidor.
+        enqueue(session.session_id, r.evidence as unknown as Record<string, unknown>);
+        setStatus(
+          "Falha ao entregar a evidência ao backend (nenhuma entrega confirmada); guardada na fila experimental (pendente).",
+        );
       }
     } catch (e) {
       setStatus(`Falha no replay IMU: ${String((e as Error).message)}`);
@@ -191,6 +202,7 @@ export function MonitorPage() {
             )}
           </section>
         )}
+        <OutboxPanel items={outboxItems} sessionId={session?.session_id} />
         <SiteFooter />
       </main>
     </>

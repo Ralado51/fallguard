@@ -20,6 +20,8 @@ import { visionHeartbeatQuality } from "../pose/heartbeat";
 import { cameraErrorMessage } from "./cameraError";
 import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { OutboxPanel } from "../ui/OutboxPanel";
+import { useOutbox } from "../ui/useOutbox";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 
@@ -66,6 +68,13 @@ export function SpikePosePage() {
   const [delivery, setDelivery] = useState<Record<string, Delivery>>({});
   const sessionRef = useRef<DemoSession | null>(null);
   const [sessionInfo, setSessionInfo] = useState<string>("conectando…");
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
+  // RF28 (experimental): fila local para quando a rede/backend cai.
+  const { items: outboxItems, enqueue } = useOutbox((item) => {
+    const s = sessionRef.current;
+    if (!s) throw new Error("sem sessão de demo");
+    return postEvidence(s, item.evidence);
+  });
   // Cobertura (RF11): heartbeat da modalidade VISÃO enquanto há fonte ativa.
   const qualityRef = useRef<QualityResult | null>(null);
   const streamIdRef = useRef(`vision-${crypto.randomUUID()}`);
@@ -109,6 +118,7 @@ export function SpikePosePage() {
     ensureSession()
       .then((s) => {
         sessionRef.current = s;
+        setSessionId(s.session_id);
         setSessionInfo(`${s.session_id} (sujeito fictício ${s.subject_ref})`);
       })
       .catch((e) => setSessionInfo(`indisponível: ${String((e as Error).message)}. Evidências ficarão só locais.`));
@@ -125,8 +135,12 @@ export function SpikePosePage() {
       .then((ack) =>
         setDelivery((d) => ({ ...d, [ev.event_id]: { state: ack.status, incidentId: ack.incident_id } })),
       )
-      .catch((e) => setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: String((e as Error).message) } })));
-  }, []);
+      .catch((e) => {
+        setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: String((e as Error).message) } }));
+        // RF28 (experimental): guarda na fila local; confirmação só após resposta do servidor.
+        enqueue(s.session_id, ev as unknown as Record<string, unknown>);
+      });
+  }, [enqueue]);
 
   /** Evidência SINTÉTICA explícita para testar o estado de entrega sem depender de detecção. */
   const sendSyntheticTest = useCallback(() => {
@@ -518,6 +532,7 @@ export function SpikePosePage() {
             })}
           </div>
         </section>
+        <OutboxPanel items={outboxItems} sessionId={sessionId} />
         <SiteFooter />
       </main>
     </>
