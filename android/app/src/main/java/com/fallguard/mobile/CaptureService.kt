@@ -268,17 +268,15 @@ class CaptureService : Service(), SensorEventListener {
         val caps = currentCapabilities()
         val seq = heartbeat.sequence + 1
         val payload = HeartbeatPayloadBuilder.build(
+            sessionId = sessionId,
             deviceId = deviceId,
             bodyPosition = bodyPosition,
-            sourceId = AppConfig.SOURCE_ID,
-            inputMode = if (AppConfig.LIVE_CAPTURE) "LIVE" else "SYNTHETIC",
             sentAt = isoUtc(System.currentTimeMillis()),
             sequence = seq,
             active = true,
             quality = Quality("VALID"),
             clockSync = clock,
             capabilities = caps,
-            samplingEffectiveHz = caps.firstOrNull { it.sensor == "ACCEL" }?.samplingEffectiveHz,
         )
         val result = try {
             sender.post(AppConfig.HEARTBEAT_PATH, payload)

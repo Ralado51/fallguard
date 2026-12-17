@@ -38,12 +38,16 @@ gradle -p android assembleDebug testDebugUnitTest --no-daemon --console=plain
 Resultado real observado (saída do Gradle):
 
 - `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK gerado em
-  `android/app/build/outputs/apk/debug/app-debug.apk` (2.100.124 bytes; diretório `build/`
+  `android/app/build/outputs/apk/debug/app-debug.apk` (2.100.924 bytes; diretório `build/`
   ignorado pelo git e **não versionado**).
-- `testDebugUnitTest`: **OK** — **26 testes, 0 falhas, 0 erros, 0 pulados**:
-  `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (4), `OutboxQueueTest` (9),
+- `testDebugUnitTest`: **OK** — **28 testes, 0 falhas, 0 erros, 0 pulados**:
+  `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (6), `OutboxQueueTest` (9),
   `WindowTest` (2).
-- Primeira tentativa de compilação já passou sem correções de código.
+- Reexecução em 17/12/2026 após alinhar as rotas ao gateway v1.2 (`/v1/v2/evidence`,
+  `/v1/v2/coverage/heartbeat`) e reescrever o payload de heartbeat para o contrato congelado
+  `contracts/v1.2/heartbeat.v2.json` (HeartbeatTest passou de 4 para 6 testes: payload exato,
+  regras de `quality` e rejeição de campos/entradas inválidas).
+- Compilado + testes JVM; **não testado em aparelho** (HV-11).
 
 O que **NÃO** foi verificado:
 
@@ -88,7 +92,7 @@ android/
         ├── OutboxQueueTest.kt      # idempotência, backoff, persistência, limite
         ├── EnvelopeBuilderTest.kt  # golden fixture, refs/rule_version, validação
         ├── ClockStateTest.kt       # SYNCED/UNSYNCED, tolerância, expiração
-        ├── HeartbeatTest.kt        # cadência 2 s, payload
+        ├── HeartbeatTest.kt        # cadência 2 s, payload heartbeat v2 congelado
         └── WindowTest.kt           # taxa efetiva, picos, heurística
 ```
 
@@ -165,22 +169,27 @@ seria necessária para frequência cardíaca). `usesCleartextTraffic="false"`.
 - Fila persistida a cada mutação e restaurada ao reiniciar o serviço (sobrevive a queda de
   rede/processo). Limite de 1.000 pendências: ao encher, a mais antiga é descartada e
   contabilizada em `droppedCount`; cache de 512 chaves confirmadas evita reenfileirar.
-- Heartbeat a cada 2 s (cadência do backend: heartbeat 2 s / stale 6 s / unavailable 12 s) com
-  `device_id`, `device_kind`, `body_position`, `capabilities`, `clock_state`/`clock_sync` e
-  qualidade — alimenta a cobertura adaptativa.
+- Heartbeat a cada 2 s (cadência do backend: heartbeat 2 s / stale 6 s / unavailable 12 s) no
+  formato `contracts/v1.2/heartbeat.v2.json` (sessão, dispositivo, posição, sensores,
+  `clock_state`, qualidade) — alimenta a cobertura adaptativa.
 - `clock_state` começa `UNSYNCED`/`NONE`; passa a `SYNCED`/`NETWORK` com `offset_ms` quando o
   cabeçalho HTTP `Date` do servidor está dentro de ±2 s, expirando em 15 min.
 
-## Integração com o gateway v1.2 (ponto aberto)
+## Integração com o gateway v1.2
 
-Caminhos padrão configuráveis em `AppConfig.kt`:
+Caminhos em `AppConfig.kt`, alinhados ao gateway v1.2 (`backend/app/gateway_v2.py`, atrás de
+`FG_V12_AGENTS=1`):
 
-- Evidência: `POST /v1/evidence` (o gateway v1.1 atual só aceita o schema v1; a rota v1.2 que
-  valida `schema_version: "2.0"` é entregue pela frente 4 — `backend/app/gateway*.py`). Ajustar
-  `EVIDENCE_PATH` se a frente 4 usar outro caminho.
-- Heartbeat: `POST /v1/coverage/heartbeat` com payload próprio `heartbeat: true`/`schema_version:
-  "2.0"` (não faz parte de `contracts/v1.2/evidence-envelope.v2.json`); a rota v1.2 também é da
-  frente 4. Ajustar `HEARTBEAT_PATH` na integração.
+- Evidência: `POST /v1/v2/evidence` (`EVIDENCE_PATH`) com o envelope v2 congelado em
+  `contracts/v1.2/evidence-envelope.v2.json`.
+- Heartbeat: `POST /v1/v2/coverage/heartbeat` (`HEARTBEAT_PATH`) com o payload congelado em
+  `contracts/v1.2/heartbeat.v2.json`: `schema_version: "2.0"`, `session_id`, `device_id`,
+  `device_kind: "PHONE_ANDROID"`, `body_position`, `sensors[]` (`sensor`, `available`,
+  `sampling_effective_hz`, sem `note`), `clock_state`, `sent_at`, `sequence`, `active` e
+  `quality {state, reasons}` (VALID ⇒ reasons vazio; DEGRADED/INVALID ⇒ reasons não vazio).
+- A rota v2 exige `Authorization: Bearer <token>` de sessão com papel `SUBJECT` (o token é o
+  mesmo digitado no app). Com a flag `FG_V12_AGENTS=0` as rotas respondem 404.
+- Ainda **não validado em aparelho**: envio real ao gateway v1.2 é HV-11.
 
 ## Limitações conhecidas
 

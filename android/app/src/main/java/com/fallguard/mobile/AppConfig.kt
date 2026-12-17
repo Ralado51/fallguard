@@ -8,8 +8,9 @@ object AppConfig {
     const val BASE_URL: String = BuildConfig.BASE_URL
     const val LIVE_CAPTURE: Boolean = BuildConfig.LIVE_CAPTURE
 
-    const val EVIDENCE_PATH = "/v1/evidence"
-    const val HEARTBEAT_PATH = "/v1/coverage/heartbeat"
+    // Rotas do gateway v1.2 (backend/app/gateway_v2.py).
+    const val EVIDENCE_PATH = "/v1/v2/evidence"
+    const val HEARTBEAT_PATH = "/v1/v2/coverage/heartbeat"
 
     const val HEARTBEAT_INTERVAL_MS = 2_000L
     const val WINDOW_MS = 5_000L
