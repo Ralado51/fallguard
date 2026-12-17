@@ -20,6 +20,11 @@
 		}
 	}
 
+	# Saúde do backend (mesmo contrato do nginx.conf e do healthcheck do Compose).
+	handle /healthz {
+		reverse_proxy backend:8000
+	}
+
 	# SPA: /demo, /monitor, /care, /incidents/{id} → index.html.
 	handle {
 		root * /srv
