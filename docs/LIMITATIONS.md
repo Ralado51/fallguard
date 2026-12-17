@@ -170,8 +170,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   Super Mini com MPU-6050, sem Wi-Fi/rede/segredos; compila (SUCCESS, RAM 4,7%, Flash
   23,9%). **Executada em hardware pelo agente em 17/12/2026 (pendente de aceite do PO):**
   gravação via usbipd em `/dev/ttyACM0` OK; o scan I2C 0x01..0x7F não encontrou **nenhum**
-  dispositivo (nem 0x68 nem 0x69), portanto não houve `WHO_AM_I`, CSV, taxa efetiva, repouso
-  ou ruído — log local fora do Git em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log`.
+  dispositivo (nem 0x68 nem 0x69) na 1ª captura nem na 2ª (após o PO refazer a solda do G),
+  portanto não houve `WHO_AM_I`, CSV, taxa efetiva, repouso ou ruído — logs locais fora do
+  Git em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log` e `serial-2026-12-17-2.log`.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
 - **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da

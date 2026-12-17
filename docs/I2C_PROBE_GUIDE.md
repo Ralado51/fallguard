@@ -195,11 +195,15 @@ Status: **executado em hardware pelo agente, pendente de aceite do PO.**
 - Gravação: `pio run -e esp32c3_i2c_probe -t upload --upload-port /dev/ttyACM0` (usbipd)
   → **SUCCESS**, hash verificado, reset automático. (A primeira tentativa, sem as flags de
   USB CDC, gravou mas não mostrou saída do sketch; corrigido no próprio env da sonda.)
-- Serial: 20 s a 115200 via pyserial, com reconexão e reset por RTS; log local fora do Git
-  em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log` (2.792 bytes; não commitado).
-- Resultado: 5 varreduras de `0x01` a `0x7F` — **`NENHUM` dispositivo respondeu** (nem 0x68,
-  nem 0x69, nem qualquer outro endereço). Por isso **não houve leitura de `WHO_AM_I` nem CSV**:
-  taxa efetiva, valores de repouso e ruído **não foram medidos**.
+- Serial: 20 s a 115200 via pyserial, com reconexão e reset por RTS; logs locais fora do
+  Git em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log` (1ª) e
+  `serial-2026-12-17-2.log` (2ª, após ressolda do G; ambos 2.792 bytes; não commitados).
+- Resultado (1ª captura, `serial-2026-12-17.log`): 5 varreduras de `0x01` a `0x7F` —
+  **`NENHUM` dispositivo respondeu** (nem 0x68, nem 0x69, nem qualquer outro endereço).
+- Resultado (2ª captura, `serial-2026-12-17-2.log`, após o PO refazer a solda do pino G):
+  5 varreduras de `0x01` a `0x7F` — **`NENHUM` dispositivo respondeu** novamente.
+- Por isso **não houve leitura de `WHO_AM_I` nem CSV**: taxa efetiva, valores de repouso e
+  ruído **não foram medidos** em nenhuma das capturas.
 - Interpretação: o barramento I2C nos pinos GPIO4/GPIO5 não viu nenhum ACK; o problema não é
   o endereço (0x69 também seria listado) e sim alimentação, fiação/pinos ou o próprio módulo.
 - A conferir fisicamente: LED de alimentação do módulo; 3,3 V entre VCC e GND no módulo;
