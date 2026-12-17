@@ -201,9 +201,12 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   com `caregiver_token` → HTTP 200, `aggregate=NO_COVERAGE`, `coverage=[]`. Causa não
   provada (SSID configurado não corresponde à única rede visível no Windows, 5 GHz; ESP32-C3
   só opera em 2,4 GHz). 3ª tentativa em 17/12/2026 após o PO corrigir o Wi-Fi no
-  `secrets.h` (recompilado; `serial-redacted-3.log`): Wi-Fi continua sem conectar. Fluxo de
-  rede (Wi-Fi, NTP, TLS, heartbeat, evidência LIVE) **não verificado em hardware**. Ainda
-  sem captura com inclinação manual para comparar.
+  `secrets.h` (recompilado; `serial-redacted-3.log`): Wi-Fi continua sem conectar. Em
+  17/12/2026, após correção do SSID para rede 2,4 GHz (`serial-redacted-4.log`): Wi-Fi
+  conectou, NTP `SYNCED`, heartbeat.v2 aceito e `GET /v1/v2/coverage` mostrou
+  `ESP32_C3_MPU6050`/`ACCEL`+`GYRO` `AVAILABLE` (age_s=0.18). Evidência v2 `LIVE`
+  (`POST /v1/v2/evidence`) **não exercitada** (sem impacto candidato; placa não agitada).
+  Ainda sem captura com inclinação manual para comparar.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
 - **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da
