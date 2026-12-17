@@ -5,7 +5,9 @@
  * Nada aqui deve ser apresentado como funcionando. A placa física e o firmware não foram
  * validados; validação em bancada = HV-09 (ver firmware/README.md).
  *
- * Contrato alvo: contracts/v1.2/evidence-envelope.v2.json (schema_version "2.0").
+ * Contratos alvo:
+ *   - contracts/v1.2/evidence-envelope.v2.json (schema_version "2.0") -> POST /v1/v2/evidence
+ *   - contracts/v1.2/heartbeat.v2.json (schema_version "2.0") -> POST /v1/v2/coverage/heartbeat
  *   device_kind = "ESP32_C3_MPU6050", body_position = "TRUNK", source = "IMU",
  *   capabilities = ACCEL + GYRO, clock_state/clock_sync via NTP, provenance LIVE somente em
  *   captura real do MPU-6050; build de bancada (-DFG_BENCH_FIXTURE_MODE=1) gera janela
@@ -74,6 +76,7 @@ static bool buttonPrevHelp = false;
 static bool buttonPrevOk = false;
 static ImuSample samples[MAX_WINDOW_SAMPLES];
 static int sampleCount = 0;
+static float lastEffectiveHz = NAN;  // última taxa efetiva medida em janela válida (NaN = sem medida)
 
 struct WindowFeatures {
   bool ok = false;
@@ -177,7 +180,8 @@ static String extractIncidentId(const String &resp) {
 
 static void heartbeatQuality(String &state, String &reasonsJson) {
   if (FG_BENCH_FIXTURE_MODE) {
-    state = "VALID";
+    // Contrato heartbeat v2: VALID exige reasons vazio; janela sintética não é sensor real.
+    state = "DEGRADED";
     reasonsJson = "[\"synthetic_fixture_mode\"]";
   } else if (!mpuReady) {
     state = "INVALID";
@@ -189,20 +193,32 @@ static void heartbeatQuality(String &state, String &reasonsJson) {
 }
 
 static void sendHeartbeat() {
+  const bool bench = FG_BENCH_FIXTURE_MODE != 0;
   String qualityState, qualityReasons;
   heartbeatQuality(qualityState, qualityReasons);
-  const String streamId = String("imu-") + bootId;
-  const String body =
-      String("{\"schema_version\":\"1.0\",\"modality\":\"IMU\",\"input_mode\":\"") +
-      (FG_BENCH_FIXTURE_MODE ? "SYNTHETIC" : "LIVE") + "\"," +
-      "\"source_id\":" + jsonString(FG_SOURCE_ID) + "," +
-      "\"stream_id\":" + jsonString(streamId) + "," +
-      "\"sent_at\":" + jsonString(isoTimestamp()) + "," +
-      "\"sequence\":" + String((unsigned long)heartbeatSeq++) + "," +
-      "\"active\":true,\"quality\":{\"state\":" + jsonString(qualityState) +
-      ",\"reasons\":" + qualityReasons + "}}";
-  const int code = httpsPostJson("/v1/coverage/heartbeat", body);
-  if (code != 200) Serial.printf("[fg] heartbeat HTTP %d\n", code);
+  const String bodyPosition = String(FG_BODY_POSITION).length() > 0 ? String(FG_BODY_POSITION)
+                                                                    : String(DEFAULT_BODY_POSITION);
+  HeartbeatV2Input hb;
+  hb.sessionId = FG_SESSION_ID;
+  hb.deviceId = FG_DEVICE_ID;
+  hb.deviceKind = DEVICE_KIND;
+  hb.bodyPosition = bodyPosition;
+  hb.accelAvailable = bench ? true : mpuReady;
+  hb.gyroAvailable = bench ? true : mpuReady;
+  hb.samplingEffectiveHz = lastEffectiveHz;
+  hb.clockState = ntpSynced ? "SYNCED" : "UNSYNCED";
+  hb.sentAt = isoTimestamp();
+  hb.sequence = heartbeatSeq++;
+  hb.active = true;
+  hb.qualityState = qualityState;
+  hb.qualityReasonsJson = qualityReasons;
+  const String body = buildHeartbeatV2(hb);
+  if (body.length() == 0) {
+    Serial.println("[fg] heartbeat v2 rejeitado localmente (contrato)");
+    return;
+  }
+  const int code = httpsPostJson("/v1/v2/coverage/heartbeat", body);
+  if (code != 200) Serial.printf("[fg] heartbeat v2 HTTP %d\n", code);
 }
 
 // Calcula as features do detector v1 sobre a janela coletada (heurística local, NÃO validada).
@@ -368,7 +384,7 @@ static void sendEvidence(const WindowFeatures &w) {
     Serial.println("[fg] envelope v2 rejeitado localmente (contrato)");
     return;
   }
-  const int code = httpsPostJson("/v1/evidence", body);
+  const int code = httpsPostJson("/v1/v2/evidence", body);
   Serial.printf("[fg] evidence v2 HTTP %d input_mode=%s provenance=%s\n", code,
                 in.inputMode.c_str(), in.provenanceMode.c_str());
   if (code == 201 || code == 200) {
@@ -440,6 +456,7 @@ static void serviceSampling() {
     const WindowFeatures w = computeWindowFeatures(samples, sampleCount);
     sampleCount = 0;
     windowStartMs = millis();
+    if (w.ok && w.sampleRateHz > 0.0f) lastEffectiveHz = w.sampleRateHz;
     if (w.ok && w.candidate && millis() - lastEventSentMs >= EVENT_COOLDOWN_MS) {
       if (FG_BENCH_FIXTURE_MODE || mpuReady) {
         if (WiFi.status() == WL_CONNECTED) {
@@ -465,7 +482,7 @@ void setup() {
 
   randomSeed(esp_random());
   char bootBuf[17];
-  snprintf(bootBuf, sizeof(bootBuf), "%08x%08x", (uint32_t)esp_random(), (uint32_t)esp_random());
+  snprintf(bootBuf, sizeof(bootBuf), "%08x%08x", (unsigned)esp_random(), (unsigned)esp_random());
   bootId = String(bootBuf);
   Serial.printf("[fg] boot_id=%s\n", bootId.c_str());
 

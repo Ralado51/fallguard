@@ -100,6 +100,11 @@ inline bool isAllowedBodyPosition(const String &pos) {
          pos == "POCKET" || pos == "HAND" || pos == "FULL_BODY" || pos == "UNKNOWN";
 }
 
+inline bool isAllowedDeviceKind(const String &kind) {
+  return kind == "PHONE_ANDROID" || kind == "WEAR_OS" || kind == "ESP32_C3_MPU6050" ||
+         kind == "WEBCAM" || kind == "REPLAY_FIXTURE";
+}
+
 // Declaração de capacidades do dispositivo (ACCEL + GYRO do MPU-6050; sem barômetro).
 inline String buildCapabilitiesJson(bool accelAvailable, bool gyroAvailable, float rateHz,
                                     bool syntheticFixture) {
@@ -196,6 +201,74 @@ inline String buildEnvelopeV2(const EnvelopeV2Input &in) {
   out += ",\"hardware_verified\":";
   out += in.hardwareVerified ? "true" : "false";
   out += "}}";
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Heartbeat v2 (contracts/v1.2/heartbeat.v2.json) -> POST /v1/v2/coverage/heartbeat.
+// Campos extras são proibidos pelo contrato: `sensors` NÃO leva `note` (diferente de
+// `capabilities` no envelope v2) e `received_at` é carimbado pelo servidor.
+// Regra do gateway v2: quality VALID exige reasons vazio; não VALID exige reasons não vazio.
+// ---------------------------------------------------------------------------
+struct HeartbeatV2Input {
+  String sessionId;
+  String deviceId;
+  String deviceKind;
+  String bodyPosition;
+  bool accelAvailable = false;
+  bool gyroAvailable = false;
+  float samplingEffectiveHz = NAN;  // NaN => null
+  String clockState;                // SYNCED / UNSYNCED / UNKNOWN
+  String sentAt;                    // ISO-8601 UTC
+  uint32_t sequence = 0;
+  bool active = true;
+  String qualityState;       // VALID / DEGRADED / INVALID
+  String qualityReasonsJson; // array JSON de strings (padrão "[]")
+};
+
+inline String buildHeartbeatV2(const HeartbeatV2Input &in) {
+  if (!isSafeId(in.sessionId, 80)) return "";
+  if (in.deviceId.length() == 0 || in.deviceId.length() > 80) return "";
+  if (!isAllowedDeviceKind(in.deviceKind)) return "";
+  if (!isAllowedBodyPosition(in.bodyPosition)) return "";
+  if (in.clockState != "SYNCED" && in.clockState != "UNSYNCED" && in.clockState != "UNKNOWN") {
+    return "";
+  }
+  if (in.sentAt.length() == 0 || in.sentAt.length() > 32) return "";
+  if (in.qualityState != "VALID" && in.qualityState != "DEGRADED" &&
+      in.qualityState != "INVALID") {
+    return "";
+  }
+  const String reasons =
+      in.qualityReasonsJson.length() > 0 ? in.qualityReasonsJson : String("[]");
+  const bool hasReasons = reasons != "[]";
+  if ((in.qualityState == "VALID") == hasReasons) return "";
+
+  const String rate = (isfinite(in.samplingEffectiveHz) && in.samplingEffectiveHz > 0.0f &&
+                      in.samplingEffectiveHz <= 1000.0f)
+                         ? jsonNumberOrNull(in.samplingEffectiveHz, 2)
+                         : String("null");
+  String out;
+  out.reserve(512);
+  out += "{\"schema_version\":\"2.0\"";
+  out += String(",\"session_id\":") + jsonString(in.sessionId);
+  out += String(",\"device_id\":") + jsonString(in.deviceId);
+  out += String(",\"device_kind\":") + jsonString(in.deviceKind);
+  out += String(",\"body_position\":") + jsonString(in.bodyPosition);
+  out += ",\"sensors\":[{\"sensor\":\"ACCEL\",\"available\":";
+  out += in.accelAvailable ? "true" : "false";
+  out += ",\"sampling_effective_hz\":" + rate;
+  out += "},{\"sensor\":\"GYRO\",\"available\":";
+  out += in.gyroAvailable ? "true" : "false";
+  out += ",\"sampling_effective_hz\":" + rate;
+  out += "}]";
+  out += String(",\"clock_state\":") + jsonString(in.clockState);
+  out += String(",\"sent_at\":") + jsonString(in.sentAt);
+  out += String(",\"sequence\":") + String((unsigned long)in.sequence);
+  out += ",\"active\":";
+  out += in.active ? "true" : "false";
+  out += String(",\"quality\":{\"state\":") + jsonString(in.qualityState);
+  out += ",\"reasons\":" + reasons + "}}";
   return out;
 }
 
