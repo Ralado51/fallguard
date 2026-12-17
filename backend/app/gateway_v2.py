@@ -48,6 +48,16 @@ V1_KINDS = frozenset(
 )
 MAX_MOBILITY_SAMPLES = 1200
 MIN_MOBILITY_SAMPLES = 10
+MAX_TREND_WINDOWS = 20
+GAIT_SCALAR_KEYS = (
+    "steps_candidate",
+    "cadence_spm",
+    "regularity_band",
+    "oscillation_index",
+    "window_s",
+    "candidate",
+)
+MOBILITY_TREND_NOTE = "candidato/experimental; sem rótulo clínico; não é diagnóstico"
 
 
 class HeartbeatSensor(BaseModel):
@@ -395,6 +405,76 @@ def coverage_v2(store: Store, session_id: str, now: datetime | None = None) -> d
     }
 
 
+def mobility_trends_v2(
+    store: Store,
+    session: Session,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Últimas janelas GAIT_WINDOW_SUMMARY da sessão + tendência candidata mínima.
+
+    Escopo de sessão (resolvida pelo token), nunca entre sujeitos/sessões. Baseline =
+    média das janelas anteriores do mesmo sujeito nesta sessão; tendência = regra
+    ``mobility_trend`` (métrica padrão cadence_spm) da janela mais recente contra essa
+    baseline. Com menos de 2 janelas, baseline/trend são null (nada é inventado).
+    """
+    now = now or _now()
+    with store.pool.connection() as conn:
+        rows = conn.cursor(row_factory=dict_row).execute(
+            "SELECT event_id, subject_ref, device_id, device_kind, body_position, input_mode, "
+            "received_at, record FROM v2_evidence "
+            "WHERE session_id=%s AND kind='GAIT_WINDOW_SUMMARY' "
+            "ORDER BY received_at DESC, event_id DESC LIMIT %s",
+            (session.session_id, MAX_TREND_WINDOWS),
+        ).fetchall()
+    rows = list(reversed(rows))  # ordem cronológica (mais antiga → mais recente)
+    windows: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
+    for r in rows:
+        record = r["record"] if isinstance(r["record"], dict) else {}
+        raw_features = record.get("features") if isinstance(record.get("features"), dict) else {}
+        features = {k: raw_features[k] for k in GAIT_SCALAR_KEYS if k in raw_features}
+        windows.append(
+            {
+                "event_id": r["event_id"],
+                "observed_at": record.get("observed_at"),
+                "received_at": r["received_at"].isoformat(),
+                "device_id": r["device_id"],
+                "device_kind": r["device_kind"],
+                "body_position": r["body_position"],
+                "input_mode": r["input_mode"],
+                "features": features,
+            }
+        )
+        records.append(
+            {
+                "subject_ref": r["subject_ref"],
+                "session_id": session.session_id,
+                "features": features,
+            }
+        )
+
+    baseline = None
+    trend = None
+    if len(records) >= 2:
+        baseline = mobility_rules.baseline_for_subject(
+            records[:-1], session.subject_ref, session_id=session.session_id
+        )
+        trend = mobility_rules.mobility_trend(
+            baseline, records[-1]["features"], subject_ref=session.subject_ref, metric="cadence_spm"
+        )
+    return {
+        "session_id": session.session_id,
+        "subject_ref": session.subject_ref,
+        "generated_at": now.isoformat(),
+        "rule_version": mobility_rules.RULE_VERSION,
+        "note": MOBILITY_TREND_NOTE,
+        "window_limit": MAX_TREND_WINDOWS,
+        "windows": windows,
+        "baseline": baseline,
+        "trend": trend,
+    }
+
+
 def build_v2_router() -> APIRouter:
     router = APIRouter(prefix="/v1/v2", tags=["v1.2"])
 
@@ -508,6 +588,15 @@ def build_v2_router() -> APIRouter:
             "note": "eventos candidatos/experimentais; sem rótulo clínico",
             "events": results,
         }
+
+    @router.get("/mobility/trends")
+    def get_mobility_trends(
+        request: Request,
+        principal: tuple[Session, str] = Depends(_v2_mobility_auth),
+    ) -> dict[str, Any]:
+        # Escopo de sessão (como GET /v1/v2/coverage): nunca aceita session_id de fora do token.
+        session, _role = principal
+        return mobility_trends_v2(_store(request), session)
 
     return router
 
