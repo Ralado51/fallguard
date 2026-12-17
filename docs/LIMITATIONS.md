@@ -192,16 +192,21 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   (os contratos v2 proíbem campos extras); os ambientes `esp32c3` e
   `esp32c3_bench_synthetic` passaram a usar `ARDUINO_USB_MODE=1` +
   `ARDUINO_USB_CDC_ON_BOOT=1` (log serial no USB-C nativo da Super Mini; esp32c3 Flash
-  91,4%, sobram 112.237 bytes; bench Flash 90,0%). Firmware principal **não gravado nem
-  testado em hardware** — aguarda `secrets.h` preenchido pelo PO. Ainda sem captura com
-  inclinação manual para comparar.
+  91,4%, sobram 112.237 bytes; bench Flash 90,0%). Firmware principal **gravado em
+  /dev/ttyACM0 em 17/12/2026** (upload SUCCESS, hash verificado): boot ok, sensor em 0x68
+  com `mpu_who_am_i=0x70`, mas o log mostrou `Wi-Fi indisponível; operação local apenas`
+  porque o `secrets.h` local estava só com o modelo de campos vazios; nada foi enviado ao
+  gateway (`GET /v1/v2/coverage` com `caregiver_token` → HTTP 200, `aggregate=NO_COVERAGE`,
+  `coverage=[]`). Fluxo de rede (Wi-Fi, NTP, TLS, heartbeat, evidência LIVE) **não
+  verificado em hardware** — aguarda `secrets.h` preenchido pelo PO e nova captura. Ainda
+  sem captura com inclinação manual para comparar.
   A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
   fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
 - **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da
   sonda usa `ARDUINO_USB_MODE=1` + `ARDUINO_USB_CDC_ON_BOOT=1` para `Serial` sair pela USB.
-  Os ambientes `esp32c3`/`esp32c3_bench_synthetic` do firmware principal não foram alterados
-  e ainda não têm essas flags — se forem gravados nessa placa, o log serial do sketch tende a
-  não aparecer na USB (só o log do ROM). Não verificado em hardware no firmware principal.
+  Os ambientes `esp32c3`/`esp32c3_bench_synthetic` do firmware principal também receberam
+  essas flags; em hardware (17/12/2026) o log do sketch apareceu na USB (boot, sensor e
+  aviso de Wi-Fi vistos na serial).
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
