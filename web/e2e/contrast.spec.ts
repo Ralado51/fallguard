@@ -233,3 +233,25 @@ test("contraste AA em todas as rotas no celular (390x844)", async ({ page }, tes
   await page.setViewportSize({ width: 390, height: 844 });
   await runAllRoutes(page, testInfo);
 });
+
+test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
+
+  await page.goto("/");
+  await checkRoute(page, testInfo, "home-en", "How it works in 3 steps");
+
+  await page.goto("/demo");
+  await expect(page.getByTestId("demo-session-id")).toContainText("session-", { timeout: 30_000 });
+  await checkRoute(page, testInfo, "demo-en", "One-click synthetic flow");
+
+  const s = await newSession(page);
+  const headers = { Authorization: `Bearer ${s.token}` };
+  const rv = await page.request.post("/v1/evidence", { data: visionEvidence(s), headers });
+  expect(rv.status()).toBe(201);
+  await installSession(page, s);
+
+  await page.goto("/care");
+  await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
+  await checkRoute(page, testInfo, "care-en", "Sensor coverage");
+});

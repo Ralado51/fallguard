@@ -4,6 +4,7 @@
  * referências internas de evidência (event_id).
  */
 import type { IncidentSummary } from "../api";
+import { useI18n } from "../i18n/useI18n";
 
 export function IncidentSummaryCard({
   summary,
@@ -12,14 +13,16 @@ export function IncidentSummaryCard({
   summary: IncidentSummary;
   testId?: string;
 }) {
+  const { t } = useI18n();
+  const label = t("summary.label");
   return (
-    <section data-testid={testId} className="fg-section-card" aria-label={summary.label}>
+    <section data-testid={testId} className="fg-section-card" aria-label={label}>
       <h3 className="fg-card-title" data-testid={`${testId}-label`}>
-        {summary.label}
+        {label}
       </h3>
       {summary.kind === "OMITTED" ? (
         <p data-testid={`${testId}-omitted`} className="fg-muted">
-          {summary.limits.join(" ")}
+          {t("summary.omitted")}
         </p>
       ) : (
         <>
@@ -38,7 +41,7 @@ export function IncidentSummaryCard({
             ))}
           </ul>
           <div data-testid={`${testId}-limits`} className="fg-muted" style={{ fontSize: 12 }}>
-            <strong>Limites e ausências:</strong>
+            <strong>{t("summary.limits")}</strong>
             <ul style={{ margin: "4px 0 0", paddingLeft: 20 }}>
               {summary.limits.map((l, i) => (
                 <li key={i}>{l}</li>

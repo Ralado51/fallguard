@@ -11,6 +11,7 @@ import {
   type DemoSession,
   type Incident,
 } from "../api";
+import { useI18n } from "../i18n/useI18n";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
@@ -55,31 +56,32 @@ function BenchmarkIcon() {
 const SCENARIOS = [
   {
     href: "/spike.html",
-    title: "Captura de pose",
+    title: "demo.scenario.pose.title",
     icon: <PoseIcon />,
-    text: "Vídeo autorizado (REPLAY/SYNTHETIC) ou webcam (LIVE) com pose estimada localmente no navegador.",
+    text: "demo.scenario.pose.text",
   },
   {
     href: "/monitor",
-    title: "Monitor IMU e cobertura",
+    title: "demo.scenario.imu.title",
     icon: <ImuIcon />,
-    text: "Replay da série inercial sintética, análise da janela e heartbeat de cobertura por modalidade.",
+    text: "demo.scenario.imu.text",
   },
   {
     href: "/care",
-    title: "Painel do cuidador",
+    title: "demo.scenario.care.title",
     icon: <CareIcon />,
-    text: "Cobertura, incidentes em tempo real, check-in de teste, reconhecimento e resolução na timeline.",
+    text: "demo.scenario.care.text",
   },
   {
     href: "/benchmark",
-    title: "Benchmark",
+    title: "demo.scenario.benchmark.title",
     icon: <BenchmarkIcon />,
-    text: "Métricas reproduzíveis apenas sobre cenários SINTÉTICOS autorais, com denominadores e limitações.",
+    text: "demo.scenario.benchmark.text",
   },
 ];
 
 export function DemoPage() {
+  const { t } = useI18n();
   const [session, setSession] = useState<DemoSession | null>(() => loadSession());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,11 +96,11 @@ export function DemoPage() {
     if (session) return;
     ensureSession()
       .then(setSession)
-      .catch((e) => setError(`Não foi possível iniciar a sessão de teste: ${String((e as Error).message)}`));
-  }, [session]);
+      .catch((e) => setError(t("demo.error.session", { error: String((e as Error).message) })));
+  }, [session, t]);
 
   const restart = async () => {
-    if (!confirm("Reiniciar a demo apaga todos os dados desta sessão de teste. Continuar?")) return;
+    if (!confirm(t("demo.confirm.restart"))) return;
     setBusy(true);
     try {
       setSession(await restartDemo(session));
@@ -106,7 +108,7 @@ export function DemoPage() {
       setError(null);
       setFlow({ state: "idle" });
     } catch (e) {
-      setError(`Não foi possível reiniciar: ${String((e as Error).message)}`);
+      setError(t("demo.error.restart", { error: String((e as Error).message) }));
     } finally {
       setBusy(false);
     }
@@ -124,7 +126,7 @@ export function DemoPage() {
       window.setTimeout(() => window.location.assign("/care"), 400);
     } catch (e) {
       setFlow({ state: "error" });
-      setError(`Falha no fluxo sintético: ${String((e as Error).message)}`);
+      setError(t("demo.error.flow", { error: String((e as Error).message) }));
       setBusy(false);
     }
   };
@@ -136,7 +138,7 @@ export function DemoPage() {
       setManual(await requestManualHelp(session, "pedido manual de teste"));
       setError(null);
     } catch (e) {
-      setError(`Falha no pedido manual: ${String((e as Error).message)}`);
+      setError(t("demo.error.manual", { error: String((e as Error).message) }));
     } finally {
       setBusy(false);
     }
@@ -144,17 +146,14 @@ export function DemoPage() {
 
   return (
     <>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <a className="skip-link" href="#conteudo">{t("skip")}</a>
       <SiteHeader />
       <main id="conteudo" tabIndex={-1} className="fg-page">
         <div role="status" aria-live="polite" className="fg-banner">
-          MODO TESTE · protótipo experimental · nenhum contato real é acionado · sem validação clínica
+          {t("banner.test")}
         </div>
-        <h1>Demonstração</h1>
-        <p className="fg-muted">
-          Protótipo experimental de identificação de possíveis quedas e coordenação de resposta. Nenhum contato real é
-          acionado; dados fictícios e sintéticos.
-        </p>
+        <h1>{t("demo.title")}</h1>
+        <p className="fg-muted">{t("demo.subtitle")}</p>
 
         {error && (
           <p data-testid="demo-error" role="alert" aria-live="assertive" className="fg-alert">
@@ -163,18 +162,22 @@ export function DemoPage() {
         )}
 
         {!session ? (
-          <p className="fg-card">Iniciando sessão de teste isolada (sem nome, telefone ou conta)…</p>
+          <p className="fg-card">{t("demo.session.loading")}</p>
         ) : (
-          <section aria-label="Sessão de teste" data-testid="demo-session" className="fg-section-card">
-            <h2 className="fg-card-title">Sessão de teste isolada</h2>
-            <p>
-              Sessão <code data-testid="demo-session-id">{session.session_id}</code> · sujeito fictício{" "}
-              <code>{session.subject_ref}</code> · sem dados pessoais · expira em{" "}
-              {new Date(session.expires_at).toLocaleString("pt-BR", { hour12: false })}
+          <section aria-label={t("demo.session.aria")} data-testid="demo-session" className="fg-section-card">
+            <h2 className="fg-card-title">{t("demo.session.title")}</h2>
+            <p data-testid="demo-session-id">
+              {t("demo.session.details", {
+                session: session.session_id,
+                subject: session.subject_ref,
+                expires: new Date(session.expires_at).toLocaleString(t("lang.label") === "Language" ? "en-US" : "pt-BR", {
+                  hour12: false,
+                }),
+              })}
             </p>
             <div className="fg-demo-actions">
               <button type="button" className="fg-btn fg-btn-secondary" data-testid="demo-reset" onClick={restart} disabled={busy}>
-                Reiniciar demo
+                {t("demo.reset")}
               </button>
               <button
                 type="button"
@@ -183,36 +186,32 @@ export function DemoPage() {
                 onClick={askHelp}
                 disabled={busy}
               >
-                <span aria-hidden="true">⚠</span> Pedir ajuda (teste, sem sensores)
+                <span aria-hidden="true">⚠</span> {t("demo.manual")}
               </button>
             </div>
             {manual && (
               <p data-testid="demo-manual-result" role="status" aria-live="polite" className="fg-card" style={{ marginTop: 12 }}>
-                Pedido manual registrado: incidente <code>{manual.incident_id}</code> · estado{" "}
-                <strong>{manual.status}</strong> · alerta de TESTE (nenhum contato real).
+                {t("demo.manual.result", { id: manual.incident_id, status: manual.status })}
               </p>
             )}
           </section>
         )}
 
         <section aria-labelledby="demo-flow" className="fg-section-card" style={{ marginTop: 16 }}>
-          <h2 id="demo-flow" className="fg-card-title">Fluxo sintético de um clique (para demo gravada)</h2>
+          <h2 id="demo-flow" className="fg-card-title">{t("demo.flow.title")}</h2>
           <p className="fg-muted" style={{ fontSize: 13 }}>
-            Usa evidências <InputModeBadge mode="SYNTHETIC" /> explicitamente rotuladas: uma visual e uma IMU na
-            mesma janela, enviadas ao backend real para demonstrar a fusão e abrir o incidente no painel do cuidador.
-            Não é detecção real nem validação em humanos.
+            {t("demo.flow.desc", { mode: "SYNTHETIC" })}
           </p>
           <ol className="fg-demo-steps">
             <li>
-              <span className="fg-chip">1</span> <strong>Captura</strong> — evidência visual <InputModeBadge mode="SYNTHETIC" />
+              <span className="fg-chip">1</span> {t("demo.flow.step1")} <InputModeBadge mode="SYNTHETIC" />
             </li>
             <li>
-              <span className="fg-chip">2</span> <strong>Fusão</strong> — evidência IMU <InputModeBadge mode="SYNTHETIC" /> na
-              mesma sessão/sujeito e janela (fusion-rules-v1)
+              <span className="fg-chip">2</span> {t("demo.flow.step2.before")} <InputModeBadge mode="SYNTHETIC" />{" "}
+              {t("demo.flow.step2.after")}
             </li>
             <li>
-              <span className="fg-chip">3</span> <strong>Cuidador</strong> — abre <code>/care</code> com o incidente em
-              CHECK_IN e a timeline com a fusão
+              <span className="fg-chip">3</span> {t("demo.flow.step3")}
             </li>
           </ol>
           <div className="fg-demo-actions">
@@ -223,42 +222,39 @@ export function DemoPage() {
               onClick={runFlow}
               disabled={busy || !session}
             >
-              Rodar demonstração SYNTHETIC de um clique
+              {t("demo.flow.button")}
             </button>
           </div>
           <p data-testid="demo-flow-status" role="status" aria-live="polite" style={{ marginTop: 10 }}>
-            {flow.state === "idle" && "Pronto para rodar o fluxo sintético."}
+            {flow.state === "idle" && t("demo.flow.idle")}
             {flow.state === "running" &&
               (flow.step === "vision"
-                ? "1/3 Captura SINTÉTICA: enviando evidência visual…"
+                ? t("demo.flow.vision")
                 : flow.step === "fusion"
-                  ? "2/3 Fusão: enviando evidência IMU SINTÉTICA…"
-                  : "3/3 Abrindo o painel do cuidador…")}
-            {flow.state === "done" && `Fluxo concluído · incidente ${flow.incidentId ?? "—"} · abrindo /care…`}
-            {flow.state === "error" && "Fluxo interrompido: veja o erro acima."}
+                  ? t("demo.flow.fusion")
+                  : t("demo.flow.care"))}
+            {flow.state === "done" && t("demo.flow.done", { id: flow.incidentId ?? "—" })}
+            {flow.state === "error" && t("demo.flow.error")}
           </p>
         </section>
 
         <section aria-labelledby="demo-steps" className="fg-section-card" style={{ marginTop: 16 }}>
-          <h2 id="demo-steps" className="fg-card-title">Passo a passo da demonstração</h2>
+          <h2 id="demo-steps" className="fg-card-title">{t("demo.steps.title")}</h2>
           <ol className="fg-demo-steps">
             <li>
-              <span className="fg-chip">1</span> <strong>Captura</strong> — abra <a href="/spike.html">a captura de pose</a>{" "}
-              e escolha um vídeo autorizado ou habilite a webcam.
+              <span className="fg-chip">1</span> {t("demo.steps.1")} <a href="/spike.html">/spike.html</a>
             </li>
             <li>
-              <span className="fg-chip">2</span> <strong>Monitor</strong> — em <a href="/monitor">/monitor</a>, use a série
-              IMU sintética e acompanhe a cobertura dos sensores.
+              <span className="fg-chip">2</span> {t("demo.steps.2")} <a href="/monitor">/monitor</a>
             </li>
             <li>
-              <span className="fg-chip">3</span> <strong>Cuidador</strong> — em <a href="/care">/care</a>, faça o check-in
-              de teste, reconheça o alerta e registre a resolução.
+              <span className="fg-chip">3</span> {t("demo.steps.3")} <a href="/care">/care</a>
             </li>
           </ol>
         </section>
 
         <section aria-labelledby="demo-scenarios" className="fg-section">
-          <h2 id="demo-scenarios">Cenários</h2>
+          <h2 id="demo-scenarios">{t("demo.scenarios.title")}</h2>
           <ul className="fg-scenario-grid">
             {SCENARIOS.map((s) => (
               <li key={s.href}>
@@ -267,8 +263,8 @@ export function DemoPage() {
                     {s.icon}
                   </span>
                   <span className="fg-scenario-body">
-                    <strong className="fg-scenario-title">{s.title}</strong>
-                    <span className="fg-scenario-text">{s.text}</span>
+                    <strong className="fg-scenario-title">{t(s.title)}</strong>
+                    <span className="fg-scenario-text">{t(s.text)}</span>
                   </span>
                 </a>
               </li>
@@ -277,8 +273,7 @@ export function DemoPage() {
         </section>
 
         <p className="fg-muted" style={{ fontSize: 12 }}>
-          A demonstração pública usa apenas dados fictícios/sintéticos. Nenhum dataset ou gravação humana é
-          redistribuído aqui.
+          {t("demo.note")}
         </p>
         <SiteFooter />
       </main>
