@@ -98,14 +98,22 @@ def test_rf15_user_requests_help_applies_test_alert_policy(client):
     assert "test_alert_no_real_contact" in tl[-1]["reasons"]
 
 
-def test_rf15_checkin_timeout_applies_test_alert_policy(client, app_client):
+def test_rf15_checkin_timeout_applies_test_alert_policy(client, app_client, db):
     s = new_session(client)
     inc_id = _incident(client, s)
     store = app_client.app.state.store
+    # Relógio virtual: desloca updated_at para +1 h para que o laço de background
+    # (relógio real) não dispute a transição durante o teste — antes o teste dependia
+    # de menos de 10 s de tempo de parede entre criar e aplicar o timeout.
+    base = datetime.now(UTC)
+    db.execute(
+        "UPDATE incidents SET updated_at = %s WHERE incident_id = %s",
+        (base + timedelta(hours=1), inc_id),
+    )
     # Antes do timeout (padrão 10 s): nada muda.
-    assert store.apply_checkin_timeouts(datetime.now(UTC) + timedelta(seconds=5)) == 0
+    assert store.apply_checkin_timeouts(base + timedelta(hours=1)) == 0
     assert client.get("/v1/incidents", headers=auth(s)).json()[0]["status"] == "CHECK_IN"
-    later = datetime.now(UTC) + timedelta(seconds=60)
+    later = base + timedelta(hours=1, seconds=60)
     assert store.apply_checkin_timeouts(later) >= 1
     inc = client.get("/v1/incidents", headers=auth(s)).json()[0]
     assert inc["incident_id"] == inc_id
