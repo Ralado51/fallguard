@@ -1,0 +1,49 @@
+# Decisão oficial do Product Owner — FallGuard v1.2
+
+Registro integral da decisão do PO recebida em 17/12/2026. Este documento é a autoridade
+para o trabalho da v1.2. O PRD v1.1 (`docs/PRD.md`) permanece **intacto** como baseline
+histórica; o rascunho da v1.2 está em `docs/PRD_v1.2.md`.
+
+## Decisão
+
+> DECISÃO OFICIAL DO PO — FallGuard v1.2 (leia docs/PO_DECISION_v1.2.md depois de criá-lo com o texto abaixo; o texto integral da decisão está no arquivo que o PO colou).
+
+### Regras desta execução
+
+- O PRD v1.1 (docs/PRD.md) fica INTACTO como baseline histórica. Crie docs/PRD_v1.2.md. Esta é a única exceção autorizada ao CLAUDE.md sobre o PRD; não edite o v1.1.
+- Não edite CLAUDE.md: proponha as mudanças necessárias (v1.2 como fonte para o trabalho novo) em docs/QUESTIONS_FOR_PO.md.
+- Commits locais e push SOMENTE em branches de desenvolvimento. NÃO faça merge na main nem deploy de produção (exigem aprovação do PO). Se o push de branches não for desejado, pare e pergunte.
+- Peça aprovação ao PO antes de: dados pessoais reais (localização), decisões de segurança, custos não autorizados, provedores externos pagos, operações irreversíveis. Prepare o código atrás de feature flag desligada e registre a pergunta.
+- Nada de LLM no caminho crítico de segurança. LLM (Gemini) não controla incidentes, não cancela alertas, não diagnostica. Chave só no servidor, nunca em arquivo versionado, log ou chat.
+- Nada de quedas humanas provocadas. Não declare prevenção, eficácia clínica nem superioridade. Não invente altitude, localização, sensores nem métricas. Rotule toda entrada LIVE/REPLAY/SYNTHETIC, com proveniência separada (fixture sintética, dataset licenciado, entrada física).
+- Toda funcionalidade nova atrás de flag e isolável; nenhum P0 pode regredir (suíte completa v1.1 verde em cada integração). Não invente consumo, velocidade ou desempenho dos agentes.
+
+### Passo 0 (você, antes de tudo)
+
+1. git tag v1.1-stable em aa89b03 (a baseline estável). Não mova esta tag.
+2. Crie docs/PO_DECISION_v1.2.md com a decisão do PO e docs/PRD_v1.2.md (rascunho) com: princípios, matriz de capacidades por dispositivo, arquitetura, RF31+ com critérios de aceite, estratégia de validação, riscos, plano por frentes. Use a proposta do assistente (resumo abaixo).
+3. Congele CONTRATOS COMPARTILHADOS antes de abrir as frentes, em contracts/v1.2/*.json + testes de contrato: envelope de evidência v2 (device_id, device_kind, body_position, clock_sync/clock_state, capabilities, sampling_effective_hz, quality, provenance, idempotência por (session_id, event_id)); eventos STAIR_CANDIDATE, STUMBLE_CANDIDATE, GAIT_WINDOW_SUMMARY, ACTIVITY_SEGMENT; capacidade/cobertura por dispositivo+sensor+posição; contrato do resumo LLM (entrada só de fatos estruturados com referências de evidência; saída validada). Defina dono de diretório por frente para evitar conflito.
+4. Crie branches/worktrees isolados (git worktree add ../fg-<frente> -b feat/<frente>) a partir de v1.1-stable e uma branch integration/v1.2. Registre dependências e critérios de integração em docs/V12_PLAN.md.
+
+### Frentes paralelas
+
+Cada uma com agente/sessão especializada, relatório de evidências verificáveis; tarefas dependentes de dispositivo físico ficam prontas e marcadas HV, sem bloquear as demais.
+
+1. **Android Mobile (android/):** app Kotlin que lê acelerômetro/giroscópio (e barômetro se existir) do Galaxy, envia o envelope v2 por HTTPS com heartbeat, fila local idempotente, coleta com foreground service; fixtures e testes unitários; build documentado (JDK/Android SDK). Se não compilar no ambiente, diga "não compilado".
+2. **Wear OS (wear/):** app Kotlin para o Galaxy Watch via SensorManager (sem Samsung Health Sensor SDK, que exige parceria); envio direto à rede ou via celular; evento nativo de queda via Health Services como evidência rotulada "algoritmo do relógio, não do FallGuard"; posição corporal = pulso; limites de bateria e segundo plano documentados.
+3. **Firmware ESP32 (firmware/):** compilar PlatformIO, ligar ao contrato v2, NTP/clock_state, TLS, heartbeat, botões, buzzer; roteiro de bancada para o PO (I2C 0x68, SDA/SCL, sem GPIO8/9). Marque tudo NÃO TESTADO até HV-09.
+4. **Arquitetura multiagente e fusão (backend/app/agents/):** agentes determinísticos orientados a eventos no mesmo processo FastAPI (sem microserviços): assinatura de eventos, memória compartilhada de evidências (Postgres), idempotência, rastreabilidade (regra+versão na timeline), controle de qualidade, sinais ausentes, identificação de dispositivo/posição, sincronização temporal, prevenção de contagem duplicada de atividades; fusion-rules-v2 pulso+tronco; cobertura adaptativa por dispositivo, sensor e posição. Backend v1.1 intacto atrás de flag.
+5. **Inteligência de mobilidade (backend/app/mobility/ + web):** passos, cadência, regularidade da marcha, oscilações, candidatos de tropeço, escadas (acelerômetro+barômetro quando houver), atividade/inatividade, referência individual e tendências. Tudo "candidato/experimental"; sem rótulo clínico. Validar offline com fixtures SINTÉTICAS e UCI HAR (confirme a licença na fonte oficial e registre em DATASET_CANDIDATES.md antes de usar; baixar dataset para fora do Git). Verifique disponibilidade e licença do FallAllD antes de qualquer uso (há indício de que arquivos de um registro do IEEE DataPort saíram do ar em 03/03/2026).
+6. **Geointeligência e rotas (backend/app/geo/):** localização OPCIONAL, atrás de flag, com consentimento explícito e política de retenção separada; comparação de trajetos por distância, inclinação e escadas mapeadas. Proponha fontes de mapa/elevação com licença e custo e peça aprovação do PO antes de qualquer provedor externo ou dado real; até lá, use fixtures SINTÉTICAS. Sem localização contínua por padrão.
+7. **LLM e experiência do usuário:** Gemini opcional (Q1(b) autorizada): feature flag, limites de consumo/custo, timeout, validação de saída, referências de evidência, fallback determinístico, política explícita dos dados enviados (só fatos estruturados de sessões de demonstração, sem nome/vídeo). Rótulo "gerado por IA". UX: cobertura por dispositivo, linha do tempo, tendências, tudo pt-BR e EN.
+8. **QA, segurança e auditoria independente:** agente que NÃO escreve código de feature; revisa contratos, flags, privacidade, regressão P0, claims proibidos (clínico/eficácia), segredos; roda a suíte completa da v1.1 em cada integração; relatório em docs/audit/. Durante auditoria, ele não altera arquivos de feature.
+
+### Integração e entrega
+
+- Até 19/12 integre em integration/v1.2 com regressão completa; reserve tempo para validação e submissão. Cada frente entrega: commits na branch, testes, e um relatório curto com "o que foi verificado / o que não foi".
+- Proteção: a versão submetida continua sendo v1.1-stable (+ flags desligadas) até o PO aprovar o merge/deploy.
+- Atualize TRACEABILITY (novos RF31–RF38, nível máximo 4 sem validação humana), LIMITATIONS e HUMAN_VALIDATION_BACKLOG (HVs novos: celular, relógio, placa, escadas, rotas). Não coloque no repositório prints, vídeos, datasets, chaves, .env nem dados pessoais.
+
+### Resumo da proposta (entrada para o PRD v1.2)
+
+Fase A celular como fonte IMU LIVE por HTTPS fundida com a webcam; Fase B ESP32-C3+MPU6050; Fase C Wear OS; D escadas/marcha em replay (UCI HAR CC BY 4.0, confirmar na fonte); E perfil longitudinal. RF31 celular IMU LIVE; RF32 fusão multissensor; RF33 adaptação a qualquer combinação; RF34 escadas candidato; RF35 marcha candidato; RF36 perfil individual; RF37 Wear OS; RF38 LLM de contexto. Referências: acelerômetro do relógio via SensorManager; barômetro não está na lista de sensores web do Chrome; harmonic ratio do tronco (AUC 0,81 em 73 idosos) e marcha em vida diária são medidas candidatas, sem alegação preditiva.

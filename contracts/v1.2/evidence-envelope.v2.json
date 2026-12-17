@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fallguard.local/contracts/v1.2/evidence-envelope.v2.json",
+  "title": "FallGuard v1.2 evidence/event envelope v2",
+  "description": "Envelope compartilhado entre Android, Wear OS, firmware ESP32, replay/fixtures e o gateway v1.2. Idempotência pelo par (session_id, event_id). received_at continua sendo carimbado pelo servidor. Entrada derivada (eventos de mobilidade) referencia evidências em refs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "session_id",
+    "subject_ref",
+    "device_id",
+    "device_kind",
+    "body_position",
+    "source",
+    "input_mode",
+    "source_id",
+    "observed_at",
+    "sequence",
+    "clock_state",
+    "clock_sync",
+    "capabilities",
+    "sampling_effective_hz",
+    "quality",
+    "kind",
+    "features",
+    "detector_version",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0" },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:\\-]{1,80}$",
+      "description": "Identificador do evento; idempotência = (session_id, event_id)."
+    },
+    "session_id": { "type": "string", "pattern": "^[A-Za-z0-9._:\\-]{1,80}$" },
+    "subject_ref": { "type": "string", "pattern": "^[A-Za-z0-9._:\\-]{1,80}$" },
+    "device_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "device_kind": {
+      "enum": ["PHONE_ANDROID", "WEAR_OS", "ESP32_C3_MPU6050", "WEBCAM", "REPLAY_FIXTURE"]
+    },
+    "body_position": {
+      "enum": ["WRIST", "TRUNK", "CHEST", "WAIST", "POCKET", "HAND", "FULL_BODY", "UNKNOWN"]
+    },
+    "source": { "enum": ["VISION", "IMU", "USER", "CAREGIVER", "SYSTEM"] },
+    "input_mode": { "enum": ["LIVE", "REPLAY", "SYNTHETIC"] },
+    "source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "clock_state": { "enum": ["SYNCED", "UNSYNCED", "UNKNOWN"] },
+    "clock_sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["SYNCED", "UNSYNCED", "UNKNOWN"] },
+        "source": { "enum": ["NTP", "NETWORK", "DEVICE", "NONE"] },
+        "offset_ms": { "type": "number" },
+        "synced_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "capabilities.v2.json#/$defs/SensorCapability" }
+    },
+    "sampling_effective_hz": {
+      "type": ["number", "null"],
+      "exclusiveMinimum": 0,
+      "maximum": 1000,
+      "description": "Taxa efetiva medida pelo dispositivo; null quando não se aplica (ex.: evento discreto)."
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["VALID", "DEGRADED", "INVALID"] },
+        "reasons": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 128 }
+        }
+      }
+    },
+    "kind": {
+      "enum": [
+        "POSSIBLE_POSTURE_TRANSITION",
+        "POSSIBLE_IMPACT_TRANSITION",
+        "NO_IMPACT_OBSERVED",
+        "POSSIBLE_IMPACT",
+        "STAIR_CANDIDATE",
+        "STUMBLE_CANDIDATE",
+        "GAIT_WINDOW_SUMMARY",
+        "ACTIVITY_SEGMENT"
+      ]
+    },
+    "features": {
+      "type": "object",
+      "maxProperties": 32,
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] },
+      "description": "Escalares curtos; sem mídia bruta. Campos por tipo de evento em events.v2.json."
+    },
+    "refs": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9._:\\-]{1,80}$" },
+      "description": "Evidências de origem (event_id) para eventos derivados; obrigatório e não vazio para STAIR_CANDIDATE, STUMBLE_CANDIDATE, GAIT_WINDOW_SUMMARY e ACTIVITY_SEGMENT."
+    },
+    "detector_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "rule_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "ref"],
+      "properties": {
+        "mode": { "enum": ["LIVE", "REPLAY", "SYNTHETIC"] },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dataset": { "type": "string", "maxLength": 128 },
+        "hardware_verified": { "type": "boolean" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": ["STAIR_CANDIDATE", "STUMBLE_CANDIDATE", "GAIT_WINDOW_SUMMARY", "ACTIVITY_SEGMENT"]
+          }
+        },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["refs", "rule_version"],
+        "properties": { "refs": { "minItems": 1 } }
+      }
+    }
+  ],
+  "x-idempotency-key": ["session_id", "event_id"],
+  "examples": [
+    {
+      "schema_version": "2.0",
+      "event_id": "evt-phone-0001",
+      "session_id": "SESSION_ID",
+      "subject_ref": "SUBJECT_REF",
+      "device_id": "galaxy-a54-demo",
+      "device_kind": "PHONE_ANDROID",
+      "body_position": "POCKET",
+      "source": "IMU",
+      "input_mode": "SYNTHETIC",
+      "source_id": "phone-imu-contract",
+      "observed_at": "2026-12-17T12:00:00.000Z",
+      "sequence": 1,
+      "clock_state": "UNSYNCED",
+      "clock_sync": { "state": "UNSYNCED", "source": "NONE" },
+      "capabilities": [
+        { "sensor": "ACCEL", "available": true, "sampling_effective_hz": 50 },
+        { "sensor": "GYRO", "available": true, "sampling_effective_hz": 50 },
+        { "sensor": "BARO", "available": false }
+      ],
+      "sampling_effective_hz": 50,
+      "quality": { "state": "VALID", "reasons": [] },
+      "kind": "POSSIBLE_IMPACT",
+      "features": {
+        "boot_id": "boot-0001",
+        "clock_state": "UNSYNCED",
+        "window_s": 1.5,
+        "sample_rate_hz": 50,
+        "accel_unit": "g",
+        "peak_accel_g": 4.3,
+        "free_fall_s": 0.25,
+        "post_impact_still_s": 1.2,
+        "orientation_change_deg": 78.5
+      },
+      "detector_version": "imu-rules-v1",
+      "provenance": { "mode": "SYNTHETIC", "ref": "fixture-sintetica-envelope-v2", "hardware_verified": false }
+    },
+    {
+      "schema_version": "2.0",
+      "event_id": "evt-gait-0001",
+      "session_id": "SESSION_ID",
+      "subject_ref": "SUBJECT_REF",
+      "device_id": "galaxy-a54-demo",
+      "device_kind": "PHONE_ANDROID",
+      "body_position": "POCKET",
+      "source": "SYSTEM",
+      "input_mode": "SYNTHETIC",
+      "source_id": "mobility-rules",
+      "observed_at": "2026-12-17T12:00:10.000Z",
+      "sequence": 2,
+      "clock_state": "SYNCED",
+      "clock_sync": { "state": "SYNCED", "source": "NETWORK", "offset_ms": 0 },
+      "capabilities": [
+        { "sensor": "ACCEL", "available": true, "sampling_effective_hz": 50 },
+        { "sensor": "BARO", "available": true, "sampling_effective_hz": 5 }
+      ],
+      "sampling_effective_hz": null,
+      "quality": { "state": "VALID", "reasons": [] },
+      "kind": "GAIT_WINDOW_SUMMARY",
+      "features": {
+        "steps_candidate": 12,
+        "cadence_spm": 104.0,
+        "regularity_band": "MEDIUM",
+        "oscillation_index": 0.21,
+        "window_s": 8.0
+      },
+      "refs": ["evt-phone-0001"],
+      "detector_version": "mobility-rules-v1",
+      "rule_version": "mobility-rules-v1",
+      "provenance": { "mode": "SYNTHETIC", "ref": "fixture-sintetica-envelope-v2", "hardware_verified": false }
+    }
+  ]
+}

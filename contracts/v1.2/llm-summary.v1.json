@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fallguard.local/contracts/v1.2/llm-summary.v1.json",
+  "title": "FallGuard v1.2 optional LLM context summary contract (input facts + validated output)",
+  "description": "O LLM recebe SOMENTE fatos estruturados com referências de evidência (sem nome, vídeo, áudio, localização ou dado pessoal) e devolve texto rotulado 'gerado por IA'. A saída é validada: chaves permitidas, toda afirmação com refs dentro do conjunto de refs de entrada, nenhum termo de ação, diagnóstico, classificação de risco ou recomendação clínica. O LLM não altera incidente, alerta ou timeline. Flag FG_LLM_ENABLED desligada por padrão.",
+  "$defs": {
+    "EventRef": { "type": "string", "pattern": "^[A-Za-z0-9._:\\-]{1,80}$" },
+    "Fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fact_id", "type", "at", "refs"],
+      "properties": {
+        "fact_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": {
+          "enum": [
+            "EVIDENCE",
+            "TRANSITION",
+            "FUSION",
+            "COVERAGE",
+            "SUMMARY",
+            "MOBILITY_CANDIDATE",
+            "USER_REQUEST",
+            "DEVICE"
+          ]
+        },
+        "at": { "type": "string", "format": "date-time" },
+        "text": { "type": "string", "maxLength": 280 },
+        "value": { "type": ["string", "number", "boolean", "null"] },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/EventRef" }
+        }
+      }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "session_id", "incident_id", "facts", "limits"],
+      "properties": {
+        "contract_version": { "const": "llm-summary-input-v1" },
+        "session_id": { "$ref": "#/$defs/EventRef" },
+        "incident_id": { "$ref": "#/$defs/EventRef" },
+        "facts": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/Fact" } },
+        "limits": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 280 }
+        }
+      }
+    },
+    "Statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "refs"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/EventRef" }
+        }
+      }
+    },
+    "Output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "label", "kind", "statements", "limits"],
+      "properties": {
+        "contract_version": { "const": "llm-summary-output-v1" },
+        "label": { "const": "gerado por IA" },
+        "kind": { "enum": ["AI_GENERATED", "DETERMINISTIC_FALLBACK", "OMITTED"] },
+        "statements": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/Statement" } },
+        "limits": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 280 }
+        },
+        "provider": { "enum": ["gemini", "deterministic", "none"] },
+        "model": { "type": "string", "maxLength": 80 }
+      }
+    }
+  },
+  "examples": [
+    {
+      "contract_version": "llm-summary-input-v1",
+      "session_id": "SESSION_ID",
+      "incident_id": "inc-0001",
+      "facts": [
+        {
+          "fact_id": "f1",
+          "type": "EVIDENCE",
+          "at": "2026-12-17T12:00:00.000Z",
+          "text": "Possível impacto (IMU, SYNTHETIC), qualidade VALID",
+          "refs": ["evt-phone-0001"]
+        },
+        {
+          "fact_id": "f2",
+          "type": "TRANSITION",
+          "at": "2026-12-17T12:00:01.000Z",
+          "text": "Incidente aberto em CHECK_IN",
+          "refs": ["incident:inc-0001"]
+        }
+      ],
+      "limits": ["Sem evidência de barômetro"]
+    },
+    {
+      "contract_version": "llm-summary-output-v1",
+      "label": "gerado por IA",
+      "kind": "AI_GENERATED",
+      "statements": [
+        {
+          "text": "Foi registrada uma evidência de possível impacto no pulso com qualidade VALID.",
+          "refs": ["evt-phone-0001"]
+        },
+        {
+          "text": "O incidente foi aberto em CHECK_IN.",
+          "refs": ["incident:inc-0001"]
+        }
+      ],
+      "limits": ["Sem evidência de barômetro"],
+      "provider": "gemini",
+      "model": "modelo-configurado-no-servidor"
+    }
+  ],
+  "x-validation-rules": {
+    "allowed_output_keys": ["contract_version", "label", "kind", "statements", "limits", "provider", "model"],
+    "statement_refs_must_subset_of_input_refs": true,
+    "forbidden_text_terms_pt": [
+      "diagnóstico",
+      "diagnostico",
+      "prescrever",
+      "prescrição",
+      "prescricao",
+      "tratamento",
+      "emergência médica",
+      "emergencia medica",
+      "recomendo",
+      "recomendação",
+      "recomendacao",
+      "classificação de risco",
+      "classificacao de risco",
+      "cancelar alerta",
+      "encerrar incidente",
+      "triagem"
+    ],
+    "forbidden_text_terms_en": [
+      "diagnosis",
+      "diagnose",
+      "prescribe",
+      "prescription",
+      "treatment",
+      "medical emergency",
+      "recommend",
+      "risk level",
+      "cancel alert",
+      "close incident",
+      "triage"
+    ]
+  }
+}
