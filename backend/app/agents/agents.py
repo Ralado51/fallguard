@@ -291,6 +291,10 @@ class AgentPipeline:
     def _state(self, session_id: str) -> _SessionState:
         return self._sessions.setdefault(session_id, _SessionState())
 
+    def evidence_for(self, session_id: str) -> list[tuple[EnvelopeV2, str | None]]:
+        """Evidências v2 já processadas nesta sessão (para fusão v2 antes da ingestão v1)."""
+        return list(self._sessions.get(session_id, _SessionState()).evidence)
+
     def process(
         self,
         data: dict[str, Any],
@@ -427,3 +431,68 @@ class AgentPipeline:
         report = adaptive_coverage(list(st.declarations.values()), st.heartbeats, now, self.policy)
         self._bus_results.setdefault((env.session_id, env.event_id), {})["coverage"] = report
         return [Trace("coverage", COVERAGE_V2_RULES_VERSION, report["aggregate"], tuple(report["reasons"][:8]))]
+
+    # --- persistência do estado (v2_agent_state) ------------------------------------
+    def export_state(self, session_id: str) -> dict[str, Any]:
+        """Serializa o estado da sessão para JSON (declarações, heartbeats, janelas e evidências)."""
+        st = self._sessions.get(session_id, _SessionState())
+        return {
+            "state_version": "agent-state-v1",
+            "declarations": [
+                {
+                    "device_id": d.device_id,
+                    "device_kind": d.device_kind,
+                    "body_position": d.body_position,
+                    "sensor": d.sensor,
+                    "available": d.available,
+                }
+                for d in st.declarations.values()
+            ],
+            "heartbeats": [
+                {
+                    "device_id": k[0],
+                    "sensor": k[1],
+                    "body_position": k[2],
+                    "last_seen_at": v.last_seen_at.isoformat(),
+                    "active": v.active,
+                    "quality_state": v.quality_state,
+                }
+                for k, v in st.heartbeats.items()
+            ],
+            "activity_windows": [
+                {"key": list(k), "owner": owner} for k, owner in st.activity_windows.items()
+            ],
+            "evidence": [
+                {"envelope": env.model_dump(mode="json"), "incident_id": inc_id}
+                for env, inc_id in st.evidence[-200:]
+            ],
+        }
+
+    def import_state(self, session_id: str, state: dict[str, Any] | None) -> None:
+        """Restaura o estado previamente persistido (tolerante a estado ausente/antigo)."""
+        if not state:
+            return
+        st = _SessionState()
+        for d in state.get("declarations", []):
+            st.declarations[(d["device_id"], d["body_position"], d["sensor"])] = SensorDeclaration(
+                device_id=d["device_id"],
+                device_kind=d["device_kind"],
+                body_position=d["body_position"],
+                sensor=d["sensor"],
+                available=bool(d["available"]),
+            )
+        for hb in state.get("heartbeats", []):
+            st.heartbeats[(hb["device_id"], hb["sensor"], hb["body_position"])] = SensorHeartbeat(
+                last_seen_at=datetime.fromisoformat(hb["last_seen_at"]),
+                active=bool(hb["active"]),
+                quality_state=hb["quality_state"],
+            )
+        for aw in state.get("activity_windows", []):
+            key = tuple(aw["key"])
+            st.activity_windows[key] = aw["owner"]
+        for ev in state.get("evidence", []):
+            try:
+                st.evidence.append((EnvelopeV2.model_validate(ev["envelope"]), ev.get("incident_id")))
+            except Exception:
+                continue
+        self._sessions[session_id] = st

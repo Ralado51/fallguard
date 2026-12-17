@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fallguard.local/contracts/v1.2/heartbeat.v2.json",
+  "title": "FallGuard v1.2 heartbeat v2 (device + sensor + body position)",
+  "description": "Heartbeat enviado por Android, Wear OS, firmware e captura web para POST /v1/v2/coverage/heartbeat. `received_at` é carimbado pelo servidor (proibido no payload). Declara capacidade (available=false vira NOT_SUPPORTED) e mantém vivo o sensor por dispositivo+posição. Cobertura avaliada por coverage-rules-v2 com limiares de engenharia (6 s degradado, 12 s indisponível).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "session_id",
+    "device_id",
+    "device_kind",
+    "body_position",
+    "sensors",
+    "clock_state",
+    "sent_at",
+    "sequence",
+    "active",
+    "quality"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0" },
+    "session_id": { "type": "string", "pattern": "^[A-Za-z0-9._:\\-]{1,80}$" },
+    "device_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "device_kind": {
+      "enum": ["PHONE_ANDROID", "WEAR_OS", "ESP32_C3_MPU6050", "WEBCAM", "REPLAY_FIXTURE"]
+    },
+    "body_position": {
+      "enum": ["WRIST", "TRUNK", "CHEST", "WAIST", "POCKET", "HAND", "FULL_BODY", "UNKNOWN"]
+    },
+    "sensors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sensor", "available"],
+        "properties": {
+          "sensor": { "enum": ["ACCEL", "GYRO", "BARO", "CAMERA", "POSE"] },
+          "available": { "type": "boolean" },
+          "sampling_effective_hz": {
+            "type": ["number", "null"],
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "clock_state": { "enum": ["SYNCED", "UNSYNCED", "UNKNOWN"] },
+    "sent_at": { "type": "string", "format": "date-time" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "active": { "type": "boolean" },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["VALID", "DEGRADED", "INVALID"] },
+        "reasons": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 128 }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "2.0",
+      "session_id": "SESSION_ID",
+      "device_id": "galaxy-a54-demo",
+      "device_kind": "PHONE_ANDROID",
+      "body_position": "POCKET",
+      "sensors": [
+        { "sensor": "ACCEL", "available": true, "sampling_effective_hz": 50 },
+        { "sensor": "GYRO", "available": true, "sampling_effective_hz": 50 },
+        { "sensor": "BARO", "available": false, "sampling_effective_hz": null }
+      ],
+      "clock_state": "UNSYNCED",
+      "sent_at": "2026-12-17T12:00:00.000Z",
+      "sequence": 1,
+      "active": true,
+      "quality": { "state": "VALID", "reasons": [] }
+    }
+  ]
+}

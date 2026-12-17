@@ -18,8 +18,9 @@ ENVELOPE = V12 / "evidence-envelope.v2.json"
 EVENTS = V12 / "events.v2.json"
 CAPABILITIES = V12 / "capabilities.v2.json"
 LLM = V12 / "llm-summary.v1.json"
+HEARTBEAT = V12 / "heartbeat.v2.json"
 
-FILES = [ENVELOPE, EVENTS, CAPABILITIES, LLM]
+FILES = [ENVELOPE, EVENTS, CAPABILITIES, LLM, HEARTBEAT]
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -286,3 +287,21 @@ def test_all_contract_files_are_tracked_in_git():
             text=True,
         )
         assert r.returncode == 0, f"contrato não versionado: {rel}"
+
+
+def test_heartbeat_v2_contract_is_frozen_and_serverside_received_at():
+    schema = _load(HEARTBEAT)
+    ex = schema["examples"][0]
+    _validate(schema, ex, schema)
+    for field in ("schema_version", "session_id", "device_id", "device_kind", "body_position", "sensors",
+                  "clock_state", "sent_at", "sequence", "active", "quality"):
+        assert field in schema["required"]
+        bad = {k: v for k, v in ex.items() if k != field}
+        with pytest.raises(AssertionError):
+            _validate(schema, bad, schema)
+    with pytest.raises(AssertionError):
+        _validate(schema, {**ex, "received_at": "2026-12-17T12:00:01Z"}, schema)
+    with pytest.raises(AssertionError):
+        _validate(schema, {**ex, "body_position": "KNEE"}, schema)
+    baro = [s for s in ex["sensors"] if s["sensor"] == "BARO"][0]
+    assert baro["available"] is False

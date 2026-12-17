@@ -16,6 +16,8 @@ from .models import EvidenceAck, EvidenceIn
 from .store import Conflict, Session, Store, _now
 
 MAX_BODY_BYTES = 16 * 1024  # evidência é pequena; bloqueia payloads com mídia (ADR-0003)
+# Janela IMU de mobilidade (v1.2, FG_V12_MOBILITY): até 1200 amostras escalares, sem mídia.
+MOBILITY_MAX_BODY_BYTES = 64 * 1024
 
 
 async def limit_body_size(request: Request, call_next):
@@ -24,14 +26,15 @@ async def limit_body_size(request: Request, call_next):
     Lê em blocos e aborta ao passar de MAX_BODY_BYTES, sem bufferizar o corpo inteiro
     (cobre também Content-Length ausente/chunked). O corpo aceito é reexposto ao handler.
     """
+    limit = MOBILITY_MAX_BODY_BYTES if request.url.path == "/v1/v2/mobility/analyze" else MAX_BODY_BYTES
     if request.method in {"POST", "PUT", "PATCH"}:
         declared = request.headers.get("content-length")
-        if declared is not None and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        if declared is not None and declared.isdigit() and int(declared) > limit:
             return JSONResponse({"detail": "payload muito grande"}, status_code=413)
         body = bytearray()
         async for chunk in request.stream():
             body.extend(chunk)
-            if len(body) > MAX_BODY_BYTES:
+            if len(body) > limit:
                 return JSONResponse({"detail": "payload muito grande"}, status_code=413)
         request._body = bytes(body)  # Starlette usa este cache em request.body()/json()
     return await call_next(request)

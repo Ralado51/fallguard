@@ -363,3 +363,9 @@ def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> 
 from .agents.router import build_router as _build_agents_router  # noqa: E402
 
 app.include_router(_build_agents_router(), dependencies=[Depends(current_principal)])
+
+
+# --- v1.2 gateway v2 (FG_V12_AGENTS, padrão desligada; 404 antes da autenticação) ---
+from .gateway_v2 import build_v2_router as _build_v2_router  # noqa: E402
+
+app.include_router(_build_v2_router())
