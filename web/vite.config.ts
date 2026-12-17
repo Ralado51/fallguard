@@ -15,8 +15,8 @@ export default defineConfig({
   test: { include: ['src/**/*.test.ts'] },
   build: {
     rollupOptions: {
-      // Página do spike de pose (G0) como segunda entrada.
-      input: { main: 'index.html', spike: 'spike.html' },
+      // Página do spike de pose (G0) e captura web v1.2 como entradas adicionais.
+      input: { main: 'index.html', spike: 'spike.html', capture: 'capture.html' },
     },
   },
 })
