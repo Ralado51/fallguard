@@ -461,3 +461,11 @@ Todas as flags v1.2 estão desligadas por padrão (`FG_V12_AGENTS`, `FG_V12_MOBI
 - **UX web v1.2 (corte registrado):** a frente 7 não entregou as telas web de cobertura por
   dispositivo, linha do tempo e tendências em pt-BR/EN. O que existe é a UI da v1.1 (com o
   seletor EN opcional). Não há alegação de cobertura de UX v1.2.
+- **Auditoria independente:** relatório em `docs/audit/2026-12-17-v1.2.md` (frente 8). Achados
+  não bloqueantes para a v1.1 submetida (flags desligadas): `FG_V12_MOBILITY` é lida pela
+  função `mobility_enabled()` mas nenhum caminho de produção a consulta (módulo não montado);
+  o router dos agentes é incluído na app mesmo com a flag desligada (autenticado; sem token
+  retorna 401 antes do 404); estado dos agentes é um singleton em memória sem limite de
+  sessões; `/evaluate` não restringe papel além de exigir sessão; `FG_SOURCE_ID` do template
+  do firmware usa prefixo `wear-`; o fallback determinístico do contrato LLM mantém o rótulo
+  `gerado por IA` com nota em `limits`.

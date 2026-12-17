@@ -72,7 +72,7 @@ fundação (contratos v1.2)
 | `FG_V12_MOBILITY` | backend | `0` | eventos candidatos de mobilidade (passos, cadência, tropeço, escadas, atividade, tendências) |
 | `FG_V12_GEO` | backend | `0` | comparação de trajetos com consentimento explícito (fixtures sintéticas até Q11) |
 | `FG_LLM_ENABLED` | backend | `0` | resumo opcional via Gemini (requer chave no servidor e aprovação de custo Q10) |
-| `VITE_V12_UX` | web | `0` | cartões de cobertura por dispositivo, linha do tempo e tendências v1.2 |
+| `VITE_V12_UX` | web | — (não implementada) | **Corte registrado:** a UX web v1.2 (cobertura por dispositivo, linha do tempo, tendências pt-BR/EN) não foi entregue nesta rodada; ver `docs/LIMITATIONS.md` e `docs/TRACEABILITY.md` |
 
 ## Bloqueios e perguntas ao PO
 
