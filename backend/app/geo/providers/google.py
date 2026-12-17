@@ -274,6 +274,20 @@ def _resolve_counter(
     if clock is not None:
         # Relógio injetado: contador isolado da chamada (testes determinísticos).
         return CallCounter(daily, monthly, clock=clock)
+    # v1.2: com FG_DATABASE_URL, o contador vive em PostgreSQL (persistente entre
+    # reinícios e instâncias); sem banco, mantém o contador em memória do processo.
+    import os
+
+    source = os.environ if env is None else env
+    url = source.get("FG_DATABASE_URL")
+    if isinstance(url, str) and url.strip():
+        from ...db.counters import PgGeoCallCounter, pool_for_url
+
+        limits = (url.strip(), daily, monthly)
+        if _DEFAULT_COUNTER is None or _DEFAULT_COUNTER_LIMITS != limits:
+            _DEFAULT_COUNTER = PgGeoCallCounter(pool_for_url(url.strip()), daily, monthly)  # type: ignore[assignment]
+            _DEFAULT_COUNTER_LIMITS = limits
+        return _DEFAULT_COUNTER  # type: ignore[return-value]
     limits = (daily, monthly)
     if _DEFAULT_COUNTER is None or _DEFAULT_COUNTER_LIMITS != limits:
         _DEFAULT_COUNTER = CallCounter(daily, monthly)

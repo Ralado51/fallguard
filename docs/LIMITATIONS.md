@@ -463,19 +463,23 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   `POST /v1/v2/mobility/analyze` (flag `FG_V12_MOBILITY`; erro de entrada → 422).
 - **Geo e rotas:** `FG_V12_GEO=0` por padrão; provedor padrão sintético. Provedor Google
   Maps Platform (Elevation + Routes pedestre) implementado atrás de `FG_GEO_PROVIDER=google`,
-  com chave só no servidor (`GOOGLE_MAPS_API_KEY`), tetos diário/mensal em memória por
-  processo, timeout/backoff, TTL por entrada ≤ 30 dias, ≤ 512 locais por requisição,
+  com chave só no servidor (`GOOGLE_MAPS_API_KEY`), tetos diário/mensal persistidos em
+  PostgreSQL (`provider_call_counters`, migração `0005`) quando `FG_DATABASE_URL` está
+  definida — contador em memória só sem banco —, timeout/backoff, TTL por entrada ≤ 30 dias,
+  ≤ 512 locais por requisição,
   escadas marcadas "desconhecido (fonte)" e consentimento explícito versionado. **Nenhuma
   chamada real ao Google foi feita** (testes com MOCK, sockets bloqueados); a primeira
   chamada real exige aprovação do PO (Q11). Elevação fica com cache TTL 0 por padrão porque
   os termos não trazem permissão expressa de cache (rota: até 30 dias). Sem trilhas brutas;
-  provedor não exposto em rota HTTP; contador/cache não compartilhados entre processos;
-  retenção definitiva é decisão do PO; HV-14 pendente. Política em `docs/GEO_DATA_POLICY.md`.
+  provedor não exposto em rota HTTP; cache em memória por processo (não compartilhado entre
+  instâncias); retenção definitiva é decisão do PO; HV-14 pendente. Política em
+  `docs/GEO_DATA_POLICY.md`.
 - **LLM (RF38):** provedor Gemini atrás de `FG_LLM_ENABLED=0`; **nenhuma chamada real** ao
   Gemini foi feita (sem chave; Q10 pendente para modelo/teto/chave). O campo `ai` do resumo
   só aparece com a flag ligada; sem chave cai em `DETERMINISTIC_FALLBACK` (a UI mostra
   fallback destacado e nunca "gerado por IA" nesse caso). Custo/consumo reais não medidos e
-  não estimados; contadores em memória por processo.
+  não estimados; tetos por sessão/dia persistidos em PostgreSQL (`provider_call_counters`)
+  quando `FG_DATABASE_URL` está definida — contador em memória só sem banco (testes).
 - **Captura web LIVE (item 2):** `web/capture.html` lê DeviceMotion/Generic Sensor e envia
   envelope v2 com heartbeat e fila idempotente; mostra taxa efetiva e cobertura. **Só
   funciona com a página aberta em primeiro plano — sem alegação de segundo plano.** E2E usa

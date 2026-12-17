@@ -350,7 +350,9 @@ _LLM_SERVICE: object | None = None
 _LLM_SIGNATURE: tuple | None = None
 
 
-def _llm_context_summary(session: Session, incident_id: str, summary: dict, created_at: str) -> dict:
+def _llm_context_summary(
+    session: Session, incident_id: str, summary: dict, created_at: str, store: Store | None = None
+) -> dict:
     """RF38 (v1.2): resumo de contexto opcional via LLM, fora do caminho crítico.
 
     Flag FG_LLM_ENABLED desligada por padrão (sem rede, sem chave → fallback). A entrada é
@@ -363,7 +365,12 @@ def _llm_context_summary(session: Session, incident_id: str, summary: dict, crea
     cfg = load_config()
     sig = (cfg.enabled, cfg.model, cfg.max_per_session, cfg.max_per_day, cfg.timeout_s, bool(cfg.api_key))
     if _LLM_SERVICE is None or _LLM_SIGNATURE != sig:
-        _LLM_SERVICE = LlmSummaryService(cfg)
+        counter = None
+        if store is not None:
+            from .db.counters import PgLlmCallCounter
+
+            counter = PgLlmCallCounter(store.pool, cfg.max_per_session, cfg.max_per_day)
+        _LLM_SERVICE = LlmSummaryService(cfg, counter=counter)
         _LLM_SIGNATURE = sig
     at = created_at
     facts = [
@@ -410,7 +417,7 @@ def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> 
     # v1.2: campo `ai` só aparece com FG_LLM_ENABLED=1; com a flag desligada a resposta é
     # idêntica à v1.1 (sem regressão P0).
     if os.environ.get("FG_LLM_ENABLED", "0").strip().lower() in {"1", "true", "on", "yes"}:
-        out["ai"] = _llm_context_summary(session, incident_id, out, s.incident.created_at.isoformat())
+        out["ai"] = _llm_context_summary(session, incident_id, out, s.incident.created_at.isoformat(), store)
     return out
 
 
