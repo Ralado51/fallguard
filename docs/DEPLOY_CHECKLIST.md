@@ -41,7 +41,7 @@ cd /opt/fallguard
 ## 3. Build e subida
 
 ```bash
-COMPOSE="docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard/deploy.env"
+COMPOSE="docker compose -p fallguard -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard/deploy.env"
 sudo $COMPOSE build
 sudo $COMPOSE up -d
 sudo $COMPOSE ps

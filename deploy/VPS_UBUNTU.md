@@ -80,7 +80,7 @@ opcionais e têm padrão no Compose. **Nunca** copie esse arquivo para o repo.
 
 ```bash
 cd /opt/fallguard
-COMPOSE="docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard/deploy.env"
+COMPOSE="docker compose -p fallguard -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard/deploy.env"
 
 # 5.1 Preflight (DNS, Traefik responde pelo host/TLS, certificado, docker/compose,
 #     nomes no env sem imprimir valores, rede externa do Traefik). NÃO exige 80/443 livres.
@@ -129,7 +129,7 @@ Use apenas `deploy/docker-compose.yml` (sem o override Traefik), em uma VPS sem 
 
 ```bash
 cd /opt/fallguard
-COMPOSE="docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env"
+COMPOSE="docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env"
 
 # Pré-requisito: portas 80/443 livres (Caddy emite o certificado e redireciona HTTP→HTTPS).
 sudo $COMPOSE build
@@ -150,18 +150,20 @@ e registro CAA permitindo `letsencrypt.org`.
 
 ```bash
 # logs
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env logs -f --tail=200
+sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env logs -f --tail=200
 
 # atualizar (após push aprovado)
 cd /opt/fallguard && git pull --ff-only
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
+sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env up -d --build
 
 # parar (sem apagar volumes) / apagar tudo incluindo banco e certificados
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env down
-sudo docker compose -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env down -v
+sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env down
+sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env down -v
 ```
 
 - Sem backup: o banco é descartável por desenho (sessões expiram e são apagadas em ≤ 24 h).
 - Os volumes `caddy_data`/`caddy_config` guardam certificados e configuração do Caddy.
 - Atualize o Docker regularmente (`apt-get upgrade`) e restrinja o acesso SSH.
 - Rate limiting é por IP e em memória (instância única); ver `docs/LIMITATIONS.md`.
+- Operação (logs, backup/restauração do Postgres, atualizar, reverter, derrubar só o projeto
+  `fallguard`): `docs/OPERATIONS.md`.

@@ -38,7 +38,7 @@ self-hosted do MediaPipe; nenhum dataset é baixado ou redistribuído.
 2. Aponte o DNS do domínio para o host e libere as portas 80/443.
 3. No host, a partir da raiz do repositório (modo Traefik compartilhado):
    ```bash
-   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
+   docker compose -p fallguard -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
      --env-file /etc/fallguard/deploy.env up -d --build
    ```
 4. Verifique `https://<FG_PUBLIC_HOST>/healthz` e abra `https://<FG_PUBLIC_HOST>/demo`.

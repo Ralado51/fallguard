@@ -10,9 +10,14 @@ if [ $# -lt 1 ] || [ -z "${1:-}" ]; then
   echo "uso: $0 https://<host-publico>" >&2
   exit 2
 fi
+if [[ "$1" != https://* ]]; then
+  echo "use https://host (ex.: https://fallguard.exemplo.com.br)" >&2
+  exit 2
+fi
 BASE="${1%/}"
 HOST="${BASE#https://}"; HOST="${HOST%%/*}"
 SSE_SECONDS="${FG_SMOKE_SSE_SECONDS:-5}"
+WAIT_SECONDS="${FG_SMOKE_WAIT_SECONDS:-60}"
 FAIL=0
 ok() { echo "OK   $*"; }
 warn() { echo "AVISO $*" >&2; }
@@ -34,10 +39,21 @@ else
   fail "openssl não instalado; não foi possível verificar o certificado"
 fi
 
-# 2) /healthz (curl sem -k: valida o certificado também)
-code=$(curl -sS -o /tmp/fg_smoke_health.$$ -w '%{http_code}' "$BASE/healthz" || echo 000)
-body=$(cat /tmp/fg_smoke_health.$$ 2>/dev/null || true); rm -f /tmp/fg_smoke_health.$$
-if [ "$code" = "200" ] && printf '%s' "$body" | grep -q '"ok":true'; then ok "/healthz"; else fail "/healthz (HTTP $code)"; fi
+# 2) /healthz — aguarda o web ficar saudável (até WAIT_SECONDS, padrão 60 s) antes de reprovar.
+#    curl sem -k: valida o certificado também.
+healthy=0
+deadline=$(( $(date +%s) + WAIT_SECONDS ))
+while :; do
+  code=$(curl -sS --max-time 10 -o /tmp/fg_smoke_health.$$ -w '%{http_code}' "$BASE/healthz" || echo 000)
+  body=$(cat /tmp/fg_smoke_health.$$ 2>/dev/null || true); rm -f /tmp/fg_smoke_health.$$
+  if [ "$code" = "200" ] && printf '%s' "$body" | grep -q '"ok":true'; then
+    healthy=1
+    break
+  fi
+  if [ "$(date +%s)" -ge "$deadline" ]; then break; fi
+  sleep 2
+done
+if [ "$healthy" = "1" ]; then ok "/healthz"; else fail "/healthz (HTTP $code) após aguardar ${WAIT_SECONDS}s"; fi
 
 # 3) /demo responde HTML + cabeçalhos de segurança
 hdr=$(mktemp /tmp/fg_smoke_hdr.XXXXXX)
