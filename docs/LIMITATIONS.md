@@ -418,3 +418,46 @@ O que **não** foi corrigido / segue em aberto:
   backend; fatos/limites do resumo determinístico continuam em pt-BR.
 - Traduções EN feitas pelo engenheiro; **sem revisão humana** (HV-10). Contraste AA verificado
   em EN na home, `/demo` e `/care`; rotas testadas nos dois idiomas (pt-BR padrão e EN).
+
+## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
+
+A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
+Todas as flags v1.2 estão desligadas por padrão (`FG_V12_AGENTS`, `FG_V12_MOBILITY`,
+`FG_V12_GEO`, `FG_LLM_ENABLED`). Nenhum item v1.2 foi validado em hardware ou em pessoas.
+
+- **Contratos v1.2:** JSON Schema em `contracts/v1.2/` com testes de contrato próprios
+  (`backend/tests/test_contracts_v12.py`). O heartbeat v2 dos apps Android/Wear ainda não tem
+  schema congelado; os endpoints v1.2 de ingestão não foram ligados ao banco nesta rodada
+  (os agentes têm rotas isoladas `GET /v1/v2/agents/status` e `POST /v1/v2/agents/evaluate`,
+  autenticadas, 404 com flag desligada, com estado em memória do processo — não persistido no
+  PostgreSQL e sem SSE).
+- **Android (RF31):** código Kotlin/Gradle versionado em `android/`, **NÃO COMPILADO** e testes
+  JUnit **NÃO EXECUTADOS** (ambiente sem JDK/Android SDK). Nenhuma captura LIVE, nenhum envio
+  real ao backend; validação em aparelho = HV-11. Fixture sintética validada contra o contrato.
+- **Wear OS (RF37):** idem `wear/`: **NÃO COMPILADO**, testes não executados, sem relógio
+  físico (HV-07). Integração Health Services é esqueleto opcional desligado; o evento nativo,
+  quando existir, é rotulado "algoritmo do relógio, não do FallGuard". Transporte via celular
+  não tem receptor no app Android deste repositório.
+- **Firmware ESP32 (frente 3):** atualizado para o contrato v2, **NÃO COMPILADO / NÃO TESTADO**
+  (PlatformIO ausente); HV-09 pendente.
+- **Agentes e fusão (RF32/RF33):** `fusion-rules-v2` e `coverage-rules-v2` testados só com
+  fixtures SINTÉTICAS; estado dos agentes em memória (reinício do processo perde o histórico);
+  nenhuma alegação de ganho validado (H02). Com flag desligada, o backend v1.1 não muda.
+- **Mobilidade (RF34–RF36):** regras determinísticas **experimentais/candidatas**, não
+  calibradas com pessoas reais; sem rótulo clínico nem alegação preditiva. Testes só com
+  fixtures SINTÉTICAS autorais; nenhum dataset foi baixado. UCI HAR (CC BY 4.0) e FallAllD
+  (CC BY 4.0) foram consultados online em 17/12/2026 (ver `docs/DATASET_CANDIDATES.md`), mas
+  não aprovados pelo PO nem usados. Validação real = HV-12/HV-13. Módulo não ligado ao
+  `main.py`/`store.py`.
+- **Geo e rotas:** módulo isolado atrás de `FG_V12_GEO=0`; só aceita dados SINTÉTICOS; exige
+  consentimento explícito e recusa modo contínuo; nenhum provedor externo integrado e nenhum
+  dado real de localização. Fontes propostas em `backend/app/geo/PROVIDERS.md` dependem de
+  aprovação do PO (Q11); retenção definitiva é decisão do PO; HV-14 pendente.
+- **LLM (RF38):** provedor Gemini implementado atrás de `FG_LLM_ENABLED=0`; **nenhuma chamada
+  real** ao Gemini foi feita (sem chave; Q10 pendente para modelo/teto/chave). Testado só com
+  transporte falso (mock de contrato) e HTTP simulado; custo/consumo reais não medidos e não
+  estimados. Toda falha cai em fallback determinístico ou `OMITTED`; nenhum agente/LLM altera
+  incidente ou alerta. Não integrado ao endpoint de resumo nem à UI nesta rodada.
+- **UX web v1.2 (corte registrado):** a frente 7 não entregou as telas web de cobertura por
+  dispositivo, linha do tempo e tendências em pt-BR/EN. O que existe é a UI da v1.1 (com o
+  seletor EN opcional). Não há alegação de cobertura de UX v1.2.
