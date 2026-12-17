@@ -89,16 +89,20 @@ Ferramentas fora do Git (`PLATFORMIO_CORE_DIR` em `~/.local/fg-toolchain/platfor
   `toolchain-riscv32-esp @ 15.2.0+20251204`; `toolchain-xtensa-esp-elf @ 15.2.0+20251204`;
   `tool-esptool @ 2.50400.0` (esptool v5.4.0).
 - `pio run -e esp32c3`: **SUCCESS**, exit code 0, 92,17 s (após cache do toolchain).
-  RAM 13,1% (42.792 / 327.680 bytes); Flash 91,2% (1.195.747 / 1.310.720 bytes);
-  `firmware.bin` 1.224.208 bytes.
+  RAM 13,1% (42.932 / 327.680 bytes); Flash 91,4% (1.198.483 / 1.310.720 bytes;
+  sobram 112.237 bytes); `firmware.bin` 1.227.408 bytes.
 - `pio run -e esp32c3_bench_synthetic`: **SUCCESS**, exit code 0, 1.278,20 s (incluiu o
   download inicial do platform/toolchain/framework).
-  RAM 12,8% (42.096 / 327.680 bytes); Flash 89,8% (1.176.943 / 1.310.720 bytes);
-  `firmware.bin` 1.204.352 bytes.
+  RAM 12,9% (42.220 / 327.680 bytes); Flash 90,0% (1.179.727 / 1.310.720 bytes;
+  sobram 130.993 bytes); `firmware.bin` 1.207.552 bytes.
 - Sem avisos/erros de compilação no código do projeto; **não gravado nem executado** em placa
   (HV-09 pendente). Os binários ficam apenas em `firmware/.pio/` (ignorado, não versionado).
-- Atenção: Flash em ~90% deixa pouca margem para crescimento; qualquer recurso novo pode
-  exigir revisão de partição/tamanho.
+- Atenção: Flash em ~90–91% deixa pouca margem para crescimento (sobram ~112 kB no
+  `esp32c3`); qualquer recurso novo pode exigir revisão de partição/tamanho.
+- Mudanças de 17/12/2026: `ARDUINO_USB_MODE=1` + `ARDUINO_USB_CDC_ON_BOOT=1` nos dois
+  ambientes (log serial no USB-C nativo da Super Mini; +2.736 bytes no `esp32c3`) e leitura
+  do `WHO_AM_I` (0x75) só para log (`[fg] mpu_who_am_i=0x..`), sem rejeitar 0x70 e sem
+  mudar o payload v2. Token/sessão e teste em bancada: `docs/FIRMWARE_GATEWAY_V2.md`.
 
 ## O que o firmware envia
 

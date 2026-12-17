@@ -152,16 +152,21 @@ Evidência: prints, log `adb logcat`, `event_id`, modelo/versão Wear OS, commit
 
 ## D) ESP32-C3 + MPU-6050 em bancada — HV-09
 
+> **Token/sessão do dispositivo, validade 24 h e critérios de bancada do firmware
+> principal:** ver `docs/FIRMWARE_GATEWAY_V2.md` (seções 2–5). O firmware principal agora
+> usa USB CDC nativo (log serial na Super Mini) e registra `mpu_who_am_i` no log (sem
+> rejeitar 0x70 e sem alterar o payload v2).
+>
 > **Primeiro teste em hardware (sonda I2C, sem rede/Wi-Fi/segredos):** antes do firmware
 > principal, use `docs/I2C_PROBE_GUIDE.md` — ambiente isolado `esp32c3_i2c_probe`
 > (`firmware/probe/main.cpp`), scan I2C 0x01..0x7F, `WHO_AM_I` (0x75)
 > e CSV cru/convertido a 10 Hz, com passo a passo de gravação pelo Windows (esptool),
 > modo BOOT+RST e usbipd-win. A sonda também está pendente de execução humana (HV-09).
 
-Status: **COMPILADO com PlatformIO (ambientes `esp32c3` e `esp32c3_bench_synthetic`,
-exit 0; RAM ~13%, Flash ~90%) e NÃO TESTADO EM HARDWARE** — já na `main` (branch
-`feat/v12-firmware` mesclada; o firmware foi compilado, mas segue não gravado e não testado
-em hardware). Instruções atuais em `firmware/README.md`. O firmware é experimental, envia
+Status: **COMPILADO com PlatformIO (ambientes `esp32c3` Flash 91,4%/RAM 13,1% e
+`esp32c3_bench_synthetic` Flash 90,0%/RAM 12,9%, exit 0; USB CDC nativo) e NÃO TESTADO EM
+HARDWARE** — o firmware principal foi compilado, mas segue não gravado e não testado em
+hardware; a sonda I2C já rodou em hardware (ver `docs/I2C_PROBE_GUIDE.md`). Instruções atuais em `firmware/README.md`. O firmware é experimental, envia
 heartbeat v2 para `POST /v1/v2/coverage/heartbeat` e envelope v2 para
 `POST /v1/v2/evidence`, usa TLS com validação de certificado (sem `setInsecure`) e
 NTP/`clock_state`. Requer `FG_V12_AGENTS=1` no backend (com a flag desligada as rotas v2
