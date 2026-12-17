@@ -128,6 +128,9 @@ class DisabledSummaryProvider:
 
 def allowed_refs(incident: Incident, timeline: list[TimelineEntry]) -> set[str]:
     refs = {e.evidence.event_id for e in timeline if e.type == "EVIDENCE" and e.evidence is not None}
+    refs.update(
+        e.v2_evidence.event_id for e in timeline if e.type == "V2_EVIDENCE" and e.v2_evidence is not None
+    )
     refs.update(incident.source_event_ids)
     refs.add(f"incident:{incident.incident_id}")
     return refs
@@ -219,6 +222,21 @@ def build_deterministic_summary(incident: Incident, timeline: list[TimelineEntry
                 text += f" ({', '.join(ev.quality.reasons)})"
             text += f"; recebida com atraso de {ev.delay_s:g} s, ordem {ev.ordering}."
             facts.append(SummaryFact(text=text, refs=[ev.event_id]))
+        elif entry.type == "V2_EVIDENCE" and entry.v2_evidence is not None:
+            v2 = entry.v2_evidence
+            seen_event_ids.append(v2.event_id)
+            sources.add(v2.source)
+            input_modes.add(v2.input_mode)
+            facts.append(
+                SummaryFact(
+                    text=(
+                        f"Evidência v2 {v2.source} do tipo {v2.kind} em modo {v2.input_mode}, "
+                        f"fonte {v2.source_id}, dispositivo {v2.device_id} ({v2.device_kind}) "
+                        f"na posição {v2.body_position}, qualidade {v2.quality_state}."
+                    ),
+                    refs=[v2.event_id],
+                )
+            )
         elif entry.type == "FUSION":
             if "fusion:divergent_signal" in entry.reasons:
                 divergent = True

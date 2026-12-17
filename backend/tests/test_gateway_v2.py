@@ -98,6 +98,11 @@ def test_evidence_v2_persists_idempotent_and_feeds_agents_sse(client, db, databa
         payloads = [json.loads(n.payload) for n in lconn.notifies(timeout=0.8)]
     types = {p.get("type") for p in payloads if p.get("session_id") == s["session_id"]}
     assert "v2_evidence" in types and "v2_coverage" in types
+    ev_payload = next(
+        p for p in payloads if p.get("type") == "v2_evidence" and p.get("session_id") == s["session_id"]
+    )
+    assert ev_payload["source"] == env["source"] == "IMU"
+    assert ev_payload["source_id"] == env["source_id"] == "phone-imu-contract"
 
     # Duplicata idêntica → 200 duplicate, sem novas linhas.
     r2 = client.post("/v1/v2/evidence", json=env, headers=auth(s))
@@ -283,3 +288,40 @@ def test_mobility_malformed_returns_422_and_1200_samples_is_accepted(client, mon
     r2 = client.post("/v1/v2/mobility/analyze", json=big, headers=auth(s))
     assert r2.status_code == 200, r2.text[:300]
     assert len(r2.json()["events"]) >= 1
+
+
+def test_v2_evidence_enters_incident_timeline_without_duplicate_on_retry(client, db, monkeypatch):
+    monkeypatch.setenv("FG_V12_AGENTS", "1")
+    monkeypatch.delenv("FG_LLM_ENABLED", raising=False)
+    s = new_session(client)
+    env = envelope(s)
+    r = client.post("/v1/v2/evidence", json=env, headers=auth(s))
+    assert r.status_code == 201, r.text
+    inc = r.json()["incident_id"]
+    assert inc
+    tl = client.get(f"/v1/incidents/{inc}/timeline", headers=care_auth(s))
+    assert tl.status_code == 200, tl.text
+    entries = tl.json()["timeline"]
+    v2 = [e for e in entries if e["type"] == "V2_EVIDENCE"]
+    assert len(v2) == 1
+    item = v2[0]["v2_evidence"]
+    assert item["event_id"] == env["event_id"]
+    assert item["device_id"] == env["device_id"]
+    assert item["device_kind"] == env["device_kind"]
+    assert item["body_position"] == env["body_position"]
+    assert item["kind"] == env["kind"]
+    assert item["input_mode"] == "SYNTHETIC"
+    assert item["source"] == "IMU" and item["source_id"] == "phone-imu-contract"
+    assert item["provenance_mode"] == "SYNTHETIC"
+    assert item["quality_state"] == env["quality"]["state"]
+    # Retry idempotente (200 duplicate) NÃO duplica a entrada na timeline.
+    assert client.post("/v1/v2/evidence", json=env, headers=auth(s)).status_code == 200
+    entries2 = client.get(f"/v1/incidents/{inc}/timeline", headers=care_auth(s)).json()["timeline"]
+    assert sum(1 for e in entries2 if e["type"] == "V2_EVIDENCE") == 1
+    # Resumo determinístico continua igual em forma (sem `ai` com flag LLM desligada) e cita o evento v2.
+    sm = client.get(f"/v1/incidents/{inc}/summary", headers=care_auth(s))
+    assert sm.status_code == 200
+    body = sm.json()
+    assert "ai" not in body
+    assert any("Evidência v2" in f["text"] for f in body["facts"])
+    assert any(env["event_id"] in f["refs"] for f in body["facts"])

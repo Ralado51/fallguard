@@ -75,12 +75,30 @@ IncidentStatus = Literal[
 ActorType = Literal["SYSTEM", "USER", "CAREGIVER"]
 
 
+class V2TimelineEvidence(BaseModel):
+    """Evidência v2 resumida para a timeline do incidente (v1.2; sem mídia nem dados pessoais)."""
+
+    event_id: str
+    device_id: str
+    device_kind: str
+    body_position: str
+    kind: str
+    input_mode: Literal["LIVE", "REPLAY", "SYNTHETIC"]
+    source: str
+    source_id: str
+    provenance_mode: Literal["LIVE", "REPLAY", "SYNTHETIC"]
+    provenance_ref: str
+    quality_state: str
+
+
 class TimelineEntry(BaseModel):
     at: datetime
-    type: Literal["EVIDENCE", "TRANSITION", "FUSION"]
+    type: Literal["EVIDENCE", "TRANSITION", "FUSION", "V2_EVIDENCE"]
     actor_type: ActorType
     # EVIDENCE
     evidence: EvidenceRecord | None = None
+    # V2_EVIDENCE (v1.2)
+    v2_evidence: V2TimelineEvidence | None = None
     # TRANSITION
     from_status: IncidentStatus | None = None
     to_status: IncidentStatus | None = None

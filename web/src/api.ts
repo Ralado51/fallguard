@@ -106,6 +106,8 @@ export interface V2EventInfo {
   device_kind: string;
   body_position: string;
   input_mode: string;
+  source?: string;
+  source_id?: string;
   incident_id: string | null;
 }
 
