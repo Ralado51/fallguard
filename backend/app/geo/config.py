@@ -1,7 +1,9 @@
 """Configuração, consentimento e retenção do módulo de geointeligência (v1.2).
 
-Módulo isolado e opt-in (flag ``FG_V12_GEO``, desligada por padrão). Nenhuma chamada de
-rede, nenhum provedor externo e nenhum dado real de localização até aprovação do PO (Q11).
+Módulo isolado e opt-in (flag ``FG_V12_GEO``, desligada por padrão). O provedor padrão é
+``synthetic`` (sem rede). O provedor Google Maps Platform (autorizado pelo PO em Q11) só
+pode ser usado quando ``FG_V12_GEO`` E ``FG_GEO_PROVIDER=google`` estão habilitados; ver
+``providers/google.py`` e ``docs/GEO_DATA_POLICY.md``.
 """
 
 from __future__ import annotations
@@ -63,6 +65,61 @@ class GeoContinuousModeRefusedError(GeoError):
 
 class GeoInvalidInputError(GeoError):
     code = "GEO_INVALID_INPUT"
+
+
+class GeoProviderDisabledError(GeoError):
+    code = "GEO_PROVIDER_DISABLED"
+
+
+class GeoProviderConfigError(GeoError):
+    code = "GEO_PROVIDER_CONFIG_ERROR"
+
+
+class GeoProviderCallLimitError(GeoError):
+    """Teto de chamadas diário/mensal atingido; nenhuma requisição HTTP é feita."""
+
+    code = "provider_call_limit_reached"
+
+
+class GeoProviderTimeoutError(GeoError):
+    code = "provider_timeout"
+
+
+class GeoProviderHttpError(GeoError):
+    code = "provider_http_error"
+
+
+class GeoCacheTtlError(GeoError):
+    code = "provider_cache_ttl_exceeded"
+
+
+GEO_PROVIDER_ENV = "FG_GEO_PROVIDER"
+DEFAULT_GEO_PROVIDER = "synthetic"
+GOOGLE_PROVIDER = "google"
+
+
+def geo_provider(env: Mapping[str, str] | None = None) -> str:
+    """Provedor geo selecionado. Ausente/vazio => ``synthetic`` (padrão, sem rede)."""
+    source = os.environ if env is None else env
+    raw = source.get(GEO_PROVIDER_ENV, "").strip().lower()
+    return raw or DEFAULT_GEO_PROVIDER
+
+
+def google_provider_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Google só é usável quando ``FG_V12_GEO`` E ``FG_GEO_PROVIDER=google``."""
+    return geo_enabled(env) and geo_provider(env) == GOOGLE_PROVIDER
+
+
+def require_google_provider(env: Mapping[str, str] | None = None) -> str:
+    """Exige as duas flags (``FG_V12_GEO`` + ``FG_GEO_PROVIDER=google``)."""
+    require_enabled(env)
+    provider = geo_provider(env)
+    if provider != GOOGLE_PROVIDER:
+        raise GeoProviderDisabledError(
+            "Provedor Google Maps Platform exige FG_V12_GEO habilitada e "
+            "FG_GEO_PROVIDER=google (provedor atual: synthetic/outro)."
+        )
+    return GOOGLE_PROVIDER
 
 
 def geo_enabled(env: Mapping[str, str] | None = None) -> bool:

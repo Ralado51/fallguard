@@ -1,11 +1,19 @@
 # Proposta de fontes de mapa/elevação — frente 6 (Geointeligência e rotas)
 
-**Status: proposta apenas. Nenhum provedor está integrado.** O módulo `backend/app/geo/`
-opera exclusivamente com fixtures `SYNTHETIC` e não importa cliente HTTP algum. Qualquer
-provedor externo ou dado real de localização exige **aprovação explícita do PO (Q11 em
-`docs/QUESTIONS_FOR_PO.md`)** e consentimento explícito do usuário com política de
-retenção separada (LGPD). As licenças e condições abaixo são um levantamento inicial e
-**devem ser confirmadas na fonte oficial** antes de qualquer uso.
+**Status (v1.2, atualizado em 17/12/2026):** o PO autorizou o **Google Maps Platform**
+(Elevation API e Routes API para pedestre) em Q11, atrás de `FG_V12_GEO` (padrão
+desligada) **e** `FG_GEO_PROVIDER=google` (padrão `synthetic`). A chave fica apenas no
+servidor (`GOOGLE_MAPS_API_KEY`), os tetos diário/mensal bloqueiam chamadas, o cache
+respeita TTL <= 30 dias e a política de dados está em `docs/GEO_DATA_POLICY.md`. O
+provedor padrão continua sendo `synthetic` (sem rede); nenhuma chamada real ao Google foi
+feita — a primeira chamada real depende de aprovação explícita do PO (Q11).
+
+**Status anterior (levantamento inicial, antes da autorização do PO): Nenhum provedor está integrado.** O módulo `backend/app/geo/` operava exclusivamente com fixtures `SYNTHETIC` e
+não importava cliente HTTP algum. Qualquer provedor externo ou dado real de localização
+exige **aprovação explícita do PO (Q11 em `docs/QUESTIONS_FOR_PO.md`)** e consentimento
+explícito do usuário com política de retenção separada (LGPD). As licenças e condições
+abaixo são um levantamento inicial e **devem ser confirmadas na fonte oficial** antes de
+qualquer uso.
 
 ## 1. Mapa/rotas e escadas mapeadas
 
