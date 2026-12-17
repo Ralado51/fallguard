@@ -51,6 +51,34 @@ pio run -e esp32c3_bench_synthetic
 pio run -e esp32c3_bench_synthetic -t upload
 ```
 
+### Sonda I2C isolada (primeiro teste em hardware, sem rede/segredos)
+
+Ambiente separado `esp32c3_i2c_probe` (`firmware/probe/main.cpp`, via `build_src_filter`;
+os ambientes acima e `src/main.cpp` não mudam). Faz scan I2C 0x01..0x7F, lê `WHO_AM_I`
+(reg 0x75) e imprime CSV cru + convertido a ~10 Hz na serial (115200), rotulado `LIVE`.
+Usa as mesmas constantes de pino de `include/fg_config.h` (SDA=GPIO4, SCL=GPIO5).
+
+```bash
+pio run -e esp32c3_i2c_probe
+```
+
+Modo de diagnóstico isolado `esp32c3_i2c_diag` (`firmware/probe/diag.cpp`): mapa de nível
+dos GPIOs expostos (INPUT sem pull-up e INPUT_PULLDOWN) e varredura de todos os pares
+(SDA,SCL) em 0x68/0x69; executado em hardware em 17/12/2026 (log local
+`~/fallguard-artifacts/i2c-probe/serial-diag-2026-12-17.log`): pull-up externo em GPIO2,4,5;
+`sda=4 scl=5 addr=0x68 RESPONDEU who_am_i=0x70`.
+
+Passo a passo de gravação pelo Windows (esptool), modo BOOT+RST, usbipd-win e critérios de
+passa/falha em `docs/I2C_PROBE_GUIDE.md`. Binários fora do Git em
+`~/fallguard-artifacts/i2c-probe/` (imagem única `fallguard-i2c-probe-esp32c3-merged.bin`
+para gravar em 0x0). **Compilado (SUCCESS, RAM 4,7%, Flash 23,9%); gravado e executado em
+hardware pelo agente (17/12/2026, pendente de aceite do PO): após capturas iniciais sem
+resposta, a captura 3 achou o sensor em 0x68 com `WHO_AM_I=0x70` (módulo vendido como
+MPU-6050; ID corresponde ao MPU-6500 em RM-MPU-6500A-00, chip não confirmado) e gerou CSV
+a 10,0 Hz — ver `docs/I2C_PROBE_GUIDE.md` §5 e `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-09).** O env da sonda usa
+`ARDUINO_USB_CDC_ON_BOOT=1`/`ARDUINO_USB_MODE=1` para o USB-C nativo da Super Mini; os
+ambientes principais não foram alterados (achado registrado em `docs/LIMITATIONS.md`).
+
 ### Resultado da compilação (17/12/2026, ambiente WSL2 — fora do repositório)
 
 Ferramentas fora do Git (`PLATFORMIO_CORE_DIR` em `~/.local/fg-toolchain/platformio-core`;

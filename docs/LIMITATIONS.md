@@ -165,6 +165,38 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   não testado em hardware**; a placa física ainda não foi validada e **não há firmware
   testado**. Nenhuma fonte IMU LIVE real está em uso; o contrato é só envelope aceito pelo
   backend (teste de contrato).
+- **Sonda I2C isolada** (`firmware/probe/main.cpp`, env `esp32c3_i2c_probe`;
+  `docs/I2C_PROBE_GUIDE.md`): primeiro teste em hardware da ESP32-C3
+  Super Mini com MPU-6050, sem Wi-Fi/rede/segredos; compila (SUCCESS, RAM 4,7%, Flash
+  23,9%). **Executada em hardware pelo agente em 17/12/2026 (pendente de aceite do PO):**
+  gravação via usbipd em `/dev/ttyACM0` OK; o scan I2C 0x01..0x7F não encontrou **nenhum**
+  dispositivo (nem 0x68 nem 0x69) na 1ª captura nem na 2ª (após o PO refazer a solda do G),
+  portanto não houve `WHO_AM_I`, CSV, taxa efetiva, repouso ou ruído — logs locais fora do
+  Git em `~/fallguard-artifacts/i2c-probe/serial-2026-12-17.log` e `serial-2026-12-17-2.log`.
+  O modo de diagnóstico `esp32c3_i2c_diag` (executado em hardware em 17/12/2026; log
+  `~/fallguard-artifacts/i2c-probe/serial-diag-2026-12-17.log`) achou pull-up externo em
+  GPIO2,4,5 e resposta em `sda=4 scl=5 addr=0x68` com `who_am_i=0x70` (clone; valor apenas
+  informado). A diferença em relação ao `NENHUM` das capturas da sonda não foi explicada;
+  CSV, taxa efetiva, repouso e ruído ainda não foram medidos.
+- **Sonda com sensor lido (17/12/2026):** `esp32c3_i2c_probe` agora lista `0x68` e lê
+  `WHO_AM_I=0x70` (log local `~/fallguard-artifacts/i2c-probe/serial-2026-12-17-3.log`);
+  CSV a 10,0 Hz (197 linhas/19,6 s); repouso |a|=0,997 g (ax 0,890, ay -0,203, az -0,400 g;
+  Z não ≈1 g porque a placa não está com Z para cima), giroscópio médio |g|=2,2 °/s;
+  ruído σ ≈0,007–0,009 g e 0,6–1,5 °/s em 20 s sem calibração. **Módulo vendido como
+  MPU-6050 com `WHO_AM_I=0x70`** — valor corresponde ao ID do MPU-6500 em
+  `RM-MPU-6500A-00` rev. 2.1 (§4.38; MPU-6000/6050 = 0x68 em `RM-MPU-6000A-00` rev. 4.0);
+  **o chip não está confirmado** além do WHO_AM_I. Registradores usados e sensibilidades
+  (±4 g = 8.192 LSB/g; ±500 °/s = 65,5 LSB/(°/s), `PS-MPU-6500A-01` rev. 1.1) são
+  compatíveis com o mapa do MPU-6500. O firmware principal não lê WHO_AM_I e não rejeita
+  0x70, mas também não registra o chip identificado no log/payload. Ainda sem captura com
+  inclinação manual para comparar.
+  A sonda re-varre a cada 5 s quando não há sensor; falta conferir fisicamente alimentação/
+  fiação (ver `docs/I2C_PROBE_GUIDE.md` §5).
+- **Achado de USB da Super Mini:** o USB-C é o USB Serial/JTAG nativo (GPIO18/19); o env da
+  sonda usa `ARDUINO_USB_MODE=1` + `ARDUINO_USB_CDC_ON_BOOT=1` para `Serial` sair pela USB.
+  Os ambientes `esp32c3`/`esp32c3_bench_synthetic` do firmware principal não foram alterados
+  e ainda não têm essas flags — se forem gravados nessa placa, o log serial do sketch tende a
+  não aparecer na USB (só o log do ROM). Não verificado em hardware no firmware principal.
 - Limiares de impacto/queda livre são heurísticos de engenharia, não clínicos nem calibrados;
   sem fila/retry persistente, sem OTA e sem pinning além da CA raiz. Segredos ficam em
   `firmware/include/secrets.h` (fora do Git; `.gitignore`); `secrets.example.h` só tem nomes.
