@@ -90,6 +90,7 @@ export function DemoPage() {
   const [session, setSession] = useState<DemoSession | null>(() => loadSession());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askExisting, setAskExisting] = useState(false);
   const [manual, setManual] = useState<Incident | null>(null);
   const [flow, setFlow] = useState<{
     state: "idle" | "running" | "done" | "error";
@@ -137,6 +138,14 @@ export function DemoPage() {
   };
 
   const enterAsCaregiver = async () => {
+    const cur = loadSession();
+    if (cur) {
+      setAskExisting(true);
+      return;
+    }
+    await createNewCaregiver();
+  };
+  const createNewCaregiver = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -146,6 +155,10 @@ export function DemoPage() {
       setError(t("demo.error.session", { error: String((e as Error).message) }));
       setBusy(false);
     }
+  };
+  const continueCurrent = () => {
+    setAskExisting(false);
+    window.location.assign("/care");
   };
 
   const pairPhone = async () => {
@@ -189,6 +202,19 @@ export function DemoPage() {
               {t("eval.cta")}
             </button>
             <p className="fg-muted" style={{ fontSize: 12, marginBottom: 0 }}>{t("eval.cta.hint")}</p>
+            {askExisting && (
+              <div className="fg-section-card" data-testid="demo-session-choice" role="dialog" aria-label={t("home.role.choose.title")}>
+                <p><strong>{t("home.role.choose.title")}</strong></p>
+                <div className="fg-demo-actions">
+                  <button type="button" className="fg-btn fg-btn-secondary" data-testid="demo-continue-session" onClick={continueCurrent}>
+                    {t("home.role.choose.continue")}
+                  </button>
+                  <button type="button" className="fg-btn fg-btn-primary" data-testid="demo-new-session" onClick={() => void createNewCaregiver()} disabled={busy}>
+                    {t("home.role.choose.new")}
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )}
         <section className="fg-section-card" aria-labelledby="demo-intro-title" data-testid="demo-intro">
