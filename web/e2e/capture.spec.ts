@@ -23,6 +23,7 @@ test("captura SYNTHETIC envia envelope v2, heartbeat e mostra fila entregue e co
   });
 
   await page.goto("/capture.html");
+  await page.getByTestId("capture-advanced-toggle").click();
   await expect(page.getByTestId("capture-warnings")).toContainText(/não é dispositivo médico/i);
   await expect(page.getByTestId("capture-warnings")).toContainText("primeiro plano");
 
@@ -103,6 +104,7 @@ test("sem sensores de movimento a página informa indisponibilidade e não inici
     Object.defineProperty(window, "DeviceMotionEvent", { value: undefined, configurable: true });
   });
   await page.goto("/capture.html");
+  await page.getByTestId("capture-advanced-toggle").click();
   await page.getByTestId("capture-session-id").fill("session-unavail");
   await page.getByTestId("capture-subject-ref").fill("subject-demo");
   await page.getByTestId("capture-token").fill("token-x");

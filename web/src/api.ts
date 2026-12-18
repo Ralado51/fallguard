@@ -235,6 +235,13 @@ async function call<T>(
   return { status: res.status, body: (await res.json()) as T };
 }
 
+/** Modo avaliação: cria SEMPRE uma sessão isolada nova e guarda no navegador. */
+export async function createIsolatedSession(): Promise<DemoSession> {
+  const { body } = await call<DemoSession>("/v1/demo/sessions", { method: "POST" });
+  localStorage.setItem(KEY, JSON.stringify(body));
+  return body;
+}
+
 /** Reaproveita a sessão válida deste navegador ou cria uma nova. */
 export async function ensureSession(): Promise<DemoSession> {
   const existing = loadSession();

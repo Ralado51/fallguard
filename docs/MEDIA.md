@@ -19,11 +19,11 @@
 
 ![Ciclo do incidente de teste: evidência candidata ou pedido manual cria CHECK_IN; “preciso de ajuda” ou timeout gera alerta de teste ALERT_SENT; o painel confirma recebimento técnico; o cuidador reconhece (ACKNOWLEDGED, não significa atendimento) e registra resolução com motivo (RESOLVED). “Estou bem” pode encerrar como RESOLVED.](diagrams/incident-lifecycle.svg)
 
-## Capturas (Playwright, host v1.2 em 18/12/2026)
+## Capturas (Playwright, 18/12/2026 — atualizadas após a passada de clareza)
 
 Todas as capturas abaixo são de fluxo **SYNTHETIC** (demo de um clique e fixture IMU
-sintética autoral). Nenhuma é captura LIVE de pessoa ou de sensor real; nenhuma contém token,
-`.env` ou dado pessoal.
+sintética autoral), feitas em ambiente local com `VITE_V12_UX=1`. Nenhuma é captura LIVE de
+pessoa ou de sensor real; nenhuma contém token, `.env` ou dado pessoal.
 
 ### `/demo` — sessão isolada e fluxo SYNTHETIC de um clique
 
@@ -58,3 +58,7 @@ inexistente.
 - **Foto da placa ESP32-C3 + MPU-6050:** [PREENCHER PELO PO: link externo da foto] — texto
   alternativo: “Placa experimental ESP32-C3 com sensor MPU-6050 ligada para o protótipo
   FallGuard; montagem de bancada, não validada como dispositivo médico.”
+
+## Modo avaliação (rc9)
+
+A Home e a `/demo` passam a mostrar o botão “Entrar como cuidador de demonstração” e o menu de testes rápidos (LIVE/REPLAY/SYNTHETIC) quando `VITE_V12_UX=1`; o `/care` ganha “Parear celular” com QR/link que abre `/capture.html` já preenchida (token só no fragmento, apagado no carregamento). As capturas acima continuam sendo do fluxo **SYNTHETIC**; nenhuma captura LIVE de pessoa/sensor real é versionada.

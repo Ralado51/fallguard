@@ -8,6 +8,11 @@ import { PoseSkeleton } from "../ui/PoseSkeleton";
 import { CoverageIcon, EvidenceIcon, LocalIcon } from "../ui/PrincipleIcons";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { QuickTests } from "../ui/QuickTests";
+import { createIsolatedSession } from "../api";
+import { useState } from "react";
+
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
 
 const FACTS = ["home.fact.1", "home.fact.2", "home.fact.3", "home.fact.4", "home.fact.5"];
 const PRINCIPLES = [
@@ -27,6 +32,30 @@ function renderStep1(text: string) {
 
 export function HomePage() {
   const { t } = useI18n();
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
+  const enterAsCaregiver = async () => {
+    setEvalBusy(true);
+    setEvalError(null);
+    try {
+      await createIsolatedSession();
+      window.location.assign("/care");
+    } catch (e) {
+      setEvalError(String((e as Error).message || e));
+      setEvalBusy(false);
+    }
+  };
+  const pairPhone = async () => {
+    setEvalBusy(true);
+    setEvalError(null);
+    try {
+      await createIsolatedSession();
+      window.location.assign("/care#parear");
+    } catch (e) {
+      setEvalError(String((e as Error).message || e));
+      setEvalBusy(false);
+    }
+  };
   const step3 = t("home.step3.text").split("/care");
   return (
     <>
@@ -43,10 +72,24 @@ export function HomePage() {
                 <span className="fg-hero-tagline">{t("home.tagline")}</span>
               </h1>
               <p className="fg-hero-sub">{t("home.subtitle")}</p>
+              <ul className="fg-plain-list" data-testid="home-plain" style={{ margin: "8px 0 12px" }}>
+                <li>{t("home.plain.what")}</li>
+                <li>{t("home.plain.who")}</li>
+                <li>{t("home.plain.not")}</li>
+              </ul>
+              {evalError && (
+                <p role="alert" className="fg-alert" data-testid="eval-error">⚠ {evalError}</p>
+              )}
               <div className="fg-hero-actions">
-                <a className="fg-btn fg-btn-hero-primary" href="/demo">{t("home.cta.demo")}</a>
+                {V12_UX && (
+                  <button type="button" className="fg-btn fg-btn-hero-primary" data-testid="eval-enter-caregiver" onClick={enterAsCaregiver} disabled={evalBusy}>
+                    {t("eval.cta")}
+                  </button>
+                )}
+                <a className={V12_UX ? "fg-btn fg-btn-ghost" : "fg-btn fg-btn-hero-primary"} href="/demo">{t("home.cta.demo")}</a>
                 <a className="fg-btn fg-btn-ghost" href="/benchmark">{t("home.cta.benchmark")}</a>
               </div>
+              {V12_UX && <p className="fg-hero-sub" style={{ fontSize: 12, marginTop: 4 }}>{t("eval.cta.hint")}</p>}
             </div>
             <div className="fg-hero-art" aria-hidden="true">
               <PoseSkeleton />
@@ -58,6 +101,8 @@ export function HomePage() {
           <div role="note" aria-label={t("warning.important")} className="fg-warning-card">
             <span aria-hidden="true">⚠</span> {t("warning.home")}
           </div>
+
+          {V12_UX && <QuickTests onPairPhone={pairPhone} />}
 
           <ul className="fg-principles" aria-label={t("home.principles.aria")}>
             {PRINCIPLES.map((p) => (

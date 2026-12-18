@@ -1285,3 +1285,39 @@ body {
 .fg-trend-up { color: var(--fg-ok-text); }
 .fg-trend-down { color: var(--fg-warn-text); }
 .fg-trend-stable { color: var(--fg-neutral-text); }
+
+/* Clareza: frase de estado grande, cartões humanos e detalhes técnicos recolhidos */
+.fg-state-hero {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-radius: 12px;
+  border: 2px solid var(--fg-border, #b7c9d6);
+  padding: 14px 16px;
+  margin: 12px 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.fg-state-hero.ok { background: var(--fg-ok-bg); color: var(--fg-ok-text); border-color: currentColor; }
+.fg-state-hero.warn { background: var(--fg-warn-bg); color: var(--fg-warn-text); border-color: currentColor; }
+.fg-state-hero.alert { background: var(--fg-alert-bg); color: var(--fg-alert-text); border-color: currentColor; }
+.fg-state-hero.neutral { background: var(--fg-neutral-bg); color: var(--fg-neutral-text); border-color: currentColor; }
+.fg-plain-list { margin: 8px 0 0; padding-left: 20px; }
+.fg-plain-list li { margin-bottom: 6px; }
+.fg-tech { margin-top: 10px; max-width: 100%; min-width: 0; }
+.fg-tech-toggle {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fg-tech-toggle:focus-visible { outline: 3px solid var(--fg-focus, #17548a); outline-offset: 2px; }
+.fg-tech-body { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; max-width: 100%; min-width: 0; }
+.fg-tech-body pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }

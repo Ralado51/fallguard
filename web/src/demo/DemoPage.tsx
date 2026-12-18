@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import {
+  createIsolatedSession,
   ensureSession,
   loadSession,
   requestManualHelp,
@@ -15,6 +16,10 @@ import { useI18n } from "../i18n/useI18n";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
+import { QuickTests } from "../ui/QuickTests";
+
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
 import { runSyntheticDemoFlow } from "./syntheticFlow";
 
 function PoseIcon() {
@@ -131,6 +136,30 @@ export function DemoPage() {
     }
   };
 
+  const enterAsCaregiver = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await createIsolatedSession();
+      window.location.assign("/care");
+    } catch (e) {
+      setError(t("demo.error.session", { error: String((e as Error).message) }));
+      setBusy(false);
+    }
+  };
+
+  const pairPhone = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await createIsolatedSession();
+      window.location.assign("/care#parear");
+    } catch (e) {
+      setError(t("demo.error.session", { error: String((e as Error).message) }));
+      setBusy(false);
+    }
+  };
+
   const askHelp = async () => {
     if (!session) return;
     setBusy(true);
@@ -154,6 +183,23 @@ export function DemoPage() {
         </div>
         <h1>{t("demo.title")}</h1>
         <p className="fg-muted">{t("demo.subtitle")}</p>
+        {V12_UX && (
+          <section className="fg-section-card" aria-label={t("eval.cta")} data-testid="eval-panel" style={{ marginBottom: 12 }}>
+            <button type="button" className="fg-btn fg-btn-primary" data-testid="eval-enter-caregiver" onClick={enterAsCaregiver} disabled={busy}>
+              {t("eval.cta")}
+            </button>
+            <p className="fg-muted" style={{ fontSize: 12, marginBottom: 0 }}>{t("eval.cta.hint")}</p>
+          </section>
+        )}
+        <section className="fg-section-card" aria-labelledby="demo-intro-title" data-testid="demo-intro">
+          <h2 id="demo-intro-title" className="fg-card-title">{t("demo.intro.title")}</h2>
+          <ol className="fg-plain-list">
+            <li>{t("demo.intro.1")}</li>
+            <li>{t("demo.intro.2")}</li>
+            <li>{t("demo.intro.3")}</li>
+          </ol>
+          <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
+        </section>
 
         {error && (
           <p data-testid="demo-error" role="alert" aria-live="assertive" className="fg-alert">
@@ -166,15 +212,24 @@ export function DemoPage() {
         ) : (
           <section aria-label={t("demo.session.aria")} data-testid="demo-session" className="fg-section-card">
             <h2 className="fg-card-title">{t("demo.session.title")}</h2>
-            <p data-testid="demo-session-id">
-              {t("demo.session.details", {
-                session: session.session_id,
-                subject: session.subject_ref,
-                expires: new Date(session.expires_at).toLocaleString(t("lang.label") === "Language" ? "en-US" : "pt-BR", {
-                  hour12: false,
-                }),
-              })}
-            </p>
+            <div data-testid="demo-session-id">
+              <p>
+                {t("demo.session.plain", {
+                  expires: new Date(session.expires_at).toLocaleString(t("lang.label") === "Language" ? "en-US" : "pt-BR", {
+                    hour12: false,
+                  }),
+                })}
+              </p>
+              <TechnicalDetails testId="demo-session-tech">
+                <p>
+                  {t("demo.session.details", {
+                    session: session.session_id,
+                    subject: session.subject_ref,
+                    expires: session.expires_at,
+                  })}
+                </p>
+              </TechnicalDetails>
+            </div>
             <div className="fg-demo-actions">
               <button type="button" className="fg-btn fg-btn-secondary" data-testid="demo-reset" onClick={restart} disabled={busy}>
                 {t("demo.reset")}
@@ -196,6 +251,8 @@ export function DemoPage() {
             )}
           </section>
         )}
+
+        {V12_UX && <QuickTests onRunSynthetic={runFlow} onPairPhone={pairPhone} />}
 
         <section aria-labelledby="demo-flow" className="fg-section-card" style={{ marginTop: 16 }}>
           <h2 id="demo-flow" className="fg-card-title">{t("demo.flow.title")}</h2>

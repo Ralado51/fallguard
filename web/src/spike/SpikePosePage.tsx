@@ -24,6 +24,7 @@ import { OutboxPanel } from "../ui/OutboxPanel";
 import { useOutbox } from "../ui/useOutbox";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { useI18n } from "../i18n/useI18n";
 
 type SourceMode = "none" | "replay" | "webcam";
 
@@ -38,6 +39,7 @@ const NO_SUBJECT = "no-subject";
 type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
 
 export function SpikePosePage() {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
@@ -401,6 +403,11 @@ export function SpikePosePage() {
           MODO TESTE · protótipo experimental · sem validação clínica · nenhum incidente/alerta real
         </div>
         <h1>FallGuard — Spike: Pose Landmarker local</h1>
+        <p className="fg-state-hero neutral" data-testid="spike-intro" style={{ fontSize: 17 }}>
+          {t("spike.intro")}
+        </p>
+        <p data-testid="spike-steps"><strong>{t("spike.steps")}</strong></p>
+        <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
         <p>
           Vídeo processado apenas no navegador — zero upload de frames (verifique no DevTools &gt; aba Network).
         </p>
@@ -477,6 +484,15 @@ export function SpikePosePage() {
             </dt>
             <dt data-testid="quality">
               <strong>Qualidade ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
+              {quality && (
+                <div data-testid="quality-plain" style={{ marginTop: 4, fontWeight: 600 }}>
+                  {quality.state === "ADEQUATE"
+                    ? t("spike.quality.adequate")
+                    : quality.state === "NO_PERSON"
+                      ? t("spike.quality.noperson")
+                      : t("spike.quality.degraded")}
+                </div>
+              )}
             </dt>
             {quality && quality.reasons.length > 0 && quality.state !== "NO_PERSON" && (
               <dt>

@@ -18,6 +18,7 @@ import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
 
 export function IncidentPage({ incidentId }: { incidentId: string }) {
   const { t, lang } = useI18n();
@@ -55,6 +56,23 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
   }, [session, incidentId, lang]);
 
   const coverageValue = (v: string) => (v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : t(`care.coverage.${v}`));
+  const plainStep = (e: TimelineEntry): string => {
+    if (e.type === "EVIDENCE" && e.evidence) {
+      const src = String(e.evidence.source);
+      const srcKey = src === "VISION" ? "camera" : src === "IMU" ? "motion" : "other";
+      return t("plain.evidence", { source: t(`plain.evidence.${srcKey}`) });
+    }
+    if (e.type === "FUSION") return t("plain.fusion");
+    const to = e.to_status ?? "";
+    const key = ["CANDIDATE", "CHECK_IN", "ALERT_PENDING", "ALERT_SENT", "RECEIVED", "ACKNOWLEDGED", "RESOLVED"].includes(to)
+      ? `plain.${to.toLowerCase()}`
+      : "plain.other";
+    return key === "plain.other" ? t(key, { status: t(`care.status.${to}`) }) : t(key);
+  };
+  const heroKey = incident && ["RESOLVED", "ACKNOWLEDGED", "RECEIVED", "ALERT_SENT", "CHECK_IN", "CANDIDATE", "ALERT_PENDING"].includes(incident.status)
+    ? `incident.hero.${incident.status}`
+    : "incident.hero.other";
+  const heroKind = incident?.status === "RESOLVED" ? "ok" : incident?.status === "ACKNOWLEDGED" || incident?.status === "RECEIVED" ? "warn" : "alert";
 
   return (
     <>
@@ -67,6 +85,12 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
         <h1>
           {t("incident.title")} <code data-testid="incident-page-id">{incidentId}</code>
         </h1>
+        {incident && (
+          <p className={`fg-state-hero ${heroKind}`} data-testid="incident-state-sentence" role="status" aria-live="polite">
+            <span aria-hidden="true">{heroKind === "ok" ? "●" : heroKind === "warn" ? "◐" : "⛔"}</span>
+            <span>{t(heroKey)}</span>
+          </p>
+        )}
         <p>
           <a className="fg-back-link" href="/care">
             {t("incident.back_care")}
@@ -145,7 +169,15 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
 
             <section className="fg-section" aria-labelledby="timeline-title">
               <h2 id="timeline-title">{t("incident.timeline_title")}</h2>
-              <ol data-testid="incident-page-timeline" className="fg-timeline">
+              <div data-testid="incident-page-timeline">
+                <h3 className="fg-card-title">{t("plain.timeline.title")}</h3>
+                <ol className="fg-plain-list">
+                  {timeline.map((e, i) => (
+                    <li key={`plain-${i}`}>{plainStep(e)}</li>
+                  ))}
+                </ol>
+                <TechnicalDetails testId="incident-timeline-tech">
+              <ol className="fg-timeline">
                 {timeline.map((e, i) => (
                   <li
                     key={i}
@@ -192,6 +224,8 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                   </li>
                 ))}
               </ol>
+                </TechnicalDetails>
+              </div>
             </section>
           </>
         )}
