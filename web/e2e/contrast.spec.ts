@@ -198,7 +198,8 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   // 3) /care (com incidente e cobertura)
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
-  await checkRoute(page, testInfo, "care", "Cobertura dos sensores");
+  const platformCare = (await page.getByTestId("platform-header").count()) > 0;
+  await checkRoute(page, testInfo, "care", platformCare ? "Diário da pessoa acompanhada" : "Cobertura dos sensores");
 
   // 4) /monitor (com análise IMU e entrega)
   await page.goto("/monitor");
@@ -254,5 +255,6 @@ test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo
 
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
-  await checkRoute(page, testInfo, "care-en", "Sensor coverage");
+  const platformCareEn = (await page.getByTestId("platform-header").count()) > 0;
+  await checkRoute(page, testInfo, "care-en", platformCareEn ? "Diary of the accompanied person" : "Sensor coverage");
 });

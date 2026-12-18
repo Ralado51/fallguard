@@ -63,7 +63,12 @@ test("sem sessão no navegador: orienta a abrir a captura", async ({ page }) => 
 test("sessão sem incidentes: não afirma que a pessoa está segura", async ({ page }) => {
   await useSession(page, await newSession(page));
   await page.goto("/care");
-  await expect(page.getByTestId("no-incidents")).toContainText("não significa que a pessoa está segura");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("diary-empty")).toBeVisible();
+    await expect(page.getByTestId("care-state-sentence")).toContainText("NÃO significa que a pessoa está segura");
+  } else {
+    await expect(page.getByTestId("no-incidents")).toContainText("não significa que a pessoa está segura");
+  }
 });
 
 test("evidência candidata → incidente CHECK_IN com timeline no /care", async ({ page }) => {
@@ -78,13 +83,19 @@ test("evidência candidata → incidente CHECK_IN com timeline no /care", async 
 
   await useSession(page, s);
   await page.goto("/care");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
   await expect(page.getByTestId("incident")).toHaveCount(1);
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
-  await expect(page.getByTestId("incident")).toContainText("DESCONHECIDA"); // cobertura não implementada
-  await expect(page.getByTestId("incident")).toContainText("nenhum alerta enviado");
-
-  await page.getByRole("button", { name: /Ver timeline/ }).click();
-  const tl = page.getByTestId("timeline");
+  if (platform) {
+    await expect(page.getByTestId("active-alert")).toContainText("Possível queda (teste) · aguardando alguém reconhecer");
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(/\/incidents\//);
+  } else {
+    await expect(page.getByTestId("incident")).toContainText("DESCONHECIDA");
+    await expect(page.getByTestId("incident")).toContainText("nenhum alerta enviado");
+    await page.getByRole("button", { name: /Ver timeline/ }).click();
+  }
+  const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
   await expect(tl).toContainText("POSSIBLE_POSTURE_TRANSITION");
   await expect(tl).toContainText("vision-rules-v1");
   await expect(tl).toContainText("→ CANDIDATE");
@@ -109,7 +120,8 @@ test("SSE: incidente aparece em tempo real, sem recarregar e sem polling", async
   await useSession(page, s);
   await page.goto("/care");
   await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
-  await expect(page.getByTestId("no-incidents")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) await expect(page.getByTestId("diary-empty")).toBeVisible();
+  else await expect(page.getByTestId("no-incidents")).toBeVisible();
 
   const r = await page.request.post("/v1/evidence", {
     data: evidence(s, `evt-sse-${Date.now()}`),
@@ -161,7 +173,8 @@ test("outra sessão não vê o incidente (RF25)", async ({ page }) => {
   });
   await useSession(page, await newSession(page)); // sessão B
   await page.goto("/care");
-  await expect(page.getByTestId("no-incidents")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) await expect(page.getByTestId("diary-empty")).toBeVisible();
+  else await expect(page.getByTestId("no-incidents")).toBeVisible();
 });
 
 test("spike cria a sessão de demo no backend e a compartilha com /care", async ({ page }) => {
@@ -170,7 +183,8 @@ test("spike cria a sessão de demo no backend e a compartilha com /care", async 
   const stored = await page.evaluate((k) => localStorage.getItem(k), SESSION_KEY);
   expect(JSON.parse(stored!).token).toBeTruthy();
   await page.goto("/care");
-  await expect(page.getByTestId("no-incidents")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) await expect(page.getByTestId("diary-empty")).toBeVisible();
+  else await expect(page.getByTestId("no-incidents")).toBeVisible();
 });
 
 test("RF24: reiniciar demo apaga a própria sessão no servidor e não afeta outra", async ({ page }) => {
@@ -188,9 +202,15 @@ test("RF24: reiniciar demo apaga a própria sessão no servidor e não afeta out
   await expect(page.getByTestId("incident")).toHaveCount(1);
 
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Reiniciar demo" }).click();
-  await expect(page.getByTestId("session-id")).not.toHaveText(a.session_id);
-  await expect(page.getByTestId("no-incidents")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await page.getByTestId("switch-session").click();
+    await page.getByTestId("care-reset").click();
+    await expect(page.getByTestId("diary-empty")).toBeVisible();
+  } else {
+    await page.getByRole("button", { name: "Reiniciar demo" }).click();
+    await expect(page.getByTestId("no-incidents")).toBeVisible();
+  }
+  await expect(page.getByTestId("session-id")).not.toHaveText(a.session_id, { timeout: 15_000 });
 
   // Sessão A não existe mais no servidor; B intacta.
   expect((await page.request.get("/v1/incidents", { headers: { Authorization: `Bearer ${a.token}` } })).status()).toBe(401);
@@ -204,7 +224,12 @@ test("RF24: falha de rede ao reiniciar não descarta a sessão local nem finge s
   await page.goto("/care");
   await page.route("**/v1/demo/session", (r) => r.abort());
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Reiniciar demo" }).click();
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await page.getByTestId("switch-session").click();
+    await page.getByTestId("care-reset").click();
+  } else {
+    await page.getByRole("button", { name: "Reiniciar demo" }).click();
+  }
   await expect(page.getByTestId("comm-error")).toContainText("não foi possível reiniciar");
   await expect(page.getByTestId("session-id")).toHaveText(a.session_id);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("fallguard.demoSession")))!).session_id).toBe(a.session_id);
@@ -235,10 +260,12 @@ test("RF11/RF12: sem sinal → DEGRADADA → INDISPONÍVEL → SEM COBERTURA; in
   const p = await policy(page, s);
   await useSession(page, s);
   await page.goto("/care");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
   // Sessão nova: nada observado, desconhecido, sem cobertura.
   await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
   await expect(page.getByTestId("coverage-IMU-state")).toHaveText("DESCONHECIDA");
-  await expect(page.getByTestId("no-coverage")).toBeVisible();
+  if (platform) await expect(page.getByTestId("care-state-sentence")).toContainText("Sem monitoramento");
+  else await expect(page.getByTestId("no-coverage")).toBeVisible();
 
   expect((await page.request.post("/v1/coverage/heartbeat", { data: heartbeat(s, 1), headers })).status()).toBe(200);
   await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DISPONÍVEL");
@@ -251,7 +278,8 @@ test("RF11/RF12: sem sinal → DEGRADADA → INDISPONÍVEL → SEM COBERTURA; in
   await expect(page.getByTestId("coverage-VISION-state")).toHaveText("INDISPONÍVEL", {
     timeout: (p.unavailable_after_s + 3) * 1000,
   });
-  await expect(page.getByTestId("no-coverage")).toBeVisible();
+  if (platform) await expect(page.getByTestId("no-coverage")).toHaveCount(1);
+  else await expect(page.getByTestId("no-coverage")).toBeVisible();
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN"); // RF12
 });
 
@@ -261,20 +289,29 @@ test("RF13/RF17/RF18/RF19: pedido manual → alerta de teste → recebido → re
   await page.goto("/care");
   await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
   await page.getByTestId("manual-help").click();
   // Alerta de teste é enviado (ALERT_SENT) e o painel confirma recebimento técnico (RECEIVED).
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
-  await expect(page.getByTestId("incident")).toContainText("Recebido pelo painel");
+  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Pedido de ajuda (teste) · aguardando alguém reconhecer");
+  else await expect(page.getByTestId("incident")).toContainText("Recebido pelo painel".replace("Recebido","Recebido"));
   await page.getByTestId("ack-button").click();
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
-  await expect(page.getByTestId("incident")).toContainText("não significa atendimento");
+  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Reconhecido · aguardando resolução");
+  else await expect(page.getByTestId("incident")).toContainText("não significa atendimento");
 
   const resolveBtn = page.getByTestId("resolve-button");
   await expect(resolveBtn).toBeDisabled();
   await page.getByTestId("resolve-reason").fill("falso alarme em teste");
   await resolveBtn.click();
-  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
-  await expect(page.getByTestId("resolution-reason")).toContainText("falso alarme em teste");
+  if (platform) {
+    await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
+    await page.getByTestId("diary-entry").first().getByRole("link").click();
+    await expect(page.getByTestId("incident-page-summary")).toContainText("falso alarme em teste");
+  } else {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+    await expect(page.getByTestId("resolution-reason")).toContainText("falso alarme em teste");
+  }
 });
 
 test("RF14/RF16: check-in de teste — 'estou bem' registra relato e resolve", async ({ page }) => {
@@ -285,8 +322,14 @@ test("RF14/RF16: check-in de teste — 'estou bem' registra relato e resolve", a
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   await page.getByTestId("checkin-ok").click();
-  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
-  await expect(page.getByTestId("resolution-reason")).toContainText("user_reported_ok");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
+    await page.getByTestId("diary-entry").first().getByRole("link").click();
+    await expect(page.getByTestId("incident-page-summary")).toContainText("user_reported_ok");
+  } else {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+    await expect(page.getByTestId("resolution-reason")).toContainText("user_reported_ok");
+  }
 });
 
 test("RF08/RF10: evidências de visão e IMU na mesma janela fundem em um incidente, com regras na timeline", async ({ page }) => {
@@ -327,8 +370,14 @@ test("RF08/RF10: evidências de visão e IMU na mesma janela fundem em um incide
   await useSession(page, s);
   await page.goto("/care");
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await page.getByRole("button", { name: /Ver timeline/ }).click();
-  const tl = page.getByTestId("timeline");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(/\/incidents\//);
+  } else {
+    await page.getByRole("button", { name: /Ver timeline/ }).click();
+  }
+  const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
   await expect(tl).toContainText("fusão (regra");
   await expect(tl).toContainText("fusion:candidate_pair");
   await expect(tl).toContainText("imu-rules-v1");

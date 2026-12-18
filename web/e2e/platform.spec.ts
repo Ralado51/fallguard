@@ -20,21 +20,24 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   // Alerta de teste (pedido manual) → Reconhecer → Resolver → aparece no dia de hoje.
   await page.getByTestId("manual-help").click();
   await expect(page.getByTestId("active-alert")).toBeVisible();
+  await expect(page.getByTestId("active-alert")).toContainText(lang === "en" ? "Help request (test) · awaiting someone to acknowledge" : "Pedido de ajuda (teste) · aguardando alguém reconhecer");
   await expect(page.getByTestId("diary-entry").first()).toBeVisible();
-  await expect(page.getByTestId("active-ack")).toBeVisible({ timeout: 10_000 });
-  await page.getByTestId("active-ack").click();
-  await expect(page.getByTestId("active-alert")).toContainText(lang === "en" ? "Acknowledged by the caregiver" : "Reconhecido pelo cuidador");
-  await page.getByTestId("active-resolve-reason").fill("teste e2e");
-  await page.getByTestId("active-resolve").click();
+  await expect(page.getByTestId("ack-button")).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("ack-button").click();
+  await expect(page.getByTestId("active-alert")).toContainText(lang === "en" ? "Acknowledged · awaiting resolution" : "Reconhecido · aguardando resolução");
+  await page.getByTestId("resolve-reason").fill("teste e2e");
+  await page.getByTestId("resolve-button").click();
   await expect(page.getByTestId("active-alert")).toHaveCount(0);
   const today = await page.getByTestId("diary-entry").first();
   await expect(today).toContainText(L.resolved);
   await expect(page.getByTestId("diary-empty")).toHaveCount(0);
   // Filtros e contagem real.
+  // Pedido de ajuda conta como alerta no filtro e no cartão do dia (mesma fonte).
   await expect(page.getByTestId("diary-filter-help")).toContainText("1");
-  await expect(page.getByTestId("diary-filter-alerts")).toContainText("0");
+  await expect(page.getByTestId("diary-filter-alerts")).toContainText("1");
+  await expect(page.getByTestId(`diary-day-${new Date().toISOString().slice(0, 10)}`)).toContainText("1");
   await page.getByTestId("diary-filter-alerts").click();
-  await expect(page.getByTestId("diary-empty")).toBeVisible();
+  await expect(page.getByTestId("diary-entry").first()).toBeVisible();
   await page.getByTestId("diary-filter-help").click();
   await expect(page.getByTestId("diary-entry").first()).toBeVisible();
   await page.getByTestId("diary-view-timeline").click();

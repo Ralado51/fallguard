@@ -83,12 +83,20 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   await page.goto("/care");
   await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 
-  // Alerta de sem cobertura (sessão nova sem heartbeat) é anunciado.
-  const noCov = page.getByTestId("no-coverage");
-  await expect(noCov).toBeVisible();
-  await expect(noCov).toHaveAttribute("role", "alert");
-  await expect(noCov).toHaveAttribute("aria-live", "assertive");
-  expect(await contrastRatio(page, '[data-testid="no-coverage"]')).toBeGreaterThanOrEqual(4.5);
+  // Alerta de sem cobertura (sessão nova sem heartbeat) é anunciado (ou a frase de estado na plataforma).
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    const state = page.getByTestId("care-state-sentence");
+    await expect(state).toBeVisible();
+    await expect(state).toHaveAttribute("role", "status");
+    await expect(state).toHaveAttribute("aria-live", "polite");
+    expect(await contrastRatio(page, '[data-testid="care-state-sentence"]')).toBeGreaterThanOrEqual(4.5);
+  } else {
+    const noCov = page.getByTestId("no-coverage");
+    await expect(noCov).toBeVisible();
+    await expect(noCov).toHaveAttribute("role", "alert");
+    await expect(noCov).toHaveAttribute("aria-live", "assertive");
+    expect(await contrastRatio(page, '[data-testid="no-coverage"]')).toBeGreaterThanOrEqual(4.5);
+  }
 
   // Banner e cobertura com contraste adequado.
   expect(await contrastRatio(page, '[role="status"]')).toBeGreaterThanOrEqual(4.5);
@@ -151,5 +159,9 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   await page.keyboard.type("teste por teclado");
   await page.getByTestId("resolve-button").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
+  } else {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+  }
 });

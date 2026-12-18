@@ -98,7 +98,11 @@ test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto 
   await page.getByTestId("landing-enter-hero").click();
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
-  await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByRole("heading", { name: "Diário da pessoa acompanhada (fictícia)" })).toBeVisible();
+  } else {
+    await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
+  }
   await expect(page.getByText("Cuidador (fictício)").first()).toBeVisible();
   await expect(page.getByTestId("sensor-modal-open")).toBeVisible();
   const first = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), SESSION_KEY);
