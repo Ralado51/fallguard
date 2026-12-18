@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { EvidenceAck } from "../api";
-import { Outbox, type OutboxItem } from "../outbox";
+import { OUTBOX_KEY, Outbox, type OutboxItem } from "../outbox";
 
 /** Hook da fila experimental (RF28): persiste, retenta com backoff e expõe o estado. */
 export function useOutbox(send: (item: OutboxItem) => Promise<EvidenceAck>) {
@@ -33,11 +33,25 @@ export function useOutbox(send: (item: OutboxItem) => Promise<EvidenceAck>) {
         .then(refresh)
         .catch(() => refresh());
     };
+    const syncAndTick = () => {
+      outbox.reload();
+      tick();
+    };
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === null || ev.key === OUTBOX_KEY) syncAndTick();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncAndTick();
+    };
     const timer = setInterval(tick, 1000);
     window.addEventListener("online", tick);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
       window.removeEventListener("online", tick);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [outbox, refresh]);
   return { items, enqueue, refresh, outbox };

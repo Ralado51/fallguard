@@ -145,7 +145,10 @@ mkdir -p ~/fallguard-artifacts
 ```
 
 O script só lida com o certificado **público** da CA raiz (nada sensível) e recusa gravar
-dentro do repositório. Saída esperada no stderr: `OK: cadeia de <host> validada (...)`;
+dentro do repositório (compara o caminho absoluto resolvido com `git rev-parse
+--show-toplevel`; `~/fallguard-artifacts/...` é permitido). Testado em 18/12/2026:
+`~/fallguard-artifacts/x` passa; `<repo>/x` e caminho relativo dentro do repo saem com
+código 2. Saída esperada no stderr: `OK: cadeia de <host> validada (...)`;
 confira o `subject` da CA (ex.: `ISRG Root X1` quando o Traefik usa Let's Encrypt) e o
 SHA-256 impressos. Cole o bloco no lugar de `#define FG_ROOT_CA_PEM ""` do
 `firmware/include/secrets.h` local. Se o Traefik usar outra CA, o script devolve a raiz

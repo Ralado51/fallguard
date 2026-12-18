@@ -262,6 +262,19 @@ export class Outbox {
     }
   }
 
+  /**
+   * Recarrega o estado persistido (ex.: outra aba gravou no mesmo `localStorage`).
+   * Não altera nada se o armazenamento estiver vazio/indisponível.
+   */
+  reload(): OutboxItem[] {
+    const loaded = this.load();
+    if (loaded.length > 0 || this.items.length === 0) {
+      this.items = loaded;
+      this.onChange?.(this.list());
+    }
+    return this.list();
+  }
+
   /** Remove itens já finalizados (entregues/falhados) — usado ao reiniciar a demo. */
   clearFinalized(sessionId?: string) {
     const before = this.items.length;

@@ -18,7 +18,7 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 | Execução em emulador Wear OS | **NÃO EXECUTADO** |
 | Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
 | Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
-| Receptor do transporte `VIA_PHONE` no celular | **NÃO IMPLEMENTADO** neste módulo (o app do celular precisa escutar `/fallguard/v2/envelope` e `/fallguard/v2/heartbeat`) |
+| Receptor do transporte `VIA_PHONE` no celular | **IMPLEMENTADO no app Android (experimental, 18/12/2026)**: `WearRelayListenerService` + `RelayInbox` persistentes, drenados pelo `CaptureService` para a fila idempotente; testado só em JVM (`RelayInboxTest`, 7 testes); **não validado em relógio/celular físicos** (HV-07/HV-11) |
 
 Nada aqui foi executado em hardware real. Entradas de teste são **SINTÉTICAS** e servem só
 para lógica pura.

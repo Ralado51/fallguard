@@ -135,6 +135,30 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   contagem de testes ao executar a suíte); não coleta uso do Nexus, desempenho nem validação
   humana e não substitui evidências privadas.
 
+## Logo em produção v1.2 e APKs LIVE (18/12/2026)
+
+- **Logo/favicon 403 no host v1.2:** em 18/12/2026 o host respondia `403` em `/logo.svg`,
+  `/logo-light.svg` e `/favicon.svg` (enquanto HTML/assets gerados pelo Vite respondiam 200),
+  quebrando o logo no cabeçalho de `/demo`. Causa provada: os arquivos existiam no `/srv`
+  (ausentes cairiam no fallback SPA 200), mas o worker nginx não conseguia lê-los; o
+  `COPY --from=build /app/web/dist /srv` preserva permissões restritivas do checkout. Fix no
+  repo: `chmod -R a+rX /srv` nos estágios nginx/Caddy do `deploy/Dockerfile.web` e checagem
+  de logo/favicon no `deploy/smoke.sh`. **Ainda não deployado no host v1.2** (exige aprovação
+  do PO); até reconstruir a imagem web, o logo segue 403 em produção.
+- **APKs LIVE fora do Git:** gerados em 18/12/2026 `~/fallguard-artifacts/live-apks/`
+  (`fallguard-android-live-debug.apk`, `-PfgLiveCapture=true`, 2.905.152 bytes;
+  `fallguard-wear-debug.apk`, 6.939.843 bytes) com `SHA256SUMS`. **Não instalados nem
+  executados em aparelho/relógio** — nunca exercitados; validação = HV-11/HV-07.
+
+## Itens P1/P2 ainda não iniciados
+
+- **M13 — classificador leve (Random Forest):** não iniciado. Depende de Q5 (dataset com
+  licença confirmada e aprovado pelo PO); sem dados reais, um classificador treinado em
+  fixture sintética não teria valor e não foi inventado. Nenhuma métrica de classificação.
+- **M16 — pesquisa de alterações funcionais, near-falls, avaliação de risco e prevenção:**
+  não iniciado; exige pesquisa com profissionais e dados humanos, fora do escopo do
+  engenheiro e sujeito às regras de não alegação clínica/preditiva.
+
 ## Casos de falha (PRD §11/§12)
 
 - **Câmera negada/ausente:** mensagem compreensível no spike e replay continua disponível
@@ -392,9 +416,11 @@ O que **não** foi corrigido / segue em aberto:
   (`incident-summary-deterministic-v1`) só com fatos estruturados da timeline e referências
   internas (`event_id` das evidências; `incident:<id>` quando o incidente não tem evidência de
   sensor, como o pedido manual). O rótulo é sempre "Resumo determinístico (não é IA)".
-- **Provedor externo desligado por padrão:** `DisabledSummaryProvider` não tem chave, não faz
-  chamada de rede e não importa biblioteca de LLM. Um provedor só pode ser ligado após decisão
-  do PO (Q1 em `docs/QUESTIONS_FOR_PO.md`); nenhum provedor real foi implementado ou testado.
+- **Provedor externo desligado por padrão (v1.2):** `DisabledSummaryProvider` segue padrão;
+  o provedor Gemini opcional (`backend/app/llm/gemini.py`, RF38) existe atrás de
+  `FG_LLM_ENABLED=0`, exige chave só no servidor e tetos persistidos; **nenhuma chamada real
+  ao Gemini foi feita ou testada** (Q10 pendente: modelo/teto/chave do PO). Testes usam
+  provedor falso identificado como mock de contrato.
 - **Validador de saída:** rejeita campo não suportado, afirmação sem referência de evidência
   (ou referência desconhecida) e ação/classificação/diagnóstico (por nome de campo e por lista
   de termos proibidos em português/inglês). É uma checagem estrutural/heurística, não uma
@@ -411,14 +437,22 @@ O que **não** foi corrigido / segue em aberto:
 - **Experimental e local ao navegador:** `web/src/outbox.ts` guarda evidências em
   `localStorage` quando a rede/backend cai, reenvia com o mesmo `event_id` (idempotência no
   servidor) e só marca "ENTREGUE" após a resposta do servidor. **Não é o transporte
-  relógio–celular real** (Wear OS Data Layer / Android, M12) — esse transporte não existe.
+  relógio–celular real** do navegador. O canal relógio–Android (M12) tem receptor
+  experimental no app Android (`WearRelayListenerService` + `RelayInbox` persistente, drenado
+  pelo `CaptureService` para a fila idempotente; rota por item no outbox), testado só em JVM
+  (`RelayInboxTest`, 7 testes) e compilado (`assembleDebug`); **não validado em relógio ou
+  celular físicos** (HV-07/HV-11), sem entrega garantida.
 - **Limites de engenharia:** 50 itens na fila, 16 KiB por item (igual ao limite do backend),
   idade máxima de 15 min (depois vira "FALHOU"), backoff exponencial de 1 s até 8 s, itens
   4xx (exceto 429) viram "FALHOU" sem retentar. Se o `localStorage` estiver indisponível, a
   fila fica só em memória.
-- **Só enquanto a página está aberta:** a retentativa roda por timer/evento `online` da
-  página; não há service worker nem background sync. Recarregar a página preserva os itens
-  pendentes (lidos do `localStorage`), mas fechar o navegador interrompe as tentativas.
+- **Só enquanto a página está aberta:** a retentativa roda por timer/eventos `online`,
+  `storage` e `visibilitychange` da página (sincroniza estado entre abas via `reload()`); não
+  há service worker nem background sync. Recarregar a página preserva os itens pendentes
+  (lidos do `localStorage`), mas fechar o navegador interrompe as tentativas.
+- **M15 (P2):** a parte de software de persistência offline/sincronização entre abas e a
+  simulação de 24 h em teste unitário estão implementadas; **testes de bateria e longa duração
+  em aparelho físico** (e segundo plano real) não foram executados — HV-16 pendente.
 - **Sem limpeza automática de finalizados:** itens entregues/falhados permanecem no
   armazenamento até o limite de 50 (os finalizados mais antigos são descartados ao enfileirar)
   ou até `clearFinalized` ser chamado; o painel filtra pela sessão atual.

@@ -50,5 +50,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
+    // Wear OS Data Layer (transporte VIA_PHONE do relógio, M12). Sem uso de nuvem própria.
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")
     testImplementation("junit:junit:4.13.2")
 }

@@ -104,7 +104,11 @@ for i in $(seq 1 40); do
 done
 sudo $COMPOSE ps
 
-# 3.6 Smoke (TLS válido, /healthz, CSP/WASM, 401, sessão, SSE sem buffer, benchmark)
+# 3.6 Smoke (TLS válido, /healthz, CSP/WASM, 401, sessão, SSE sem buffer, benchmark,
+#     logo/favicon SVG acessíveis). Nota 18/12/2026: o host v1.2 respondia 403 em
+#     /logo.svg e /favicon.svg porque o COPY preservava permissões restritivas do
+#     checkout; a imagem web agora executa `chmod -R a+rX /srv` — reconstrua a imagem
+#     (`up -d --build` no passo 3.4) antes do smoke.
 ./deploy/smoke.sh "https://fallguard-v12.jjnetwork.com.br"
 
 # 3.7 Confirmar que o gateway v2 está LIGADO neste projeto (esperado 401 sem token;

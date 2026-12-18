@@ -19,7 +19,14 @@ data class OutboxEntry(
     val payload: String,
     val attempts: Int = 0,
     val nextAttemptAtMs: Long = 0L,
-)
+    /** Rota do gateway v1.2; padrão evidência. Heartbeats relayados usam /v1/v2/coverage/heartbeat. */
+    val path: String = DEFAULT_EVIDENCE_PATH,
+) {
+    companion object {
+        const val DEFAULT_EVIDENCE_PATH = "/v1/v2/evidence"
+        const val HEARTBEAT_PATH = "/v1/v2/coverage/heartbeat"
+    }
+}
 
 interface OutboxStore {
     fun load(): String?
@@ -44,7 +51,8 @@ object OutboxCodec {
         for (key in confirmed) sb.append("C\t").append(b64(key)).append('\n')
         for (e in entries) {
             sb.append("P\t").append(e.attempts).append('\t').append(e.nextAttemptAtMs)
-                .append('\t').append(b64(e.key)).append('\t').append(b64(e.payload)).append('\n')
+                .append('\t').append(b64(e.key)).append('\t').append(b64(e.payload))
+                .append('\t').append(b64(e.path)).append('\n')
         }
         return sb.toString()
     }
@@ -63,10 +71,11 @@ object OutboxCodec {
             val parts = line.split('\t')
             when (parts[0]) {
                 "C" -> if (parts.size == 2) confirmed.add(unb64(parts[1]))
-                "P" -> if (parts.size == 5) {
+                "P" -> if (parts.size == 5 || parts.size == 6) {
                     val attempts = parts[1].toIntOrNull() ?: 0
                     val next = parts[2].toLongOrNull() ?: 0L
-                    entries.add(OutboxEntry(unb64(parts[3]), unb64(parts[4]), attempts, next))
+                    val path = if (parts.size == 6) unb64(parts[5]) else OutboxEntry.DEFAULT_EVIDENCE_PATH
+                    entries.add(OutboxEntry(unb64(parts[3]), unb64(parts[4]), attempts, next, path))
                 }
             }
         }
@@ -106,7 +115,7 @@ class OutboxQueue(
     fun key(sessionId: String, eventId: String): String = "$sessionId|$eventId"
 
     /** true se enfileirou; false se a chave já está pendente ou já foi confirmada. */
-    fun enqueue(key: String, payload: String, nowMs: Long): Boolean {
+    fun enqueue(key: String, payload: String, nowMs: Long, path: String = OutboxEntry.DEFAULT_EVIDENCE_PATH): Boolean {
         require(key.isNotEmpty() && payload.isNotEmpty()) { "key e payload obrigatórios" }
         if (pending.containsKey(key) || confirmed.contains(key)) return false
         if (pending.size >= maxEntries) {
@@ -114,7 +123,7 @@ class OutboxQueue(
             pending.remove(oldest)
             droppedCount++
         }
-        pending[key] = OutboxEntry(key, payload, attempts = 0, nextAttemptAtMs = nowMs)
+        pending[key] = OutboxEntry(key, payload, attempts = 0, nextAttemptAtMs = nowMs, path = path)
         persist()
         return true
     }

@@ -28,11 +28,16 @@ RUN mkdir -p data/samples \
 # Modo atrás do Traefik compartilhado (deploy/docker-compose.traefik.yml usa target: nginx).
 FROM nginx:1.27-alpine AS nginx
 COPY --from=build /app/web/dist /srv
+# Arquivos copiados de web/public (logo, favicon, ícones, samples) preservam o modo do
+# checkout; se o clone tiver umask restritivo (ex.: 077), o worker nginx (não-root) recebe
+# 403 nesses arquivos e o logo quebra em /demo. Garante leitura para todos.
+RUN chmod -R a+rX /srv
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 8080
 
 # Modo alternativo para VPS limpa (Caddy com HTTPS automático; estágio final padrão).
 FROM caddy:2-alpine
 COPY --from=build /app/web/dist /srv
+RUN chmod -R a+rX /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 EXPOSE 80 443
