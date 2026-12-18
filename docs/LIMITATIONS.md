@@ -392,9 +392,11 @@ O que **não** foi corrigido / segue em aberto:
   (`incident-summary-deterministic-v1`) só com fatos estruturados da timeline e referências
   internas (`event_id` das evidências; `incident:<id>` quando o incidente não tem evidência de
   sensor, como o pedido manual). O rótulo é sempre "Resumo determinístico (não é IA)".
-- **Provedor externo desligado por padrão:** `DisabledSummaryProvider` não tem chave, não faz
-  chamada de rede e não importa biblioteca de LLM. Um provedor só pode ser ligado após decisão
-  do PO (Q1 em `docs/QUESTIONS_FOR_PO.md`); nenhum provedor real foi implementado ou testado.
+- **Provedor externo desligado por padrão (v1.2):** `DisabledSummaryProvider` segue padrão;
+  o provedor Gemini opcional (`backend/app/llm/gemini.py`, RF38) existe atrás de
+  `FG_LLM_ENABLED=0`, exige chave só no servidor e tetos persistidos; **nenhuma chamada real
+  ao Gemini foi feita ou testada** (Q10 pendente: modelo/teto/chave do PO). Testes usam
+  provedor falso identificado como mock de contrato.
 - **Validador de saída:** rejeita campo não suportado, afirmação sem referência de evidência
   (ou referência desconhecida) e ação/classificação/diagnóstico (por nome de campo e por lista
   de termos proibidos em português/inglês). É uma checagem estrutural/heurística, não uma
