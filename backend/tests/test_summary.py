@@ -314,7 +314,9 @@ def test_rf38_summary_ai_field_only_with_flag_and_falls_back_without_key(client,
 # --- idioma do resumo (Accept-Language; padrão pt-BR inalterado) ----------------
 
 
-def test_summary_accept_language_en_localizes_facts_and_limits_without_changing_payload(client):
+def test_summary_accept_language_en_localizes_facts_and_limits_without_changing_payload(client, monkeypatch):
+    # Valida o payload v1.1 (sem o campo `ai` opcional da v1.2).
+    monkeypatch.delenv("FG_LLM_ENABLED", raising=False)
     from app.summary import normalize_summary_lang
 
     assert normalize_summary_lang(None) == "pt-BR"
