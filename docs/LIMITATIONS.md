@@ -135,6 +135,15 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   contagem de testes ao executar a suíte); não coleta uso do Nexus, desempenho nem validação
   humana e não substitui evidências privadas.
 
+## Itens P1/P2 ainda não iniciados
+
+- **M13 — classificador leve (Random Forest):** não iniciado. Depende de Q5 (dataset com
+  licença confirmada e aprovado pelo PO); sem dados reais, um classificador treinado em
+  fixture sintética não teria valor e não foi inventado. Nenhuma métrica de classificação.
+- **M16 — pesquisa de alterações funcionais, near-falls, avaliação de risco e prevenção:**
+  não iniciado; exige pesquisa com profissionais e dados humanos, fora do escopo do
+  engenheiro e sujeito às regras de não alegação clínica/preditiva.
+
 ## Casos de falha (PRD §11/§12)
 
 - **Câmera negada/ausente:** mensagem compreensível no spike e replay continua disponível
