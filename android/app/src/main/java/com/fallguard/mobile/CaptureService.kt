@@ -26,6 +26,7 @@ import com.fallguard.mobile.core.ImuSample
 import com.fallguard.mobile.core.OutboxQueue
 import com.fallguard.mobile.core.Provenance
 import com.fallguard.mobile.core.Quality
+import com.fallguard.mobile.core.RelayInbox
 import com.fallguard.mobile.core.SensorCapability
 import com.fallguard.mobile.core.WindowAccumulator
 import com.fallguard.mobile.core.WindowSummary
@@ -51,6 +52,7 @@ class CaptureService : Service(), SensorEventListener {
 
     private lateinit var sensorManager: SensorManager
     private lateinit var queue: OutboxQueue
+    private lateinit var relayInbox: RelayInbox
     private lateinit var sender: HttpSender
 
     private val clockTracker = ClockTracker()
@@ -89,6 +91,7 @@ class CaptureService : Service(), SensorEventListener {
         super.onCreate()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         queue = OutboxQueue(FileOutboxStore(File(filesDir, "outbox.txt")))
+        relayInbox = RelayInbox(FileOutboxStore(File(filesDir, "relay_inbox.txt")))
         createNotificationChannel()
     }
 
@@ -192,6 +195,8 @@ class CaptureService : Service(), SensorEventListener {
                     emitWindow(nowElapsed)
                 }
                 if (heartbeat.isDue(nowElapsed)) sendHeartbeat(nowElapsed)
+                // Canal relógio–Android (M12): move mensagens relayadas para a fila idempotente.
+                relayInbox.drainTo(queue, nowElapsed)
                 drainQueue(nowElapsed)
             } catch (e: Exception) {
                 // Falha inesperada não pode derrubar o serviço; a fila persiste o pendente.
@@ -293,7 +298,7 @@ class CaptureService : Service(), SensorEventListener {
         while (sent < MAX_SENDS_PER_TICK) {
             val entry = queue.nextDue(nowElapsed) ?: break
             val result = try {
-                sender.post(AppConfig.EVIDENCE_PATH, entry.payload)
+                sender.post(entry.path, entry.payload)
             } catch (e: Exception) {
                 queue.nack(entry.key, nowElapsed)
                 break

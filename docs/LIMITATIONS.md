@@ -413,7 +413,11 @@ O que **não** foi corrigido / segue em aberto:
 - **Experimental e local ao navegador:** `web/src/outbox.ts` guarda evidências em
   `localStorage` quando a rede/backend cai, reenvia com o mesmo `event_id` (idempotência no
   servidor) e só marca "ENTREGUE" após a resposta do servidor. **Não é o transporte
-  relógio–celular real** (Wear OS Data Layer / Android, M12) — esse transporte não existe.
+  relógio–celular real** do navegador. O canal relógio–Android (M12) tem receptor
+  experimental no app Android (`WearRelayListenerService` + `RelayInbox` persistente, drenado
+  pelo `CaptureService` para a fila idempotente; rota por item no outbox), testado só em JVM
+  (`RelayInboxTest`, 7 testes) e compilado (`assembleDebug`); **não validado em relógio ou
+  celular físicos** (HV-07/HV-11), sem entrega garantida.
 - **Limites de engenharia:** 50 itens na fila, 16 KiB por item (igual ao limite do backend),
   idade máxima de 15 min (depois vira "FALHOU"), backoff exponencial de 1 s até 8 s, itens
   4xx (exceto 429) viram "FALHOU" sem retentar. Se o `localStorage` estiver indisponível, a
