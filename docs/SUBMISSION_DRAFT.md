@@ -24,6 +24,21 @@ modalidade.
 não tem validação clínica. Todo funcionamento é em modo de teste, com dados fictícios e
 sintéticos. Nenhum dataset ou gravação humana é redistribuído no repositório.
 
+## As 4 camadas
+
+```
+1. Pessoa acompanhada        Galaxy [LIVE] · Watch [em teste] · FallGuard Edge [LIVE]
+        ↓
+2. Fusão multimodal          Visão [LIVE] · movimento [LIVE] · contexto [experimental]
+        ↓
+3. FallGuard Intelligence    Mobilidade e tendências [sintético · experimental] · Incidentes [LIVE]
+        ↓
+4. Cuidador                  Informações compreensíveis e evidências rastreáveis [LIVE]
+```
+
+Legenda: **LIVE** = funcionou com aparelho real · **em teste / experimental / sintético** = ainda não validado em uso real.
+FallGuard Edge = placa ESP32-C3 + GY-521.
+
 ## Por que mais um?
 
 - **Mostra quando não está vigiando:** sem sinal não é “está tudo bem”; o painel mostra a lacuna.

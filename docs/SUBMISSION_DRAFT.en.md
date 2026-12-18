@@ -25,6 +25,21 @@ an IMU series), with a deterministic late-fusion engine and per-modality coverag
 services and has no clinical validation. Everything runs in test mode, with fictional and
 synthetic data. No dataset or human recording is redistributed in the repository.
 
+## The 4 layers
+
+```
+1. Accompanied person     Galaxy [LIVE] · Watch [in test] · FallGuard Edge [LIVE]
+        ↓
+2. Multimodal fusion      Vision [LIVE] · motion [LIVE] · context [experimental]
+        ↓
+3. FallGuard Intelligence Mobility and trends [synthetic · experimental] · Incidents [LIVE]
+        ↓
+4. Caregiver              Understandable information and traceable evidence [LIVE]
+```
+
+Legend: **LIVE** = worked with a real device · **in test / experimental / synthetic** = not yet validated in real use.
+FallGuard Edge = ESP32-C3 + GY-521 board.
+
 ## Why one more?
 
 - **It shows when it is not watching:** no signal is not “all fine”; the dashboard shows the gap.
