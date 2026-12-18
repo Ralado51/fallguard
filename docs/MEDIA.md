@@ -91,9 +91,13 @@ Tokens de cor da landing trocados para a identidade FallGuard (verde-petróleo, 
 
 Prints do FallGuard (dados de teste, nenhuma imagem de referência):
 
-![Diário da pessoa acompanhada no desktop.](screenshots/platform-care-desktop.png)
+![Diário da pessoa acompanhada no desktop, sem alerta.](screenshots/platform-care-desktop.png)
 
-![Diário no celular (390 px).](screenshots/platform-care-mobile.png)
+![Diário no celular (390 px), sem alerta.](screenshots/platform-care-mobile.png)
+
+![Diário no desktop com alerta em andamento.](screenshots/platform-care-alert-desktop.png)
+
+![Diário no celular (390 px) com alerta em andamento.](screenshots/platform-care-alert-mobile.png)
 
 ![Página de sensores com cartões por aparelho.](screenshots/platform-sensors-desktop.png)
 

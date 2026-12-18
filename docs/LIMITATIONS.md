@@ -602,7 +602,7 @@ O que **não** foi corrigido / segue em aberto:
   técnicos. Tailwind v4 escopado em `.fg-app` (sem preflight global) e tokens/fontes da
   landing rc12. Falha de consulta de cobertura mostra aviso de estado possivelmente
   desatualizado (nunca `AVAILABLE` como atual) e 429 aparece como texto humano. Com
-  `VITE_V12_UX=0` as telas da v1.1 permanecem. **Não verificado:** HV-17/HV-10 e uso em
+  `VITE_V12_UX=0` as telas da v1.1 permanecem. Ajustes rc13: `/care` sem seções duplicadas (um único “Ver detalhes técnicos” recolhido), ordem título → faixa MODO TESTE → estado → alerta → filtros → semana → Hoje → detalhes → rodapé; contagem coerente (pedidos de ajuda e incidentes abertos/resolvidos contam como alerta); alerta em andamento com título por origem (“Pedido de ajuda (teste) · aguardando alguém reconhecer” / “Possível queda (teste) · aguardando alguém reconhecer” / “Reconhecido · aguardando resolução”), com o rótulo técnico só na timeline do incidente. **Não verificado:** HV-17/HV-10 e uso em
   aparelho físico real; sem backend/contratos/limites/token/detector alterados.
 
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
