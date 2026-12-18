@@ -5,10 +5,15 @@ import { CarePage } from "./care/CarePage";
 import { DemoPage } from "./demo/DemoPage";
 import { IncidentPage } from "./incidents/IncidentPage";
 import { MonitorPage } from "./monitor/MonitorPage";
+import { PlatformCarePage } from "./platform/PlatformCarePage";
+import { PlatformIncidentPage } from "./platform/PlatformIncidentPage";
+import { SensorsPage } from "./platform/SensorsPage";
 import { useI18n } from "./i18n/useI18n";
 import { applyRouteMeta } from "./ui/routeMeta";
 
 /** Roteamento mínimo por caminho (sem dependência de router). */
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
+
 export default function App() {
   const { lang } = useI18n();
   const rawPath = location.pathname.replace(/\/$/, "") || "/";
@@ -16,11 +21,12 @@ export default function App() {
     applyRouteMeta(rawPath, lang);
   }, [rawPath, lang]);
   const path = rawPath;
-  if (path === "/care") return <CarePage />;
+  if (path === "/care") return V12_UX ? <PlatformCarePage /> : <CarePage />;
+  if (path === "/sensors") return <SensorsPage />;
   if (path === "/demo") return <DemoPage />;
   if (path === "/monitor") return <MonitorPage />;
   if (path === "/benchmark") return <BenchmarkPage />;
   const incident = path.match(/^\/incidents\/([^/]+)$/);
-  if (incident) return <IncidentPage incidentId={decodeURIComponent(incident[1])} />;
+  if (incident) return V12_UX ? <PlatformIncidentPage incidentId={decodeURIComponent(incident[1])} /> : <IncidentPage incidentId={decodeURIComponent(incident[1])} />;
   return <HomePage />;
 }
