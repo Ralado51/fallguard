@@ -14,6 +14,7 @@ import { Family } from "./sections/Family";
 import { Faq } from "./sections/Faq";
 import { Hero } from "./sections/Hero";
 import { HowScroll } from "./sections/HowScroll";
+import { LayersSection } from "./sections/LayersSection";
 import { Nav } from "./sections/Nav";
 import { UseCases } from "./sections/UseCases";
 import { onAnchorClick } from "./sections/scroll-to";
@@ -41,6 +42,8 @@ export function LandingPage() {
           {error && <p role="alert" className="mx-auto max-w-[1312px] px-4 text-[15px] text-urgent" data-testid="landing-error">⚠ {error}</p>}
           <Hero onEnter={() => void enter()} busy={busy} />
         </div>
+
+        <LayersSection />
 
         <section id="por-que-mais-um" className="bg-white px-4 py-24 md:px-10 lg:px-16 lg:py-[120px]" data-testid="landing-why">
           <div className="mx-auto max-w-[1312px]">

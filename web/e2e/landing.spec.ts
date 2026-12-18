@@ -11,6 +11,26 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detectores de queda falham em silêncio.");
   await expect(page.getByText("Quando ficam na gaveta, sem bateria ou sem sinal, ninguém avisa.")).toBeVisible();
   await expect(page.getByText("Para quem cuida de uma pessoa idosa que passa o dia sozinha.")).toBeVisible();
+  // 4 camadas logo após o hero, com selos de estado e legenda.
+  const layers = page.getByTestId("landing-layers");
+  await expect(layers).toBeVisible();
+  for (const n of [1, 2, 3, 4]) await expect(page.getByTestId(`landing-layer-${n}`)).toBeVisible();
+  await expect(layers).toContainText("Pessoa acompanhada");
+  await expect(layers).toContainText("Fusão multimodal");
+  await expect(layers).toContainText("FallGuard Intelligence");
+  await expect(layers).toContainText("Cuidador");
+  await expect(page.getByTestId("layer-1-galaxy")).toContainText("LIVE");
+  await expect(page.getByTestId("layer-1-watch")).toContainText("em teste");
+  await expect(page.getByTestId("layer-1-edge")).toContainText("LIVE");
+  await expect(page.getByTestId("layer-2-vision")).toContainText("LIVE");
+  await expect(page.getByTestId("layer-2-motion")).toContainText("LIVE");
+  await expect(page.getByTestId("layer-2-context")).toContainText("experimental");
+  await expect(page.getByTestId("layer-3-mobility")).toContainText("sintético · experimental");
+  await expect(page.getByTestId("layer-3-incidents")).toContainText("LIVE");
+  await expect(page.getByTestId("layer-4-caregiver")).toContainText("LIVE");
+  await expect(page.getByTestId("landing-layers-legend")).toContainText("LIVE = funcionou com aparelho real · em teste / experimental / sintético = ainda não validado em uso real");
+  await expect(page.getByTestId("landing-case-5")).toContainText("FallGuard Edge");
+  await expect(page.getByTestId("landing-case-5")).not.toContainText("Placa de bancada");
   const why = page.getByTestId("landing-why");
   await expect(why).toContainText("Por que mais um?");
   await expect(why).toContainText("Mostra quando não está vigiando");

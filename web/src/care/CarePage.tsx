@@ -481,6 +481,7 @@ export function CarePage() {
                       {t("care.coverage.v2_no_signal")}
                     </p>
                     <TechnicalDetails testId="coverage-tech">
+                      <p>{t("care.tech.edge")}</p>
                       <p>{t("mode.explain")}</p>
                       <p>coverage-rules-v2 · {v2Coverage.evaluated_at}</p>
                       <ul>

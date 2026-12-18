@@ -34,7 +34,7 @@ function CaseCard({ index }: { index: number }) {
             {index === 1 && <SimpleNote label="Câmera" title="Só pontos do corpo" body="Nenhum frame sai do aparelho." dot={DOTS[1]!} />}
             {index === 2 && <NotificationCard sender="FallGuard" time="agora">Sensor de movimento sem sinal. O painel mostra a lacuna.</NotificationCard>}
             {index === 3 && <CycleCard text="Pedido de ajuda manual (teste)" />}
-            {index === 4 && <SimpleNote label="Placa" title="ESP32-C3 + MPU-6050" body="Heartbeat v2 · cobertura experimental" dot={DOTS[4]!} />}
+            {index === 4 && <SimpleNote label="Placa" title="FallGuard Edge" body="ESP32-C3 + GY-521 · heartbeat v2 · cobertura experimental" dot={DOTS[4]!} />}
           </div>
         </motion.div>
       </div>
