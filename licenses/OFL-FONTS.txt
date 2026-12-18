@@ -1,0 +1,6 @@
+Fontes auto-hospedadas na landing v1.2:
+- Onest (onest-latin.woff2, onest-latin-ext.woff2) — SIL Open Font License 1.1
+  https://openfontlicense.org/
+- Newsreader Italic (newsreader-italic-latin.woff2, newsreader-italic-latin-ext.woff2) — SIL Open Font License 1.1
+  https://openfontlicense.org/
+Arquivos em web/public/fonts/; nenhuma fonte externa é carregada (CSP connect-src/font-src 'self').

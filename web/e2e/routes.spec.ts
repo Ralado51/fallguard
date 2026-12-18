@@ -144,8 +144,8 @@ test("página inicial /: avisos de honestidade, passos, privacidade/FAQ e links"
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await expect(page.getByText("Não é dispositivo médico").first()).toBeVisible();
   if ((await page.getByTestId("landing-header").count()) > 0) {
-    await expect(page.getByRole("heading", { name: "Como funciona" })).toBeVisible();
-    await expect(page.locator(".fg-landing-step")).toHaveCount(4);
+    await expect(page.getByText("Como funciona").first()).toBeVisible();
+    await expect(page.locator('[data-testid^="how-frame-"]')).toHaveCount(4);
     await expect(page.getByTestId("landing-faq")).toContainText("É dispositivo médico?");
     await expect(page.getByTestId("landing-faq")).toContainText("24 h");
     await expect(page.getByTestId("landing-case-1")).toContainText("LIVE");

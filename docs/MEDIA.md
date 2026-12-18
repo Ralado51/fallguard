@@ -80,3 +80,5 @@ Capturas locais com `VITE_V12_UX=1` (fluxo/landing; nenhuma pessoa real, nenhum 
 ## Posicionamento (18/12/2026)
 
 A landing abre pelo problema da lacuna (“Detectores de queda falham em silêncio.”), inclui “Por que mais um?” e FAQ com dois DOIs como contexto do problema (Fleming & Brayne, BMJ 2008; Nyman & Victor, Ageing & Society 2012), deixando explícito que o FallGuard não foi validado clinicamente. O roteiro do vídeo (`DEMO_SCRIPT.md`) tem como momento central desligar a placa ao vivo e o painel ir de Disponível → Degradado → Sem cobertura (C06/C07, LIVE), seguido do ciclo do alerta. As capturas em `docs/screenshots/` são esquemas e telas SYNTHETIC, sem pessoas reais.
+
+> Comparações lado a lado com a página de referência foram mantidas apenas fora do Git (`~/fallguard-artifacts/landing-ref-etapa1/`); o repositório guarda só prints do FallGuard.

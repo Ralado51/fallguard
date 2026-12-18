@@ -18,8 +18,8 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(why).toContainText("Fecha o ciclo com uma pessoa");
   await expect(why).toContainText("Recebido ≠ reconhecido ≠ resolvido");
   await expect(page.getByTestId("landing-anchor-how")).toHaveAttribute("href", "#como-funciona");
-  await expect(page.getByTestId("landing-anchor-cases")).toHaveAttribute("href", "#casos-de-uso");
-  await expect(page.getByTestId("landing-anchor-care")).toHaveAttribute("href", "#para-o-cuidador");
+  await expect(page.getByTestId("landing-anchor-cases")).toHaveAttribute("href", "#casos");
+  await expect(page.getByTestId("landing-anchor-care")).toHaveAttribute("href", "#familia");
   await expect(page.getByTestId("landing-anchor-faq")).toHaveAttribute("href", "#duvidas");
   await expect(page.getByTestId("landing-enter")).toHaveText("Entrar na plataforma");
   // Menu técnico NÃO fica no cabeçalho; só no rodapé.
@@ -28,20 +28,14 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(header.getByRole("link", { name: "Benchmark" })).toHaveCount(0);
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toBeVisible();
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toBeVisible();
-  // 4 passos com troca de estado da ilustração (SVGs próprios e distintos).
-  await expect(page.locator(".fg-landing-step")).toHaveCount(4);
-  await expect(page.getByTestId("how-illu-1")).toBeVisible();
-  await page.getByTestId("landing-step-2").click();
-  await expect(page.getByTestId("landing-illustration")).toContainText("Possível impacto");
-  await expect(page.getByTestId("how-illu-2")).toBeVisible();
-  await page.getByTestId("landing-step-3").click();
-  await expect(page.getByTestId("landing-illustration")).toContainText("sem sinal");
-  await expect(page.getByTestId("how-illu-3")).toBeVisible();
-  await page.getByTestId("landing-step-4").click();
-  await expect(page.getByTestId("how-illu-4")).toBeVisible();
-  await expect(page.getByTestId("how-illu-4")).toContainText("recebido");
-  await expect(page.getByTestId("how-illu-4")).toContainText("reconhecido");
-  await expect(page.getByTestId("how-illu-4")).toContainText("resolvido");
+  // 4 passos sticky com progresso e 4 placeholders de imagem (sem imagens do Nolie).
+  await expect(page.getByTestId("landing-step-1")).toBeVisible();
+  await expect(page.getByTestId("landing-step-4")).toBeVisible();
+  await expect(page.locator('[data-testid^="how-frame-"]')).toHaveCount(4);
+  await expect(page.locator('[data-testid="image-placeholder"]').first()).toContainText("imagem:");
+  await page.locator("#como-funciona").scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 700));
+  await expect(page.getByTestId("how-chip")).toBeVisible();
   // 5 casos com rótulos LIVE/REPLAY/SYNTHETIC.
   for (const i of [1, 2, 3, 4, 5]) {
     await expect(page.getByTestId(`landing-case-${i}`)).toBeVisible();
@@ -51,23 +45,23 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(page.getByTestId("landing-case-5")).toContainText("LIVE");
   await expect(page.getByTestId("landing-case-5")).not.toContainText("REPLAY");
   await expect(page.getByTestId("landing-case-5")).toContainText("sinal ao vivo; cobertura experimental");
-  // CTA do hero é o botão primário mais forte.
-  await expect(page.getByTestId("landing-enter-hero")).toHaveClass(/fg-btn-primary/);
+  // CTA do hero é o botão primário mais forte (escuro, cheio).
+  await expect(page.getByTestId("landing-enter-hero")).toHaveClass(/bg-ink/);
   // Para o cuidador: estado em uma frase e ciclo do alerta.
   const mock = page.getByTestId("landing-care-mock");
   await expect(mock).toContainText("NÃO significa que a pessoa está segura");
   await expect(mock).toContainText("Recebido");
   await expect(mock).toContainText("Reconhecido");
   await expect(mock).toContainText("Resolvido");
-  // FAQ: 9 perguntas, incluindo 192, 24 h, sem cadastro e "Por que este?" com DOIs.
-  await expect(page.getByTestId("landing-faq").locator("details")).toHaveCount(9);
+  // FAQ: 9 perguntas em acordeão, incluindo 192, 24 h, sem cadastro e "Por que este?" com DOIs.
+  await expect(page.getByTestId("landing-faq").locator("h3 button")).toHaveCount(9);
   const faq = page.getByTestId("landing-faq");
   await expect(faq).toContainText("não substitui o 192");
   await expect(faq).toContainText("24 h");
   await expect(faq).toContainText("sem nome, telefone ou conta");
   await expect(faq).toContainText("não promete detectar tudo");
   const whyFaq = page.getByTestId("landing-faq-why");
-  await whyFaq.locator("summary").click();
+  await whyFaq.locator("h3 button").click();
   await expect(whyFaq).toContainText("Já existem detectores de queda. Por que este?");
   await expect(whyFaq).toContainText("descrevem o problema");
   await expect(whyFaq).toContainText("não foi validado clinicamente");
