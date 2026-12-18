@@ -251,7 +251,7 @@ export function CarePage() {
       })
       .catch((e) => setCommError(String((e as Error).message)));
     // Resumo determinístico é acessório: falha não derruba a timeline nem o painel.
-    getIncidentSummary(session, selected)
+    getIncidentSummary(session, selected, lang)
       .then((s) => {
         if (!cancelled) setSummary(s);
       })
@@ -261,7 +261,7 @@ export function CarePage() {
     return () => {
       cancelled = true;
     };
-  }, [session, selected, incidents]);
+  }, [session, selected, incidents, lang]);
 
   return (
     <>
@@ -418,8 +418,9 @@ export function CarePage() {
                       <span aria-hidden="true" className="fg-incident-icon">⚠</span>
                       <div>
                         <div style={{ fontSize: 18, fontWeight: 700 }}>
-                          <span data-testid="incident-status">{inc.status}</span>:{" "}
-                          {t(`care.status.${inc.status}`)}
+                          <span data-testid="incident-status" data-status={inc.status}>
+                            {t(`care.status.${inc.status}`)}
+                          </span>
                         </div>
                         <a data-testid="incident-page-link" href={`/incidents/${encodeURIComponent(inc.incident_id)}`}>
                           {t("care.incident.page_link")}
@@ -440,7 +441,7 @@ export function CarePage() {
                         {t("care.incident.coverage")}
                         {Object.entries(inc.coverage_snapshot).map(([k, v]) => (
                           <span key={k} style={{ marginRight: 8 }}>
-                            {k}: <strong>{v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : v}</strong>
+                            {k}: <strong>{v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : t(`care.coverage.${v}`)}</strong>
                           </span>
                         ))}
                       </span>
@@ -554,7 +555,7 @@ export function CarePage() {
                                 {t("care.timeline.evidence")}<code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
                                 <InputModeBadge
                                   mode={String(e.evidence.input_mode) as "LIVE" | "REPLAY" | "SYNTHETIC"}
-                                />, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
+                                />, {t("care.timeline.source")}<code>{String(e.evidence.source_id)}</code>, {t("care.timeline.detector")}{" "}
                                 <code>{String(e.evidence.detector_version)}</code>
                                 {e.evidence.ordering === "out_of_order" && (
                                   <>
@@ -567,12 +568,12 @@ export function CarePage() {
                               </>
                             ) : e.type === "FUSION" ? (
                               <>
-                                {t("care.timeline.fusion")}<code>{e.rule_version}</code>): {e.reasons.join(", ")}
+                                {t("care.timeline.fusion")}<code>{e.rule_version}</code>) · {t("care.timeline.reasons")}{e.reasons.join(", ")}
                               </>
                             ) : (
                               <>
                                 {t("care.timeline.transition")}{e.from_status ?? "∅"} → <strong>{e.to_status}</strong>{" "}
-                                {t("care.timeline.rule")}<code>{e.rule_version}</code>; {e.reasons.join(", ")})
+                                {t("care.timeline.rule")}<code>{e.rule_version}</code>) · {t("care.timeline.reasons")}{e.reasons.join(", ")}
                               </>
                             )}
                           </li>

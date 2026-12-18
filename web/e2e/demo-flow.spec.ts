@@ -21,7 +21,7 @@ test("fluxo SYNTHETIC de um clique percorre captura, fusão e /care com rótulo 
   await expect(page).toHaveURL(/\/care$/, { timeout: 20_000 });
 
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   await page.getByRole("button", { name: /Ver timeline/ }).click();
   const tl = page.getByTestId("timeline");
   await expect(tl).toContainText("fusão (regra");
@@ -52,7 +52,7 @@ test("reiniciar o estado da demo limpa o incidente e permite rodar o fluxo de no
   await page.getByTestId("demo-synthetic-flow").click();
   await expect(page).toHaveURL(/\/care$/, { timeout: 20_000 });
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
 });
 
 test("falha no fluxo sintético é visível e não navega para /care", async ({ page }) => {

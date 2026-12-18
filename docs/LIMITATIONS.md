@@ -443,8 +443,11 @@ O que **não** foi corrigido / segue em aberto:
   determinístico puder ser montado); o incidente e a timeline não são alterados. O timeout
   (`timeout_s`, padrão 2 s) não bloqueia o fluxo crítico, mas uma thread lenta do provedor
   pode continuar em segundo plano até terminar (não há cancelamento forçado de thread em Python).
-- **Idioma:** os fatos/limites do resumo vêm do backend em pt-BR mesmo com a interface em
-  inglês; só o rótulo é traduzido no cliente.
+- **Idioma:** fatos/limites do resumo são localizados pelo backend conforme o
+  `Accept-Language` enviado pelo cliente (`en` → inglês; padrão pt-BR idêntico à v1.1); o
+  payload e o rótulo do contrato não mudam. O campo `ai` (LLM opcional, desligado) continua
+  em pt-BR; /care e /incidents/{id} têm textos completos em pt-BR e EN (tradução sem revisão
+  de falante nativo, HV-10).
 
 ## Fila experimental de entrega no cliente (RF28, P1)
 

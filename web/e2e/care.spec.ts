@@ -79,7 +79,7 @@ test("evidência candidata → incidente CHECK_IN com timeline no /care", async 
   await useSession(page, s);
   await page.goto("/care");
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   await expect(page.getByTestId("incident")).toContainText("DESCONHECIDA"); // cobertura não implementada
   await expect(page.getByTestId("incident")).toContainText("nenhum alerta enviado");
 
@@ -108,7 +108,7 @@ test("SSE: incidente aparece em tempo real, sem recarregar e sem polling", async
   });
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
   await expect(page.getByTestId("no-incidents")).toBeVisible();
 
   const r = await page.request.post("/v1/evidence", {
@@ -116,7 +116,7 @@ test("SSE: incidente aparece em tempo real, sem recarregar e sem polling", async
     headers: { Authorization: `Bearer ${s.token}` },
   });
   expect(r.status()).toBe(201);
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN", { timeout: 5_000 });
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN", { timeout: 5_000 });
   expect(listCalls, "nenhum polling de /v1/incidents").toEqual([]);
 });
 
@@ -124,7 +124,7 @@ test("SSE: após queda, reconecta e recupera incidente criado no intervalo (snap
   const s = await newSession(page);
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 
   // Derruba a conexão atual e bloqueia reconexões.
   await page.route("**/v1/events/stream", (r) => r.abort());
@@ -140,15 +140,15 @@ test("SSE: após queda, reconecta e recupera incidente criado no intervalo (snap
   expect(r.status()).toBe(201);
 
   await page.unroute("**/v1/events/stream");
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN", { timeout: 20_000 });
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN", { timeout: 20_000 });
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 });
 
 test("SSE: sessão apagada em outro lugar encerra o painel com aviso", async ({ page }) => {
   const s = await newSession(page);
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
   expect((await page.request.delete("/v1/demo/session", { headers: { Authorization: `Bearer ${s.token}` } })).status()).toBe(204);
   await expect(page.getByTestId("session-ended")).toBeVisible({ timeout: 20_000 });
 });
@@ -244,7 +244,7 @@ test("RF11/RF12: sem sinal → DEGRADADA → INDISPONÍVEL → SEM COBERTURA; in
   await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DISPONÍVEL");
   await expect(page.getByTestId("no-coverage")).toHaveCount(0);
   expect((await page.request.post("/v1/evidence", { data: evidence(s, `evt-cov-${Date.now()}`), headers })).status()).toBe(201);
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
 
   // Sem novos heartbeats: o tempo degrada a cobertura, empurrado pelo SSE.
   await expect(page.getByTestId("coverage-VISION-state")).toHaveText("DEGRADADA", { timeout: (p.stale_after_s + 3) * 1000 });
@@ -252,28 +252,28 @@ test("RF11/RF12: sem sinal → DEGRADADA → INDISPONÍVEL → SEM COBERTURA; in
     timeout: (p.unavailable_after_s + 3) * 1000,
   });
   await expect(page.getByTestId("no-coverage")).toBeVisible();
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN"); // RF12
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN"); // RF12
 });
 
 test("RF13/RF17/RF18/RF19: pedido manual → alerta de teste → recebido → reconhecido → resolvido", async ({ page }) => {
   const s = await newSession(page);
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 
   await page.getByTestId("manual-help").click();
   // Alerta de teste é enviado (ALERT_SENT) e o painel confirma recebimento técnico (RECEIVED).
-  await expect(page.getByTestId("incident-status")).toHaveText("RECEIVED", { timeout: 10_000 });
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
   await expect(page.getByTestId("incident")).toContainText("RECEBIDO pelo painel");
   await page.getByTestId("ack-button").click();
-  await expect(page.getByTestId("incident-status")).toHaveText("ACKNOWLEDGED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
   await expect(page.getByTestId("incident")).toContainText("não significa atendimento");
 
   const resolveBtn = page.getByTestId("resolve-button");
   await expect(resolveBtn).toBeDisabled();
   await page.getByTestId("resolve-reason").fill("falso alarme em teste");
   await resolveBtn.click();
-  await expect(page.getByTestId("incident-status")).toHaveText("RESOLVED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
   await expect(page.getByTestId("resolution-reason")).toContainText("falso alarme em teste");
 });
 
@@ -283,9 +283,9 @@ test("RF14/RF16: check-in de teste — 'estou bem' registra relato e resolve", a
   expect((await page.request.post("/v1/evidence", { data: evidence(s, `evt-chk-${Date.now()}`), headers })).status()).toBe(201);
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   await page.getByTestId("checkin-ok").click();
-  await expect(page.getByTestId("incident-status")).toHaveText("RESOLVED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
   await expect(page.getByTestId("resolution-reason")).toContainText("user_reported_ok");
 });
 

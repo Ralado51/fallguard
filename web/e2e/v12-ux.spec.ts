@@ -41,10 +41,15 @@ test("v1.2 UX: cobertura por dispositivo, evento v1.2 na linha do tempo e fallba
   await page.goto("/care");
   const dc = page.getByTestId("device-coverage");
   await expect(dc).toBeVisible();
-  await expect(dc.getByTestId("device-coverage-aggregate")).toHaveText("AVAILABLE");
+  await expect(dc.getByTestId("device-coverage-aggregate")).toHaveAttribute("data-aggregate", "AVAILABLE");
+  await expect(dc.getByTestId("device-coverage-aggregate")).toHaveText("Disponível");
   await expect(dc).toContainText("galaxy-e2e");
-  await expect(dc.getByTestId("device-coverage-state-ACCEL")).toHaveText("AVAILABLE");
-  await expect(dc.getByTestId("device-coverage-state-BARO")).toHaveText("NOT_SUPPORTED");
+  await expect(dc.getByTestId("device-coverage-state-ACCEL")).toHaveAttribute("data-state", "AVAILABLE");
+  await expect(dc.getByTestId("device-coverage-state-ACCEL")).toHaveText("Disponível");
+  await expect(dc.getByTestId("device-coverage-state-BARO")).toHaveAttribute("data-state", "NOT_SUPPORTED");
+  await expect(dc.getByTestId("device-coverage-state-BARO")).toHaveText("Não suportado");
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("galaxy-e2e");
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("último heartbeat");
   await expect(dc).toContainText("coverage-rules-v2");
 
   const ev = await request.post("/v1/v2/evidence", {
@@ -100,4 +105,41 @@ test("v1.2 UX: cobertura por dispositivo, evento v1.2 na linha do tempo e fallba
   await expect(card.getByTestId("care-summary-label")).toHaveText("Resumo determinístico (não é IA)");
   await expect(card.getByTestId("care-summary-fallback")).toBeVisible();
   await expect(card).not.toContainText("gerado por IA");
+});
+
+test("v1.2 UX: último heartbeat por dispositivo/sensor (ou nenhum nesta sessão)", async ({ page, request }) => {
+  const s = await (await request.post("/v1/demo/sessions")).json();
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
+  await page.goto("/care");
+  const dc = page.getByTestId("device-coverage");
+  await expect(dc).toBeVisible();
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("Nenhum heartbeat nesta sessão.");
+
+  // Com heartbeat v2, mostra o último heartbeat por dispositivo/sensor.
+  const hb = await request.post("/v1/v2/coverage/heartbeat", {
+    headers: { Authorization: `Bearer ${s.token}` },
+    data: {
+      schema_version: "2.0",
+      session_id: s.session_id,
+      device_id: "placa-e2e",
+      device_kind: "ESP32_C3_MPU6050",
+      body_position: "TRUNK",
+      sensors: [
+        { sensor: "ACCEL", available: true, sampling_effective_hz: 50 },
+        { sensor: "GYRO", available: true, sampling_effective_hz: 50 },
+      ],
+      clock_state: "SYNCED",
+      sent_at: new Date().toISOString(),
+      sequence: 1,
+      active: true,
+      quality: { state: "VALID", reasons: [] },
+    },
+  });
+  expect(hb.status()).toBe(200);
+  await page.reload();
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("placa-e2e");
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("ACCEL");
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("GYRO");
+  await expect(dc.getByTestId("last-heartbeat")).toContainText("último heartbeat");
+  await expect(dc.getByTestId("last-heartbeat")).not.toContainText("Nenhum heartbeat");
 });

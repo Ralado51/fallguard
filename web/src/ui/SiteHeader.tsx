@@ -17,7 +17,7 @@ export function SiteHeader() {
   return (
     <header className="fg-site-header">
       <div className="fg-site-header-inner">
-        <Brand tone="light" />
+        <Brand tone="light" subtitle={t("brand.subtitle")} />
         <nav aria-label={t("nav.aria")}>
           <ul className="fg-nav">
             {LINKS.map((l) => {

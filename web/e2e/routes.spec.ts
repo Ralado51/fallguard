@@ -57,7 +57,7 @@ test("RF06/RF07/RF11: /monitor processa fixture IMU SYNTHETIC rotulada pelo mani
 
   // Incidente criado e visível no /care com cobertura IMU observada.
   await page.goto("/care");
-  await expect(page.getByTestId("incident-status")).toHaveText("CHECK_IN");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   await expect(page.getByTestId("coverage-IMU-state")).toHaveText(/DISPONÍVEL|DEGRADADA/);
 });
 
@@ -69,7 +69,7 @@ test("RF23/RF25: /incidents/{id} mostra timeline da própria sessão e nega outr
 
   await useSession(page, a);
   await page.goto(`/incidents/${inc.incident_id}`);
-  await expect(page.getByTestId("incident-page-status")).toHaveText("ALERT_SENT");
+  await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "ALERT_SENT");
   const tl = page.getByTestId("incident-page-timeline");
   await expect(tl).toContainText("ALERT_PENDING");
   await expect(tl).toContainText("alert-test-policy-v1");

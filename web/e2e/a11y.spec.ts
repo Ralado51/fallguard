@@ -81,7 +81,7 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   const s = await (await page.request.post("/v1/demo/sessions")).json();
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
 
   // Alerta de sem cobertura (sessão nova sem heartbeat) é anunciado.
   const noCov = page.getByTestId("no-coverage");
@@ -127,14 +127,14 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   // Fluxo completo por teclado: pedido manual → reconhecer → resolver.
   await page.getByTestId("manual-help").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("incident-status")).toHaveText("RECEIVED", { timeout: 10_000 });
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
   await page.getByTestId("ack-button").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("incident-status")).toHaveText("ACKNOWLEDGED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
   const reason = page.getByTestId("resolve-reason");
   await reason.focus();
   await page.keyboard.type("teste por teclado");
   await page.getByTestId("resolve-button").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("incident-status")).toHaveText("RESOLVED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
 });

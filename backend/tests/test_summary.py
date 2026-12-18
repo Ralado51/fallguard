@@ -309,3 +309,34 @@ def test_rf38_summary_ai_field_only_with_flag_and_falls_back_without_key(client,
     # Incidente e status não mudam.
     after = client.get(f"/v1/incidents/{inc['incident_id']}/timeline", headers=auth(s)).json()
     assert after["incident"]["status"] == inc["status"]
+
+
+# --- idioma do resumo (Accept-Language; padrão pt-BR inalterado) ----------------
+
+
+def test_summary_accept_language_en_localizes_facts_and_limits_without_changing_payload(client):
+    from app.summary import normalize_summary_lang
+
+    assert normalize_summary_lang(None) == "pt-BR"
+    assert normalize_summary_lang("pt-BR,pt;q=0.9") == "pt-BR"
+    assert normalize_summary_lang("en-US,en;q=0.9") == "en"
+
+    s = new_session(client)
+    inc_id = _fused_incident(client, s)
+    pt = client.get(f"/v1/incidents/{inc_id}/summary", headers=auth(s)).json()
+    en_headers = {**auth(s), "Accept-Language": "en-US,en;q=0.9"}
+    en = client.get(f"/v1/incidents/{inc_id}/summary", headers=en_headers).json()
+    # Mesmo formato/payload (mesmas chaves, refs e rótulo), texto em inglês.
+    assert set(en.keys()) == set(pt.keys())
+    assert en["label"] == SUMMARY_LABEL
+    assert en["kind"] == pt["kind"] == "DETERMINISTIC"
+    assert [f["refs"] for f in en["facts"]] == [f["refs"] for f in pt["facts"]]
+    joined_en = " ".join(f["text"] for f in en["facts"])
+    assert "VISION evidence" in joined_en and "Late fusion by rule" in joined_en
+    assert "Transition from" in joined_en and "CHECK_IN" in joined_en
+    assert any("deterministic rules" in x for x in en["limits"])
+    assert not any("Evidência" in f["text"] or "Fusão" in f["text"] for f in en["facts"])
+    # Continua passando no validador (sem termos proibidos em inglês).
+    inc, tl = _incident_and_timeline(client, s, inc_id)
+    assert validate_summary_output(en, allowed=allowed_refs(inc, tl)) == []
+    assert validate_summary_output(pt, allowed=allowed_refs(inc, tl)) == []
