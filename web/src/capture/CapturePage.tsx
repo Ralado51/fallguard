@@ -14,6 +14,8 @@ import { Brand } from "../ui/Brand";
 import { useI18n } from "../i18n/useI18n";
 import { consumePairingFromLocation } from "../ui/pairing";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
+import { LiveChart, type MagPoint } from "./LiveChart";
 import { CaptureApiError, getCoverageV2, postEvidenceV2, postHeartbeatV2, type CoverageV2Response, type HeartbeatV2Body } from "./captureApi";
 import {
   BODY_POSITIONS,
@@ -68,6 +70,13 @@ export function CapturePage() {
   const [lastError, setLastError] = useState<string | null>(null);
   const [sessionMsg, setSessionMsg] = useState<string | null>(null);
   const [lastIncidentId, setLastIncidentId] = useState<string | null>(null);
+  const [impactCount, setImpactCount] = useState(0);
+  const [lastImpactAt, setLastImpactAt] = useState<number | null>(null);
+  const [showImpactAlert, setShowImpactAlert] = useState(false);
+  const [tab, setTab] = useState<"main" | "live">("main");
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const magRef = useRef<MagPoint[]>([]);
+  const alertTimerRef = useRef<number | null>(null);
 
   const bootIdRef = useRef(makeBootId());
   const samplesRef = useRef<MotionSample[]>([]);
@@ -179,6 +188,13 @@ export function CapturePage() {
       boot_id: bootIdRef.current,
     });
     setSentCount(seq + 1);
+    if (env.kind === "POSSIBLE_IMPACT") {
+      setImpactCount((n) => n + 1);
+      setLastImpactAt(Date.now());
+      setShowImpactAlert(true);
+      if (alertTimerRef.current !== null) window.clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = window.setTimeout(() => setShowImpactAlert(false), 5000);
+    }
     if (env.sampling_effective_hz !== null) {
       hzRef.current = env.sampling_effective_hz;
       setHz(env.sampling_effective_hz);
@@ -192,6 +208,10 @@ export function CapturePage() {
 
   const onSample = (s: MotionSample) => {
     samplesRef.current.push(s);
+    const mag = Math.sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az);
+    magRef.current.push({ t: s.t_ms, mag });
+    const cut = s.t_ms - 8000;
+    while (magRef.current.length > 0 && magRef.current[0].t < cut) magRef.current.shift();
     recentTsRef.current.push(s.t_ms);
     totalSamplesRef.current += 1;
     const cutoff = s.t_ms - 1000;
@@ -200,6 +220,11 @@ export function CapturePage() {
 
   const stopCapture = () => {
     clearTimers();
+    if (alertTimerRef.current !== null) {
+      window.clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = null;
+    }
+    setShowImpactAlert(false);
     sensorStopRef.current?.();
     sensorStopRef.current = null;
     const wasRunning = modeRef.current !== null;
@@ -214,6 +239,7 @@ export function CapturePage() {
     const covTimer = window.setInterval(() => void pollCoverage(), COVERAGE_POLL_MS);
     const flushTimer = window.setInterval(() => void queueRef.current?.flush(), FLUSH_MS);
     const displayTimer = window.setInterval(() => {
+      setNowTick(Date.now());
       setSampleCount(totalSamplesRef.current);
       const liveHz = effectiveHz(recentTsRef.current.map((t_ms) => ({ t_ms })));
       if (liveHz > 0) {
@@ -250,6 +276,10 @@ export function CapturePage() {
     setLastError(null);
     setSensorError(null);
     setHeartbeatError(null);
+    magRef.current = [];
+    setImpactCount(0);
+    setLastImpactAt(null);
+    setShowImpactAlert(false);
   };
 
   const startLive = async () => {
@@ -362,6 +392,65 @@ export function CapturePage() {
             (Foreground only; no background capture guarantee.)
           </p>
         </div>
+
+        <div className="fg-capture-tabs" role="tablist" aria-label="Captura" style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <button type="button" role="tab" aria-selected={tab === "main"} data-testid="capture-tab-main" className={tab === "main" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("main")}>
+            {t("capture.tab.main")}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "live"} data-testid="capture-tab-live" className={tab === "live" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("live")}>
+            {t("capture.tab.live")}
+          </button>
+        </div>
+
+        {tab === "main" && (
+          <section
+            className={`fg-state-hero ${!running ? "neutral" : showImpactAlert ? "alert" : "ok"}`}
+            data-testid="capture-state-card"
+            aria-live="polite"
+            role="status"
+            style={{ flexDirection: "column", gap: 4 }}
+          >
+            <div>
+              <span aria-hidden="true">{!running ? "○" : showImpactAlert ? "⚠" : "●"}</span>{" "}
+              <span>
+                {!running
+                  ? t("capture.state.stopped")
+                  : showImpactAlert
+                    ? t("capture.state.impact")
+                    : t("capture.state.monitoring")}
+              </span>
+            </div>
+            {running && (
+              <div style={{ fontSize: 13, fontWeight: 400 }}>
+                {showImpactAlert ? t("capture.state.impact.sub") : t("capture.state.monitoring.sub")}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "live" && (
+          <section className="fg-section-card" data-testid="capture-live-panel" style={{ marginTop: 12 }}>
+            <h2 className="fg-card-title">{t("capture.live.chart")}</h2>
+            <LiveChart pointsRef={magRef} />
+            <p data-testid="capture-live-stats" style={{ fontWeight: 600 }}>
+              {t("capture.live.hz")}: {hz} · {t("capture.live.impacts", { n: impactCount })} ·{" "}
+              {lastImpactAt ? t("capture.live.last_impact", { s: Math.max(0, Math.round((nowTick - lastImpactAt) / 1000)) }) : t("capture.live.no_impact")}
+            </p>
+            <p data-testid="capture-live-wait">
+              {t("capture.live.wait", { value: t("capture.live.no") })} ·{" "}
+              {t("capture.live.send", {
+                sent: queueItems.filter((i) => i.state === "delivered").length,
+                pending: queueItems.filter((i) => i.state === "pending").length,
+                failed: queueItems.filter((i) => i.state === "failed").length,
+              })}
+            </p>
+            <TechnicalDetails testId="capture-live-tech">
+              <p>{t("capture.live.tech_note")}</p>
+              <p>Hz: {hz} · amostras: {sampleCount} · janela: {WINDOW_MS} ms · envios: {sentCount}</p>
+              <p>último incidente: {lastIncidentId ?? "—"}</p>
+            </TechnicalDetails>
+          </section>
+        )}
 
         {paired && (
           <section className="fg-section-card fg-capture-section" data-testid="capture-paired" style={{ marginTop: 12 }}>
