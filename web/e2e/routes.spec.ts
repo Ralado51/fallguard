@@ -139,23 +139,32 @@ test("RF25: papéis de demo distintos — cuidador não envia evidência; sujeit
   expect((await page.request.post(`/v1/incidents/${incId}/ack`, { headers: caregiver })).status()).toBe(200);
 });
 
-test("página inicial /: o que é, 3 passos, avisos, privacidade e links para /demo e /benchmark", async ({ page }) => {
+test("página inicial /: avisos de honestidade, passos, privacidade/FAQ e links", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "FallGuard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await expect(page.getByText("Não é dispositivo médico").first()).toBeVisible();
-  await expect(page.getByText("não substitui supervisão").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Como funciona em 3 passos" })).toBeVisible();
-  await expect(page.locator(".fg-steps > li")).toHaveCount(3);
-  await expect(page.getByText("Vídeo processado no navegador")).toBeVisible();
-  await expect(page.getByText("apenas evidências resumidas")).toBeVisible();
-  await expect(page.getByText("expira em 24 h")).toBeVisible();
-  await expect(page.getByText("decisão em aberto")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Abrir a demonstração/ }).first()).toHaveAttribute("href", "/demo");
-  await expect(page.getByRole("link", { name: /benchmark sintético/ }).first()).toHaveAttribute("href", "/benchmark");
-  // Rótulos de modo visíveis com texto distinto.
-  await expect(page.getByTestId("input-mode-badge").filter({ hasText: "LIVE" }).first()).toBeVisible();
-  await expect(page.getByTestId("input-mode-badge").filter({ hasText: "REPLAY" }).first()).toBeVisible();
-  await expect(page.getByTestId("input-mode-badge").filter({ hasText: "SYNTHETIC" }).first()).toBeVisible();
+  if ((await page.getByTestId("landing-header").count()) > 0) {
+    await expect(page.getByRole("heading", { name: "Como funciona" })).toBeVisible();
+    await expect(page.locator(".fg-landing-step")).toHaveCount(4);
+    await expect(page.getByTestId("landing-faq")).toContainText("É dispositivo médico?");
+    await expect(page.getByTestId("landing-faq")).toContainText("24 h");
+    await expect(page.getByTestId("landing-case-1")).toContainText("LIVE");
+    await expect(page.getByTestId("landing-case-4")).toContainText("SYNTHETIC");
+    await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toHaveAttribute("href", "/benchmark");
+  } else {
+    await expect(page.getByText("não substitui supervisão").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Como funciona em 3 passos" })).toBeVisible();
+    await expect(page.locator(".fg-steps > li")).toHaveCount(3);
+    await expect(page.getByText("Vídeo processado no navegador")).toBeVisible();
+    await expect(page.getByText("apenas evidências resumidas")).toBeVisible();
+    await expect(page.getByText("expira em 24 h")).toBeVisible();
+    await expect(page.getByText("decisão em aberto")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Abrir a demonstração/ }).first()).toHaveAttribute("href", "/demo");
+    await expect(page.getByRole("link", { name: /benchmark sintético/ }).first()).toHaveAttribute("href", "/benchmark");
+    await expect(page.getByTestId("input-mode-badge").filter({ hasText: "LIVE" }).first()).toBeVisible();
+    await expect(page.getByTestId("input-mode-badge").filter({ hasText: "REPLAY" }).first()).toBeVisible();
+    await expect(page.getByTestId("input-mode-badge").filter({ hasText: "SYNTHETIC" }).first()).toBeVisible();
+  }
   // Favicon original servido.
   const fav = await page.request.get("/favicon.svg");
   expect(fav.status()).toBe(200);

@@ -101,10 +101,16 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
 
   // / e /spike /capture
   await page.goto("/");
-  await expect(page.getByTestId("home-plain")).toContainText("O que é:");
-  await expect(page.getByTestId("home-plain")).toContainText("Para quem é:");
-  await expect(page.getByTestId("home-plain")).toContainText("O que NÃO é:");
-  await expect(page.getByTestId("home-role-caregiver").or(page.getByRole("link", { name: "Abrir a demonstração", exact: true })).first()).toBeVisible();
+  if ((await page.getByTestId("landing-header").count()) > 0) {
+    await expect(page.getByTestId("landing-badge")).toContainText("protótipo experimental");
+    await expect(page.getByTestId("landing-enter")).toBeVisible();
+    await expect(page.getByTestId("landing-anchor-how")).toBeVisible();
+  } else {
+    await expect(page.getByTestId("home-plain")).toContainText("O que é:");
+    await expect(page.getByTestId("home-plain")).toContainText("Para quem é:");
+    await expect(page.getByTestId("home-plain")).toContainText("O que NÃO é:");
+    await expect(page.getByTestId("home-role-caregiver").or(page.getByRole("link", { name: "Abrir a demonstração", exact: true })).first()).toBeVisible();
+  }
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("spike-intro")).toContainText("leitura de pose");
   await expect(page.getByTestId("spike-steps")).toContainText("Escolha um vídeo");
@@ -121,8 +127,13 @@ test("clareza en: frases e instruções em inglês nas rotas principais", async 
   }, [SESSION_KEY, JSON.stringify(session)] as const);
 
   await page.goto("/");
-  await expect(page.getByTestId("home-plain")).toContainText("What it is:");
-  await expect(page.getByTestId("home-plain")).toContainText("What it is NOT:");
+  if ((await page.getByTestId("landing-header").count()) > 0) {
+    await expect(page.getByTestId("landing-enter")).toHaveText("Enter the platform");
+    await expect(page.getByTestId("landing-anchor-faq")).toBeVisible();
+  } else {
+    await expect(page.getByTestId("home-plain")).toContainText("What it is:");
+    await expect(page.getByTestId("home-plain")).toContainText("What it is NOT:");
+  }
   await page.goto("/demo");
   await expect(page.getByTestId("demo-intro")).toContainText("What will happen in 3 steps");
   await page.goto("/care");

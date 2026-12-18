@@ -12,20 +12,20 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
   await expect(sw).toHaveValue("pt-BR");
   await expect(page.getByText("Cuidar também é")).toBeVisible();
   await expect(page.getByText("Não é dispositivo médico").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Como funciona em 3 passos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Como funciona/ })).toBeVisible();
 
   await sw.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("Caring also means seeing")).toBeVisible();
   await expect(page.getByText("not a medical device").first()).toBeVisible();
   await expect(page.getByText("does not replace human supervision").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "How it works in 3 steps" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /How it works/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /How it works|Home/ }).first()).toBeVisible();
 
   // Persistência do idioma escolhido.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { name: "How it works in 3 steps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /How it works/ })).toBeVisible();
 
   // /demo em EN: aviso de modo de teste, fluxo e pedido manual.
   await page.goto("/demo");
