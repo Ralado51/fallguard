@@ -9,19 +9,34 @@
 ## Name and short sentence
 
 - Name: **FallGuard** (working name)
-- Sentence: *Detecting a possible fall is only the beginning — the system also shows what it
-  can observe and whether someone received the request for help.*
+- Sentence: *Fall detectors fail silently. FallGuard shows the caregiver when nobody is being
+  observed and closes the loop with a person.*
 
 ## What it is
 
 FallGuard is an **experimental prototype** for identifying possible falls and coordinating a
-response. It combines visual evidence (pose estimated **locally in the browser**) and inertial
-evidence (replay of an IMU series), with a deterministic late-fusion engine, per-modality
-coverage and an incident lifecycle (received ≠ acknowledged ≠ resolved).
+response. It does **not** position itself as “one more fall detector”: detectors fail silently
+(off the body, no battery, no signal). FallGuard shows the caregiver when nobody is being
+observed and closes the loop with a person (received ≠ acknowledged ≠ resolved), combining
+visual evidence (pose estimated **locally in the browser**) and inertial evidence (replay of
+an IMU series), with a deterministic late-fusion engine and per-modality coverage.
 
 **It is not a medical device**, does not prevent falls, does not trigger real emergency
 services and has no clinical validation. Everything runs in test mode, with fictional and
 synthetic data. No dataset or human recording is redistributed in the repository.
+
+## Why one more?
+
+- **It shows when it is not watching:** no signal is not “all fine”; the dashboard shows the gap.
+- **It uses what is already at home:** phone, camera with body points only and a low-cost sensor.
+- **It closes the loop with a person:** received ≠ acknowledged ≠ resolved.
+
+Problem context (not proof of FallGuard): among people over 90 who fell, 80% could not get up
+in at least one fall and 30% stayed on the floor for 1 h or more, and adherence to alarms is low
+(Fleming & Brayne, BMJ 2008;337:a2227, doi:10.1136/bmj.a2227); in England, only 6% of 3,091
+older people reported using a personal alarm (Nyman & Victor, Ageing & Society 2012,
+doi:10.1017/S0144686X12000803). These numbers describe the problem; FallGuard **has not been
+clinically validated**.
 
 ## How it works
 

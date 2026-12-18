@@ -11,10 +11,11 @@ import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { buildPairingLink } from "../ui/pairing";
 import { normalizePublicOrigin } from "../ui/publicOrigin";
+import { LandingPage } from "../landing/LandingPage";
 
 const V12_UX = import.meta.env.VITE_V12_UX === "1";
 
-export function HomePage() {
+function HomeLegacy() {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -234,4 +235,8 @@ export function HomePage() {
       </main>
     </>
   );
+}
+
+export function HomePage() {
+  return V12_UX ? <LandingPage /> : <HomeLegacy />;
 }

@@ -47,3 +47,25 @@ Cada uma com agente/sessão especializada, relatório de evidências verificáve
 ### Resumo da proposta (entrada para o PRD v1.2)
 
 Fase A celular como fonte IMU LIVE por HTTPS fundida com a webcam; Fase B ESP32-C3+MPU6050; Fase C Wear OS; D escadas/marcha em replay (UCI HAR CC BY 4.0, confirmar na fonte); E perfil longitudinal. RF31 celular IMU LIVE; RF32 fusão multissensor; RF33 adaptação a qualquer combinação; RF34 escadas candidato; RF35 marcha candidato; RF36 perfil individual; RF37 Wear OS; RF38 LLM de contexto. Referências: acelerômetro do relógio via SensorManager; barômetro não está na lista de sensores web do Chrome; harmonic ratio do tronco (AUC 0,81 em 73 idosos) e marcha em vida diária são medidas candidatas, sem alegação preditiva.
+
+
+## Decisão do PO — 18/12/2026: posicionamento da demonstração (v1.2)
+
+O FallGuard **não** se posiciona como “mais um detector de queda”. Posicionamento oficial:
+
+> Detectores de queda falham em silêncio (fora do corpo, sem bateria, sem sinal). O FallGuard
+> mostra ao cuidador quando ninguém está sendo observado e fecha o ciclo com uma pessoa.
+
+- Nenhuma afirmação de detecção superior, prevenção ou validação clínica.
+- A landing (`/` com `VITE_V12_UX=1`) abre pelo problema da lacuna, inclui “Por que mais um?”
+  (mostra quando não vigia; usa o que já existe em casa; fecha o ciclo com uma pessoa) e uma
+  pergunta no FAQ com contexto do problema (não como prova do FallGuard):
+  - Fleming & Brayne, BMJ 2008;337:a2227 (doi:10.1136/bmj.a2227): entre pessoas >90 anos que
+    caíram, 80% não conseguiram se levantar em ao menos uma queda e 30% ficaram no chão 1 h ou
+    mais; adesão a alarmes é baixa.
+  - Nyman & Victor, Ageing & Society 2012 (doi:10.1017/S0144686X12000803): 6% de 3.091 idosos
+    na Inglaterra relataram usar alarme pessoal.
+  O texto deixa explícito que esses números descrevem o problema e que o FallGuard não foi
+  validado clinicamente.
+- Momento central do vídeo: desligar a placa ao vivo e o painel ir de Disponível → Degradado →
+  Sem cobertura (C06/C07, LIVE), depois o ciclo do alerta.

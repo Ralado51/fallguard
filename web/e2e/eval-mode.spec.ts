@@ -9,10 +9,8 @@ const SESSION_KEY = "fallguard.demoSession";
 
 test("um toque entra como cuidador com sessão isolada (Home e /demo) e não expõe token na URL", async ({ page }) => {
   await page.goto("/");
-  const btn = page.getByTestId("home-role-caregiver");
-  await expect(btn).toHaveText("Sou o cuidador");
-  await expect(page.getByTestId("home-role-monitored")).toHaveText("Sou a pessoa monitorada");
-  await expect(page.getByTestId("home-anchors")).toContainText("Como funciona");
+  const btn = page.getByTestId("landing-enter");
+  await expect(btn).toHaveText("Entrar na plataforma");
   await btn.click();
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
@@ -45,13 +43,16 @@ test("um toque entra como cuidador com sessão isolada (Home e /demo) e não exp
 
 test("Parear celular: QR/link abre /capture.html preenchida sem token persistente na URL", async ({ page, context }) => {
   await page.goto("/");
-  await page.getByTestId("home-role-caregiver").click();
+  await page.getByTestId("landing-enter").click();
   await expect(page).toHaveURL(/\/care$/);
-  await page.getByTestId("pair-phone-toggle").click();
-  const panel = page.getByTestId("pair-phone-panel");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("sensor-modal-open").click();
+  const panel = page.getByTestId("sensor-modal-dialog");
   await expect(panel).toBeVisible();
-  await expect(page.getByTestId("pair-phone-qr").locator("svg")).toBeVisible();
-  const link = await page.getByTestId("pair-phone-link").getAttribute("href");
+  await expect(page.getByTestId("sensor-modal-qr").locator("svg")).toBeVisible();
+  await expect(panel).not.toContainText("#pair=");
+  await page.getByTestId("sensor-modal-copy").click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toBeTruthy();
   expect(link!).toContain("/capture.html#pair=");
   expect(link!).not.toContain("?");
@@ -89,18 +90,19 @@ test("modo avaliação em en e mobile sem rolagem horizontal", async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await page.goto("/");
-  await expect(page.getByTestId("home-role-caregiver")).toHaveText("I am the caregiver");
-  await expect(page.getByTestId("home-role-monitored")).toHaveText("I am the monitored person");
+  await expect(page.getByTestId("landing-enter")).toHaveText("Enter the platform");
   const overHome = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overHome).toBeLessThanOrEqual(1);
-  await page.getByTestId("home-role-caregiver").click();
+  await page.getByTestId("landing-enter").click();
   await expect(page).toHaveURL(/\/care$/);
-  await page.getByTestId("pair-phone-toggle").click();
-  await expect(page.getByTestId("pair-phone-panel")).toBeVisible();
-  await expect(page.getByTestId("pair-phone")).toContainText("Pair phone");
+  await page.getByTestId("sensor-modal-open").click();
+  await expect(page.getByTestId("sensor-modal-dialog")).toBeVisible();
+  await expect(page.getByTestId("sensor-modal-dialog")).toContainText("No sensor nearby? Simulate on your phone");
   const overCare = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overCare).toBeLessThanOrEqual(1);
-  const link = await page.getByTestId("pair-phone-link").getAttribute("href");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("sensor-modal-copy").click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   const phone = await page.context().newPage();
   await phone.setViewportSize({ width: 390, height: 844 });
   await phone.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));

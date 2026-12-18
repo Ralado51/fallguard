@@ -40,7 +40,7 @@ import { MobilityTrendCard } from "../ui/MobilityTrendCard";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
-import { PairPhonePanel } from "../ui/PairPhonePanel";
+import { SensorModal } from "../ui/SensorModal";
 
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
@@ -352,7 +352,7 @@ export function CarePage() {
             <section className="fg-section-card" aria-label={t("care.session.aria")}>
               <p className="fg-muted" style={{ fontSize: 13, margin: 0 }}>
                 {t("care.session.prefix")} <code data-testid="session-id">{session.session_id}</code> ·{" "}
-                {t("care.session.subject")} <code>{session.subject_ref}</code>
+                {t("care.person.fictional")} · {t("care.caregiver.fictional")}
               </p>
               <div className="fg-demo-actions">
                 <button type="button" className="fg-btn fg-btn-secondary" onClick={restart} disabled={restarting}>
@@ -369,7 +369,11 @@ export function CarePage() {
               </div>
             </section>
 
-            {V12_UX && session && <PairPhonePanel session={session} />}
+            {V12_UX && session && (
+              <div style={{ marginTop: 8 }}>
+                <SensorModal session={session} />
+              </div>
+            )}
 
             {actionError && (
               <p data-testid="action-error" role="alert" aria-live="assertive" className="fg-alert">

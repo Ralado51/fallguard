@@ -180,7 +180,7 @@ async function checkRoute(page: Page, testInfo: TestInfo, name: string, expectTe
 async function runAllRoutes(page: Page, testInfo: TestInfo) {
   // 1) /
   await page.goto("/");
-  await checkRoute(page, testInfo, "home", "Como funciona em 3 passos");
+  await checkRoute(page, testInfo, "home", "Como funciona");
 
   // 2) /demo
   await page.goto("/demo");
@@ -239,7 +239,7 @@ test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
 
   await page.goto("/");
-  await checkRoute(page, testInfo, "home-en", "How it works in 3 steps");
+  await checkRoute(page, testInfo, "home-en", "How it works");
 
   await page.goto("/demo");
   await expect(page.getByTestId("demo-session-id")).toContainText("session-", { timeout: 30_000 });
