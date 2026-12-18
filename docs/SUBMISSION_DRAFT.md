@@ -57,7 +57,7 @@ sintéticos. Nenhum dataset ou gravação humana é redistribuído no repositór
   preflight/smoke, rate limiting por IP e orientação de TLS.
 - Testes automatizados (backend com PostgreSQL real, unitários web e E2E em Chromium
   headless) — as contagens exatas estão disponíveis via `tools/collect_build_facts.sh`.
-- Esqueleto de firmware experimental ESP32-C3 + MPU-6050 **não validado em hardware**.
+- Firmware experimental ESP32-C3 + MPU-6050 **parcialmente exercitado em hardware (Wi-Fi, NTP e heartbeat v2 aceitos; evidência LIVE não exercitada)**.
 
 ## Limitações (declarar sempre)
 
@@ -65,8 +65,8 @@ sintéticos. Nenhum dataset ou gravação humana é redistribuído no repositór
   pendentes); os testes usam fixtures sintéticas ou câmera fake.
 - O detector visual e a fusão foram exercitados só com dados sintéticos; não há dataset
   pareado licenciado nem alegação de ganho de fusão validado.
-- O firmware da placa é esqueleto experimental, **não compilado/validado em hardware**; não
-  há fonte IMU LIVE real em uso.
+- O firmware da placa é experimental, **parcialmente exercitado em hardware (Wi-Fi, NTP e
+  heartbeat v2 aceitos; evidência LIVE não exercitada)**; não há fonte IMU LIVE real em uso.
 - Limitações completas em `docs/LIMITATIONS.md`.
 
 ## Mídia e figuras

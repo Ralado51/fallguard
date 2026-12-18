@@ -59,8 +59,8 @@ synthetic data. No dataset or human recording is redistributed in the repository
   scripts, per-IP rate limiting and TLS guidance.
 - Automated tests (backend against real PostgreSQL, web unit tests and E2E in headless
   Chromium) — exact counts are available via `tools/collect_build_facts.sh`.
-- Experimental ESP32-C3 + MPU-6050 firmware **not validated in hardware** (Wi-Fi/NTP/heartbeat
-  v2 were exercised in hardware; LIVE evidence was not exercised).
+- Experimental ESP32-C3 + MPU-6050 firmware **partially exercised in hardware (Wi-Fi, NTP
+  and heartbeat v2 accepted; LIVE evidence not exercised)**.
 
 ## Limitations (always declare)
 
@@ -68,8 +68,9 @@ synthetic data. No dataset or human recording is redistributed in the repository
   (HV-01…HV-08 pending); tests use synthetic fixtures or a fake camera.
 - The visual detector and fusion were exercised only with synthetic data; there is no
   licensed paired dataset and no claim of validated fusion gain.
-- The board firmware is an experimental prototype; LIVE evidence was not exercised in
-  hardware and there is no real LIVE IMU source in use.
+- The board firmware is an experimental prototype, **partially exercised in hardware
+  (Wi-Fi, NTP and heartbeat v2 accepted; LIVE evidence not exercised)**; there is no real
+  LIVE IMU source in use.
 - Full limitations: `docs/LIMITATIONS.md` (Portuguese) and `docs/LIMITATIONS.en.md` (summary).
 
 ## Media and figures
