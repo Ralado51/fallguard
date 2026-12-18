@@ -434,6 +434,11 @@ export function CarePage() {
                                 {c.state === "UNKNOWN"
                                   ? t("care.coverage.unknown_desc")
                                   : relTime(c.age_s)}
+                                {c.reasons.length > 0 && c.state !== "UNKNOWN" && (
+                                  <>
+                                    {t("care.coverage.reason")}<code>{c.reasons.join(", ")}</code>
+                                  </>
+                                )}
                               </div>
                             </div>
                           );
