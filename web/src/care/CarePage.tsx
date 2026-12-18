@@ -326,7 +326,66 @@ export function CarePage() {
               </p>
             )}
 
-            {coverage && (
+            {V12_UX ? (
+              <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
+                <h2>{t("care.coverage.title")}</h2>
+                {!v2Coverage ? (
+                  <p className="fg-muted" data-testid="coverage-v2-waiting">
+                    {t("care.coverage.v2_waiting")}
+                  </p>
+                ) : (
+                  <>
+                    {v2Coverage.aggregate === "NO_COVERAGE" && (
+                      <p data-testid="no-coverage" role="alert" aria-live="assertive" className="fg-alert-strong">
+                        <span aria-hidden="true">⛔</span> {t("care.coverage.none")}
+                      </p>
+                    )}
+                    <p data-testid="coverage-v2-aggregate" data-aggregate={v2Coverage.aggregate}>
+                      {t("care.coverage.aggregate_label")}:{" "}
+                      <strong>{t(`care.v2.aggregate.${v2Coverage.aggregate}`)}</strong>{" "}
+                      <span className="fg-muted" style={{ fontSize: 12 }}>
+                        {t("care.v2.coverage.rule")} <code>{v2Coverage.rule_version}</code>
+                      </span>
+                    </p>
+                    {v2Coverage.coverage.length > 0 && (
+                      <div className="fg-coverage-grid">
+                        {v2Coverage.coverage.map((c) => {
+                          const st = COVERAGE_STYLE[(c.state === "NOT_SUPPORTED" ? "UNKNOWN" : c.state) as CoverageState];
+                          const hb =
+                            c.age_s === null || c.age_s === undefined || !Number.isFinite(c.age_s)
+                              ? null
+                              : new Date(new Date(v2Coverage.evaluated_at).getTime() - c.age_s * 1000).toISOString();
+                          return (
+                            <div
+                              key={`${c.device_id}|${c.sensor}|${c.body_position}`}
+                              data-testid={`coverage-v2-${c.sensor}`}
+                              className="fg-coverage-tile"
+                              style={{ background: st.bg, color: st.fg }}
+                            >
+                              <div style={{ fontWeight: 700 }}>
+                                <span aria-hidden="true">{st.icon}</span> <code>{c.device_id}</code> · {c.sensor} ·{" "}
+                                {c.body_position}:{" "}
+                                <span data-testid={`coverage-v2-${c.sensor}-state`} data-state={c.state}>
+                                  {t(`care.v2.state.${c.state}`)}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: 12 }}>
+                                {hb
+                                  ? t("care.v2.coverage.last_heartbeat", { time: fmt(hb) })
+                                  : t("care.v2.coverage.no_heartbeat")}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }} data-testid="coverage-v2-no-signal">
+                      {t("care.coverage.v2_no_signal")}
+                    </p>
+                  </>
+                )}
+              </section>
+            ) : coverage && (
               <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
                 <h2>{t("care.coverage.title")}</h2>
                 {coverage.overall === "NO_COVERAGE" && (

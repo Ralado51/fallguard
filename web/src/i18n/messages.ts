@@ -204,6 +204,9 @@ const ptBR: Dict = {
   "care.coverage.reason": " · motivo: ",
   "care.coverage.policy":
     "Regras {rules}: degradada após {stale} s sem sinal, indisponível após {unavailable} s (valores de demonstração, não clínicos).",
+  "care.coverage.aggregate_label": "Cobertura agregada v1.2",
+  "care.coverage.v2_waiting": "Aguardando dados de cobertura v1.2; ausência de sinal nunca significa segurança.",
+  "care.coverage.v2_no_signal": "Ausência de sinal nunca significa que a pessoa está segura. Incidentes já abertos continuam abertos.",
   "care.loading": "Carregando…",
   "care.no_incidents.before": "Nenhum incidente identificado nesta sessão. ",
   "care.no_incidents.strong": "Isso não significa que a pessoa está segura",
@@ -480,6 +483,9 @@ const en: Dict = {
   "care.coverage.reason": " · reason: ",
   "care.coverage.policy":
     "Rules {rules}: degraded after {stale} s without signal, unavailable after {unavailable} s (demo values, not clinical).",
+  "care.coverage.aggregate_label": "v1.2 aggregate coverage",
+  "care.coverage.v2_waiting": "Waiting for v1.2 coverage data; absence of signal never means safety.",
+  "care.coverage.v2_no_signal": "Absence of signal never means the person is safe. Incidents already open remain open.",
   "care.loading": "Loading…",
   "care.no_incidents.before": "No incident identified in this session. ",
   "care.no_incidents.strong": "This does not mean the person is safe",

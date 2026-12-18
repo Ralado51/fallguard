@@ -143,3 +143,65 @@ test("v1.2 UX: último heartbeat por dispositivo/sensor (ou nenhum nesta sessão
   await expect(dc.getByTestId("last-heartbeat")).toContainText("último heartbeat");
   await expect(dc.getByTestId("last-heartbeat")).not.toContainText("Nenhum heartbeat");
 });
+
+test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo (SSE) em pt-BR e en", async ({
+  page,
+  request,
+}) => {
+  const s = await (await request.post("/v1/demo/sessions")).json();
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
+  const hbBody = (active: boolean, sequence: number) => ({
+    schema_version: "2.0",
+    session_id: s.session_id,
+    device_id: "placa-sse",
+    device_kind: "ESP32_C3_MPU6050",
+    body_position: "TRUNK",
+    sensors: [
+      { sensor: "ACCEL", available: true, sampling_effective_hz: 50 },
+      { sensor: "GYRO", available: true, sampling_effective_hz: 50 },
+    ],
+    clock_state: "SYNCED",
+    sent_at: new Date().toISOString(),
+    sequence,
+    active,
+    quality: { state: "VALID", reasons: [] },
+  });
+  const auth = { Authorization: `Bearer ${s.token}` };
+
+  await page.goto("/care");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
+  const agg = page.getByTestId("coverage-v2-aggregate");
+  await expect(agg).toHaveAttribute("data-aggregate", "NO_COVERAGE");
+  await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
+  await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("Ausência de sinal nunca significa");
+
+  // Heartbeat v2 AVAILABLE chega pelo SSE: painel principal atualiza sem F5.
+  expect((await request.post("/v1/v2/coverage/heartbeat", { headers: auth, data: hbBody(true, 1) })).status()).toBe(200);
+  await expect(agg).toHaveAttribute("data-aggregate", "AVAILABLE", { timeout: 10_000 });
+  await expect(agg).toContainText("Disponível");
+  await expect(page.getByTestId("no-coverage")).toHaveCount(0);
+  await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Disponível");
+  await expect(page.getByTestId("coverage-v2-GYRO-state")).toHaveText("Disponível");
+  await expect(page.getByTestId("coverage-v2-ACCEL")).toContainText("último heartbeat");
+
+  // EN
+  await page.getByTestId("language-switcher").selectOption("en");
+  await expect(page.getByTestId("coverage-v2-aggregate")).toContainText("v1.2 aggregate coverage");
+  await expect(page.getByTestId("coverage-v2-aggregate")).toContainText("Available");
+  await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Available");
+  await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("Absence of signal never means the person is safe");
+
+  // Heartbeat v2 inativo → NO_COVERAGE ao vivo (sem F5), em EN.
+  expect((await request.post("/v1/v2/coverage/heartbeat", { headers: auth, data: hbBody(false, 2) })).status()).toBe(200);
+  await expect(agg).toHaveAttribute("data-aggregate", "NO_COVERAGE", { timeout: 10_000 });
+  await expect(agg).toContainText("No coverage");
+  await expect(page.getByTestId("no-coverage")).toContainText("NO COVERAGE");
+  await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Unavailable");
+  await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("never means the person is safe");
+
+  // Volta a pt-BR
+  await page.getByTestId("language-switcher").selectOption("pt-BR");
+  await expect(page.getByTestId("coverage-v2-aggregate")).toContainText("Sem cobertura");
+  await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
+  await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Indisponível");
+});

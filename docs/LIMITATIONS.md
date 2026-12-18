@@ -522,6 +522,12 @@ O que **não** foi corrigido / segue em aberto:
 - Traduções EN feitas pelo engenheiro; **sem revisão humana** (HV-10). Contraste AA verificado
   em EN na home, `/demo` e `/care`; rotas testadas nos dois idiomas (pt-BR padrão e EN).
 
+- **Cobertura no /care com `VITE_V12_UX=1`:** o painel principal "Cobertura dos sensores"
+  passa a mostrar o agregado v2 (`coverage-rules-v2`) e os sensores por dispositivo/posição
+  da mesma fonte do cartão v1.2; sem sinal continua sendo alerta "SEM COBERTURA" e nunca
+  "seguro". Com `VITE_V12_UX=0` (v1.1) o painel v1 permanece inalterado. A atualização ao
+  vivo depende do evento SSE `v2_coverage` (emitido no heartbeat v2) e de um GET de cobertura.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
