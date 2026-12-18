@@ -528,6 +528,16 @@ O que **não** foi corrigido / segue em aberto:
   "seguro". Com `VITE_V12_UX=0` (v1.1) o painel v1 permanece inalterado. A atualização ao
   vivo depende do evento SSE `v2_coverage` (emitido no heartbeat v2) e de um GET de cobertura.
 
+- **Passada de clareza (18/12/2026, `feat/v12-polish`):** textos e hierarquia visual do
+  front foram simplificados (frase de estado no topo, nomes humanos de sensores/dispositivos,
+  timeline em frases simples, detalhes técnicos recolhidos em “Ver detalhes técnicos”).
+  **Não houve mudança** em regras de cobertura/fusão/incidente, contratos de API, backend ou
+  firmware; com `VITE_V12_UX=0` a v1.1 mantém o comportamento funcional atual (a camada de
+  texto/detalhes recolhidos também aparece onde o componente é compartilhado). A legibilidade
+  percebida por um cuidador/familiar leigo e a tradução EN **não foram revisadas por pessoa
+  nativa** (HV-10); testes automatizados cobrem textos, teclado/aria-expanded e overflow no
+  mobile, mas não substituem essa avaliação humana.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
