@@ -39,6 +39,7 @@ import { InputModeBadge } from "../ui/InputModeBadge";
 import { MobilityTrendCard } from "../ui/MobilityTrendCard";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
 
 /** Sem nenhum evento (nem heartbeat de 15 s) por este tempo → conexão considerada morta. */
 const STALE_MS = 35_000;
@@ -59,6 +60,34 @@ const COVERAGE_STYLE: Record<CoverageState, { bg: string; fg: string; icon: stri
 export function CarePage() {
   const { t, lang } = useI18n();
   const fmt = (iso: string) => new Date(iso).toLocaleString(lang === "en" ? "en-US" : "pt-BR", { hour12: false });
+  const humanDevice = (kind: string) => {
+    const key = kind === "ESP32_C3_MPU6050" ? "esp32" : kind === "PHONE_ANDROID" ? "phone" : kind === "WEAR_OS" ? "wear" : kind === "WEBCAM" ? "webcam" : "other";
+    return t(`human.device.${key}`);
+  };
+  const humanSensor = (sensor: string) => {
+    const known = ["ACCEL", "GYRO", "BARO", "VISION", "IMU"];
+    return t(`human.sensor.${known.includes(sensor) ? sensor : "other"}`);
+  };
+  const relTime = (ageS: number | null | undefined) => {
+    if (ageS === null || ageS === undefined || !Number.isFinite(ageS)) return t("time.no_signal");
+    if (ageS < 60) return t("time.now");
+    if (ageS < 3600) return t("time.min_ago", { n: Math.round(ageS / 60) });
+    if (ageS < 86400) return t("time.h_ago", { n: Math.round(ageS / 3600) });
+    return t("time.days_ago", { n: Math.round(ageS / 86400) });
+  };
+  const plainStep = (e: TimelineEntry): string => {
+    if (e.type === "EVIDENCE" && e.evidence) {
+      const src = String(e.evidence.source);
+      const srcKey = src === "VISION" ? "camera" : src === "IMU" ? "motion" : "other";
+      return t("plain.evidence", { source: t(`plain.evidence.${srcKey}`) });
+    }
+    if (e.type === "FUSION") return t("plain.fusion");
+    const to = e.to_status ?? "";
+    const key = ["CANDIDATE", "CHECK_IN", "ALERT_PENDING", "ALERT_SENT", "RECEIVED", "ACKNOWLEDGED", "RESOLVED"].includes(to)
+      ? `plain.${to.toLowerCase()}`
+      : "plain.other";
+    return key === "plain.other" ? t(key, { status: t(`care.status.${to}`) }) : t(key);
+  };
   const [session, setSession] = useState<DemoSession | null>(() => loadSession());
   const [restarting, setRestarting] = useState(false);
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
@@ -263,6 +292,38 @@ export function CarePage() {
     };
   }, [session, selected, incidents, lang]);
 
+  const useV2Main = V12_UX && v2Coverage !== null;
+  const v2EmptyFallback = useV2Main && v2Coverage.coverage.length === 0 && !!coverage;
+  const v2Aggregate: string = v2EmptyFallback && v2Coverage
+    ? coverage!.overall === "COVERED"
+      ? "AVAILABLE"
+      : coverage!.overall === "PARTIAL"
+        ? "DEGRADED"
+        : "NO_COVERAGE"
+    : (v2Coverage?.aggregate ?? "NO_COVERAGE");
+  const activeIncident = (incidents ?? []).find((i) => i.status !== "RESOLVED");
+  const heroState: { kind: "ok" | "warn" | "alert" | "neutral"; key: string } = ended
+    ? { kind: "alert", key: "care.state.ended" }
+    : commError || conn === "down"
+      ? { kind: "warn", key: "care.state.offline" }
+      : activeIncident
+        ? { kind: "warn", key: "care.state.incident_active" }
+        : useV2Main
+          ? !v2Coverage
+            ? { kind: "neutral", key: "care.state.unknown" }
+            : v2Aggregate === "AVAILABLE"
+              ? { kind: "ok", key: "care.state.active" }
+              : v2Aggregate === "DEGRADED"
+                ? { kind: "warn", key: "care.state.attention" }
+                : { kind: "alert", key: "care.state.no_monitoring" }
+          : !coverage
+            ? { kind: "neutral", key: "care.state.unknown" }
+            : coverage.overall === "COVERED"
+              ? { kind: "ok", key: "care.state.active" }
+              : coverage.overall === "PARTIAL"
+                ? { kind: "warn", key: "care.state.attention" }
+                : { kind: "alert", key: "care.state.no_monitoring" };
+
   return (
     <>
       <a className="skip-link" href="#conteudo">{t("skip")}</a>
@@ -272,6 +333,12 @@ export function CarePage() {
           {t("banner.test")}
         </div>
         <h1>{t("care.title")}</h1>
+        {session && (
+          <p className={`fg-state-hero ${heroState.kind}`} data-testid="care-state-sentence" role="status" aria-live="polite">
+            <span aria-hidden="true">{heroState.kind === "ok" ? "●" : heroState.kind === "warn" ? "◐" : heroState.kind === "alert" ? "⛔" : "?"}</span>
+            <span>{t(heroState.key)}</span>
+          </p>
+        )}
 
         {!session ? (
           <p data-testid="no-session" className="fg-section-card">
@@ -326,7 +393,7 @@ export function CarePage() {
               </p>
             )}
 
-            {V12_UX ? (
+            {useV2Main ? (
               <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
                 <h2>{t("care.coverage.title")}</h2>
                 {!v2Coverage ? (
@@ -335,26 +402,48 @@ export function CarePage() {
                   </p>
                 ) : (
                   <>
-                    {v2Coverage.aggregate === "NO_COVERAGE" && (
+                    {v2Aggregate === "NO_COVERAGE" && (
                       <p data-testid="no-coverage" role="alert" aria-live="assertive" className="fg-alert-strong">
                         <span aria-hidden="true">⛔</span> {t("care.coverage.none")}
                       </p>
                     )}
-                    <p data-testid="coverage-v2-aggregate" data-aggregate={v2Coverage.aggregate}>
+                    <p data-testid="coverage-v2-aggregate" data-aggregate={v2Aggregate}>
                       {t("care.coverage.aggregate_label")}:{" "}
-                      <strong>{t(`care.v2.aggregate.${v2Coverage.aggregate}`)}</strong>{" "}
+                      <strong>{t(`care.v2.aggregate.${v2Aggregate}`)}</strong>{" "}
                       <span className="fg-muted" style={{ fontSize: 12 }}>
                         {t("care.v2.coverage.rule")} <code>{v2Coverage.rule_version}</code>
                       </span>
                     </p>
+                    {v2Coverage.coverage.length === 0 && coverage && (
+                      <div className="fg-coverage-grid">
+                        {(["VISION", "IMU"] as const).map((m) => {
+                          const c = coverage.modalities[m];
+                          const st = COVERAGE_STYLE[c.state];
+                          return (
+                            <div
+                              key={`v1fallback-${m}`}
+                              data-testid={`coverage-${m}`}
+                              className="fg-coverage-tile"
+                              style={{ background: st.bg, color: st.fg }}
+                            >
+                              <div style={{ fontWeight: 700 }}>
+                                <span aria-hidden="true">{st.icon}</span> {t(`care.modality.${m}`)}:{" "}
+                                <span data-testid={`coverage-${m}-state`}>{t(`care.coverage.${c.state}`)}</span>
+                              </div>
+                              <div style={{ fontSize: 12 }}>
+                                {c.state === "UNKNOWN"
+                                  ? t("care.coverage.unknown_desc")
+                                  : relTime(c.age_s)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     {v2Coverage.coverage.length > 0 && (
                       <div className="fg-coverage-grid">
                         {v2Coverage.coverage.map((c) => {
                           const st = COVERAGE_STYLE[(c.state === "NOT_SUPPORTED" ? "UNKNOWN" : c.state) as CoverageState];
-                          const hb =
-                            c.age_s === null || c.age_s === undefined || !Number.isFinite(c.age_s)
-                              ? null
-                              : new Date(new Date(v2Coverage.evaluated_at).getTime() - c.age_s * 1000).toISOString();
                           return (
                             <div
                               key={`${c.device_id}|${c.sensor}|${c.body_position}`}
@@ -363,16 +452,13 @@ export function CarePage() {
                               style={{ background: st.bg, color: st.fg }}
                             >
                               <div style={{ fontWeight: 700 }}>
-                                <span aria-hidden="true">{st.icon}</span> <code>{c.device_id}</code> · {c.sensor} ·{" "}
-                                {c.body_position}:{" "}
+                                <span aria-hidden="true">{st.icon}</span> {humanSensor(c.sensor)} · {humanDevice(c.device_kind)}:{" "}
                                 <span data-testid={`coverage-v2-${c.sensor}-state`} data-state={c.state}>
                                   {t(`care.v2.state.${c.state}`)}
                                 </span>
                               </div>
-                              <div style={{ fontSize: 12 }}>
-                                {hb
-                                  ? t("care.v2.coverage.last_heartbeat", { time: fmt(hb) })
-                                  : t("care.v2.coverage.no_heartbeat")}
+                              <div style={{ fontSize: 12 }} data-testid={`coverage-v2-${c.sensor}-ago`}>
+                                {relTime(c.age_s)}
                               </div>
                             </div>
                           );
@@ -382,10 +468,21 @@ export function CarePage() {
                     <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }} data-testid="coverage-v2-no-signal">
                       {t("care.coverage.v2_no_signal")}
                     </p>
+                    <TechnicalDetails testId="coverage-tech">
+                      <p>{t("mode.explain")}</p>
+                      <p>coverage-rules-v2 · {v2Coverage.evaluated_at}</p>
+                      <ul>
+                        {v2Coverage.coverage.map((c) => (
+                          <li key={`tech|${c.device_id}|${c.sensor}|${c.body_position}`}>
+                            <code>{c.device_id}</code> · {c.device_kind} · {c.sensor} · {c.body_position} · {c.state} · age_s={String(c.age_s)} · {c.rule_version}
+                          </li>
+                        ))}
+                      </ul>
+                    </TechnicalDetails>
                   </>
                 )}
               </section>
-            ) : coverage && (
+            ) : coverage ? (
               <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
                 <h2>{t("care.coverage.title")}</h2>
                 {coverage.overall === "NO_COVERAGE" && (
@@ -435,7 +532,14 @@ export function CarePage() {
                   })}
                 </p>
               </section>
-            )}
+            ) : V12_UX ? (
+              <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
+                <h2>{t("care.coverage.title")}</h2>
+                <p className="fg-muted" data-testid="coverage-v2-waiting">
+                  {t("care.coverage.v2_waiting")}
+                </p>
+              </section>
+            ) : null}
 
             {V12_UX && session && (
               <>
@@ -593,7 +697,15 @@ export function CarePage() {
                       <IncidentSummaryCard summary={summary} testId="care-summary" />
                     )}
                     {selected === inc.incident_id && timeline && (
-                      <ol data-testid="timeline" className="fg-timeline">
+                      <div data-testid="timeline">
+                        <h3 className="fg-card-title">{t("plain.timeline.title")}</h3>
+                        <ol className="fg-plain-list">
+                          {timeline.map((e, i) => (
+                            <li key={`plain-${i}`}>{plainStep(e)}</li>
+                          ))}
+                        </ol>
+                        <TechnicalDetails testId="timeline-tech">
+                      <ol className="fg-timeline">
                         {timeline.map((e, i) => (
                           <li
                             key={i}
@@ -638,6 +750,8 @@ export function CarePage() {
                           </li>
                         ))}
                       </ol>
+                        </TechnicalDetails>
+                      </div>
                     )}
                   </li>
                 ))}
