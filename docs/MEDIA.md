@@ -66,3 +66,13 @@ A Home e a `/demo` passam a mostrar o botão “Entrar como cuidador de demonstr
 ## Fluxo rc10
 
 A Home passou a ser linear (âncoras “Como funciona”, “Teste em 1 minuto” e “Segurança”; dois papéis: cuidador e pessoa monitorada) e o cabeçalho fixo mostra a sessão atual. As capturas SYNTHETIC existentes continuam válidas como referência de tela; nenhuma foto/vídeo real é versionado.
+
+## Landing e modal Sensor (rc11, 18/12/2026)
+
+Capturas locais com `VITE_V12_UX=1` (fluxo/landing; nenhuma pessoa real, nenhum dado pessoal):
+
+![Landing v1.2 no desktop: menu curto, promessa honesta, botão Entrar na plataforma e ilustração de esqueleto de pontos.](screenshots/landing-desktop.png)
+
+![Landing v1.2 no celular (390 px): menu curto e botão Entrar na plataforma.](screenshots/landing-mobile.png)
+
+![Modal Sensor no /care: título “Sem sensor por perto? Simule no celular”, QR e link de pareamento.](screenshots/care-sensor-modal.png)

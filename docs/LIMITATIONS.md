@@ -567,6 +567,18 @@ O que **não** foi corrigido / segue em aberto:
   preto). Testado com câmera fake do Chromium; **câmera traseira real em celular físico não
   verificada**.
 
+- **Landing v1.2 (`VITE_V12_UX=1`, rc11):** a rota `/` vira landing com menu curto,
+  “Como funciona” em 4 passos (ilustração própria; observador de rolagem só em telas
+  estreitas e `prefers-reduced-motion` desliga rolagem suave/animações), casos com rótulos
+  LIVE/REPLAY/SYNTHETIC, mock do cuidador, 8 FAQ e menu técnico apenas no rodapé. Com
+  `VITE_V12_UX=0` a Home anterior permanece. “Entrar na plataforma” reaproveita sessão
+  válida ou cria uma isolada (`ensureSession`) e abre `/care` com nomes “Pessoa monitorada
+  (fictícia)” e “Cuidador (fictício)”. O antigo painel de pareamento foi substituído pelo
+  botão **Sensor** + modal acessível (foco preso no diálogo, Esc fecha, devolve foco) com o
+  mesmo QR/link de fragmento do rc9 (token não vai ao servidor; limites de QR visível e
+  fragmento até `replaceState` permanecem). **Não verificado:** teste de 5 segundos com
+  pessoa externa (HV-17) e revisão EN por falante nativo (HV-10).
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
