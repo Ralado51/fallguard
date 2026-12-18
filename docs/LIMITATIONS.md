@@ -538,6 +538,18 @@ O que **não** foi corrigido / segue em aberto:
   nativa** (HV-10); testes automatizados cobrem textos, teclado/aria-expanded e overflow no
   mobile, mas não substituem essa avaliação humana.
 
+- **Modo avaliação (`VITE_V12_UX=1`, rc9):** botão “Entrar como cuidador de demonstração”
+  cria uma sessão nova via `POST /v1/demo/sessions` (sem endpoint novo; rate limit e TTL de
+  24 h existentes), e o menu de testes rápidos apenas liga rotas/fluxos já existentes.
+  **Pareamento celular:** o link/QR abre `/capture.html#pair=<base64url>`; o token vai só no
+  fragmento (não é enviado ao servidor nem em Referer), é lido no carregamento e o fragmento
+  é apagado com `history.replaceState`; a página de captura mantém o token só em memória e
+  não grava novas chaves em `localStorage`. Limites: o QR/link fica visível na tela do
+  cuidador (quem fotografar pode parear enquanto a sessão de teste valer) e o token existiu
+  na barra de endereço até o `replaceState`; por isso a sessão continua efêmera (24 h).
+  Dependência nova: `qrcode-generator` 2.0.4 (MIT, bundle local, sem chamada externa).
+  Com `VITE_V12_UX=0` a v1.1 não mostra o modo avaliação.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
