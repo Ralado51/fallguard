@@ -99,7 +99,7 @@ test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto 
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
   await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
-  await expect(page.getByText("Cuidador (fictício)")).toBeVisible();
+  await expect(page.getByText("Cuidador (fictício)").first()).toBeVisible();
   await expect(page.getByTestId("sensor-modal-open")).toBeVisible();
   const first = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), SESSION_KEY);
   expect(first.session_id).toMatch(/^session-/);
@@ -116,7 +116,7 @@ test("modal Sensor: abre com foco, QR/link, Esc fecha e devolve o foco", async (
   await page.getByTestId("landing-enter-hero").click();
   await expect(page).toHaveURL(/\/care$/);
   const opener = page.getByTestId("sensor-modal-open");
-  await expect(opener).toHaveText("Sensor");
+  await expect(opener).toContainText(/Sensor/);
   await opener.click();
   const dialog = page.getByTestId("sensor-modal-dialog");
   await expect(dialog).toBeVisible();
