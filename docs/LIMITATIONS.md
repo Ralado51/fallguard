@@ -135,6 +135,21 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   contagem de testes ao executar a suíte); não coleta uso do Nexus, desempenho nem validação
   humana e não substitui evidências privadas.
 
+## Logo em produção v1.2 e APKs LIVE (18/12/2026)
+
+- **Logo/favicon 403 no host v1.2:** em 18/12/2026 o host respondia `403` em `/logo.svg`,
+  `/logo-light.svg` e `/favicon.svg` (enquanto HTML/assets gerados pelo Vite respondiam 200),
+  quebrando o logo no cabeçalho de `/demo`. Causa provada: os arquivos existiam no `/srv`
+  (ausentes cairiam no fallback SPA 200), mas o worker nginx não conseguia lê-los; o
+  `COPY --from=build /app/web/dist /srv` preserva permissões restritivas do checkout. Fix no
+  repo: `chmod -R a+rX /srv` nos estágios nginx/Caddy do `deploy/Dockerfile.web` e checagem
+  de logo/favicon no `deploy/smoke.sh`. **Ainda não deployado no host v1.2** (exige aprovação
+  do PO); até reconstruir a imagem web, o logo segue 403 em produção.
+- **APKs LIVE fora do Git:** gerados em 18/12/2026 `~/fallguard-artifacts/live-apks/`
+  (`fallguard-android-live-debug.apk`, `-PfgLiveCapture=true`, 2.905.152 bytes;
+  `fallguard-wear-debug.apk`, 6.939.843 bytes) com `SHA256SUMS`. **Não instalados nem
+  executados em aparelho/relógio** — nunca exercitados; validação = HV-11/HV-07.
+
 ## Itens P1/P2 ainda não iniciados
 
 - **M13 — classificador leve (Random Forest):** não iniciado. Depende de Q5 (dataset com
