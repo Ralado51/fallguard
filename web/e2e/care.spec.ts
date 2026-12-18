@@ -264,7 +264,7 @@ test("RF13/RF17/RF18/RF19: pedido manual → alerta de teste → recebido → re
   await page.getByTestId("manual-help").click();
   // Alerta de teste é enviado (ALERT_SENT) e o painel confirma recebimento técnico (RECEIVED).
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
-  await expect(page.getByTestId("incident")).toContainText("RECEBIDO pelo painel");
+  await expect(page.getByTestId("incident")).toContainText("Recebido pelo painel");
   await page.getByTestId("ack-button").click();
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
   await expect(page.getByTestId("incident")).toContainText("não significa atendimento");
