@@ -102,7 +102,7 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   // / e /spike /capture
   await page.goto("/");
   if ((await page.getByTestId("landing-header").count()) > 0) {
-    await expect(page.getByTestId("landing-badge")).toContainText("protótipo experimental");
+    await expect(page.getByTestId("landing-badge")).toContainText(/protótipo experimental/i);
     await expect(page.getByTestId("landing-enter")).toBeVisible();
     await expect(page.getByTestId("landing-anchor-how")).toBeVisible();
   } else {

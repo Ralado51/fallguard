@@ -6,7 +6,7 @@ const SESSION_KEY = "fallguard.demoSession";
 test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no rodapé", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("landing-header")).toBeVisible();
-  await expect(page.getByTestId("landing-badge")).toContainText("protótipo experimental · dados sintéticos");
+  await expect(page.getByTestId("landing-badge")).toHaveText("Protótipo experimental · modo teste · sem validação clínica");
   await expect(page.getByTestId("landing-anchor-how")).toHaveAttribute("href", "#como-funciona");
   await expect(page.getByTestId("landing-anchor-cases")).toHaveAttribute("href", "#casos-de-uso");
   await expect(page.getByTestId("landing-anchor-care")).toHaveAttribute("href", "#para-o-cuidador");
@@ -18,19 +18,31 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(header.getByRole("link", { name: "Benchmark" })).toHaveCount(0);
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toBeVisible();
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toBeVisible();
-  // 4 passos com troca de estado da ilustração.
+  // 4 passos com troca de estado da ilustração (SVGs próprios e distintos).
   await expect(page.locator(".fg-landing-step")).toHaveCount(4);
+  await expect(page.getByTestId("how-illu-1")).toBeVisible();
   await page.getByTestId("landing-step-2").click();
   await expect(page.getByTestId("landing-illustration")).toContainText("Possível impacto");
+  await expect(page.getByTestId("how-illu-2")).toBeVisible();
   await page.getByTestId("landing-step-3").click();
   await expect(page.getByTestId("landing-illustration")).toContainText("sem sinal");
+  await expect(page.getByTestId("how-illu-3")).toBeVisible();
+  await page.getByTestId("landing-step-4").click();
+  await expect(page.getByTestId("how-illu-4")).toBeVisible();
+  await expect(page.getByTestId("how-illu-4")).toContainText("recebido");
+  await expect(page.getByTestId("how-illu-4")).toContainText("reconhecido");
+  await expect(page.getByTestId("how-illu-4")).toContainText("resolvido");
   // 5 casos com rótulos LIVE/REPLAY/SYNTHETIC.
   for (const i of [1, 2, 3, 4, 5]) {
     await expect(page.getByTestId(`landing-case-${i}`)).toBeVisible();
   }
   await expect(page.getByTestId("landing-case-1")).toContainText("LIVE");
   await expect(page.getByTestId("landing-case-4")).toContainText("SYNTHETIC");
-  await expect(page.getByTestId("landing-case-5")).toContainText("REPLAY");
+  await expect(page.getByTestId("landing-case-5")).toContainText("LIVE");
+  await expect(page.getByTestId("landing-case-5")).not.toContainText("REPLAY");
+  await expect(page.getByTestId("landing-case-5")).toContainText("sinal ao vivo; cobertura experimental");
+  // CTA do hero é o botão primário mais forte.
+  await expect(page.getByTestId("landing-enter-hero")).toHaveClass(/fg-btn-primary/);
   // Para o cuidador: estado em uma frase e ciclo do alerta.
   const mock = page.getByTestId("landing-care-mock");
   await expect(mock).toContainText("NÃO significa que a pessoa está segura");
@@ -75,11 +87,19 @@ test("modal Sensor: abre com foco, QR/link, Esc fecha e devolve o foco", async (
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("aria-modal", "true");
   await expect(dialog).toContainText("Sem sensor por perto? Simule no celular");
-  await expect(dialog).toContainText("1. Aponte a câmera do celular para o QR.");
+  await expect(page.getByTestId("sensor-modal-steps").locator("li")).toHaveCount(3);
+  await expect(dialog).toContainText("Aponte a câmera do celular para o QR.");
   await expect(dialog).toContainText("Toque em Iniciar e deixe a tela ligada");
   await expect(dialog).toContainText("até 24 h");
   await expect(page.getByTestId("sensor-modal-qr").locator("svg")).toBeVisible();
-  await expect(page.getByTestId("sensor-modal-link")).toContainText("#pair=");
+  // A URL de pareamento não aparece em texto; só via botão "Copiar link".
+  await expect(dialog).not.toContainText("#pair=");
+  await expect(dialog).not.toContainText("capture.html");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("sensor-modal-copy").click();
+  await expect(page.getByTestId("sensor-modal-copy")).toHaveText("Link copiado");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("/capture.html#pair=");
   // Foco vai para dentro do modal.
   const focusedInDialog = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
   expect(focusedInDialog).toBe(true);
@@ -102,6 +122,7 @@ test("landing en + mobile 390px sem overflow", async ({ page }) => {
   await expect(page).toHaveURL(/\/care$/);
   await page.getByTestId("sensor-modal-open").click();
   await expect(page.getByTestId("sensor-modal-dialog")).toContainText("No sensor nearby? Simulate on your phone");
+  await expect(page.getByTestId("sensor-modal-copy")).toHaveText("Copy link");
   const overModal = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overModal).toBeLessThanOrEqual(1);
 });

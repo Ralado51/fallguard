@@ -575,8 +575,8 @@ O que **não** foi corrigido / segue em aberto:
   válida ou cria uma isolada (`ensureSession`) e abre `/care` com nomes “Pessoa monitorada
   (fictícia)” e “Cuidador (fictício)”. O antigo painel de pareamento foi substituído pelo
   botão **Sensor** + modal acessível (foco preso no diálogo, Esc fecha, devolve foco) com o
-  mesmo QR/link de fragmento do rc9 (token não vai ao servidor; limites de QR visível e
-  fragmento até `replaceState` permanecem). **Não verificado:** teste de 5 segundos com
+  mesmo QR/link de fragmento do rc9 (a URL não é exibida em texto; botão “Copiar link”) (token não vai ao servidor; limites de QR visível e
+  fragmento até `replaceState` permanecem). Ilustrações de “Como funciona” são SVG próprio por passo (pessoa com sensor, esqueleto inclinado, cobertura com lacuna, cartão recebido→reconhecido→resolvido), sem pessoa real. **Não verificado:** teste de 5 segundos com
   pessoa externa (HV-17) e revisão EN por falante nativo (HV-10).
 
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)

@@ -45,11 +45,14 @@ test("Parear celular: QR/link abre /capture.html preenchida sem token persistent
   await page.goto("/");
   await page.getByTestId("landing-enter").click();
   await expect(page).toHaveURL(/\/care$/);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByTestId("sensor-modal-open").click();
   const panel = page.getByTestId("sensor-modal-dialog");
   await expect(panel).toBeVisible();
   await expect(page.getByTestId("sensor-modal-qr").locator("svg")).toBeVisible();
-  const link = await page.getByTestId("sensor-modal-link").getAttribute("href");
+  await expect(panel).not.toContainText("#pair=");
+  await page.getByTestId("sensor-modal-copy").click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toBeTruthy();
   expect(link!).toContain("/capture.html#pair=");
   expect(link!).not.toContain("?");
@@ -97,7 +100,9 @@ test("modo avaliação em en e mobile sem rolagem horizontal", async ({ page }) 
   await expect(page.getByTestId("sensor-modal-dialog")).toContainText("No sensor nearby? Simulate on your phone");
   const overCare = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overCare).toBeLessThanOrEqual(1);
-  const link = await page.getByTestId("sensor-modal-link").getAttribute("href");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("sensor-modal-copy").click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   const phone = await page.context().newPage();
   await phone.setViewportSize({ width: 390, height: 844 });
   await phone.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));

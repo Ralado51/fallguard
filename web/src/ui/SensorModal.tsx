@@ -104,7 +104,11 @@ export function SensorModal({ session }: { session: DemoSession }) {
             data-testid="sensor-modal-dialog"
           >
             <h2 id="sensor-modal-title" className="fg-card-title">{t("sensor.modal.title")}</h2>
-            <p>{t("sensor.modal.steps")}</p>
+            <ol className="fg-plain-list" data-testid="sensor-modal-steps">
+              <li>{t("sensor.modal.step1")}</li>
+              <li>{t("sensor.modal.step2")}</li>
+              <li>{t("sensor.modal.step3")}</li>
+            </ol>
             <div
               data-testid="sensor-modal-qr"
               role="img"
@@ -112,15 +116,11 @@ export function SensorModal({ session }: { session: DemoSession }) {
               style={{ width: 220, maxWidth: "100%", background: "#fff", padding: 8, borderRadius: 8 }}
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
-            <p style={{ fontSize: 13, overflowWrap: "anywhere" }}>
-              {t("sensor.modal.copy")}:{" "}
-              <a href={link} data-testid="sensor-modal-link" rel="noopener noreferrer">{link}</a>
-            </p>
             <div className="fg-demo-actions">
-              <button type="button" className="fg-btn fg-btn-secondary" data-testid="sensor-modal-copy" onClick={() => void copy()}>
+              <button type="button" className="fg-btn fg-btn-primary" data-testid="sensor-modal-copy" onClick={() => void copy()}>
                 {copied ? t("sensor.modal.copied") : t("sensor.modal.copy")}
               </button>
-              <button ref={closeRef} type="button" className="fg-btn fg-btn-primary" data-testid="sensor-modal-close" onClick={close}>
+              <button ref={closeRef} type="button" className="fg-btn fg-btn-secondary" data-testid="sensor-modal-close" onClick={close}>
                 {t("sensor.modal.close")}
               </button>
             </div>

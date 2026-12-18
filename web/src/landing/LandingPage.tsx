@@ -12,6 +12,7 @@ import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import { PoseSkeleton } from "../ui/PoseSkeleton";
 import { SiteFooter } from "../ui/SiteFooter";
 import { LANDING_CASES, LANDING_FAQ, LANDING_STEPS } from "./content";
+import { HowIllustration } from "./HowIllustration";
 
 export function LandingPage() {
   const { t } = useI18n();
@@ -78,7 +79,7 @@ export function LandingPage() {
 
       <main id="conteudo" tabIndex={-1} className="fg-page fg-landing">
         <p className="fg-muted" style={{ fontSize: 12 }} data-testid="landing-badge">
-          <strong>{t("home.badge")}</strong> · {t("banner.test.short")}
+          {t("landing.badge")}
         </p>
         <section className="fg-landing-hero" aria-labelledby="landing-title">
           <div className="fg-landing-hero-copy">
@@ -87,7 +88,7 @@ export function LandingPage() {
             <p className="fg-landing-sub">{t("landing.hero.sub")}</p>
             {error && <p role="alert" className="fg-alert" data-testid="landing-error">⚠ {error}</p>}
             <div className="fg-hero-actions">
-              <button type="button" className="fg-btn fg-btn-hero-primary" data-testid="landing-enter-hero" onClick={() => void enter()} disabled={busy}>
+              <button type="button" className="fg-btn fg-btn-primary fg-landing-cta" data-testid="landing-enter-hero" onClick={() => void enter()} disabled={busy}>
                 {t("landing.hero.cta")}
               </button>
               <a className="fg-link" href="#como-funciona">{t("landing.hero.how")}</a>
@@ -116,10 +117,7 @@ export function LandingPage() {
               ))}
             </ol>
             <div className="fg-landing-illustration" data-testid="landing-illustration" aria-live="polite">
-              {active === 0 && <div className="fg-landing-art"><PoseSkeleton /></div>}
-              {active === 1 && <div className="fg-state-hero warn" style={{ fontSize: 16 }}><span aria-hidden="true">⚠</span><span>{t("landing.how.2.title")}</span></div>}
-              {active === 2 && <div className="fg-state-hero alert" style={{ fontSize: 16 }}><span aria-hidden="true">⛔</span><span>{t("landing.how.3.text")}</span></div>}
-              {active === 3 && <div className="fg-state-hero ok" style={{ fontSize: 16 }}><span aria-hidden="true">●</span><span>{t("landing.how.4.text")}</span></div>}
+              <div className="fg-landing-art"><HowIllustration step={active} /></div>
               <p className="fg-muted" style={{ fontSize: 12 }}>{t(LANDING_STEPS[active].illu)}</p>
             </div>
           </div>
