@@ -592,6 +592,19 @@ O que **não** foi corrigido / segue em aberto:
   movimento/Incidentes/Cuidador LIVE; Watch em teste; contexto experimental; Mobilidade e
   tendências sintético·experimental). **Não verificado:** etapa 2 (imagens), HV-17 e HV-10.
 
+- **Plataforma v1.2 (`VITE_V12_UX=1`, rc13):** `/care` vira “Diário da pessoa acompanhada
+  (fictícia)” com filtros, faixa da semana e linha do tempo montados **só com dados reais da
+  sessão** (incidentes; dias sem dados = 0; nenhum histórico inventado); cabeçalho com abas,
+  botão “Sensores ●” (abre o modal de pareamento com estado por aparelho), chip do cuidador
+  com Trocar sessão/idioma; `/incidents/{id}` com ciclo recebido → reconhecido → resolvido;
+  página `/sensors` com cartões por aparelho (Celular, FallGuard Edge, Câmera, Watch) e
+  detalhes técnicos recolhidos; rodapé “Dados de teste. Não substitui o 192.” e links
+  técnicos. Tailwind v4 escopado em `.fg-app` (sem preflight global) e tokens/fontes da
+  landing rc12. Falha de consulta de cobertura mostra aviso de estado possivelmente
+  desatualizado (nunca `AVAILABLE` como atual) e 429 aparece como texto humano. Com
+  `VITE_V12_UX=0` as telas da v1.1 permanecem. **Não verificado:** HV-17/HV-10 e uso em
+  aparelho físico real; sem backend/contratos/limites/token/detector alterados.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
