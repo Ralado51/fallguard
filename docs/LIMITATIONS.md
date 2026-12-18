@@ -150,6 +150,20 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `fallguard-wear-debug.apk`, 6.939.843 bytes) com `SHA256SUMS`. **Não instalados nem
   executados em aparelho/relógio** — nunca exercitados; validação = HV-11/HV-07.
 
+## Polimento v1.2 (18/12/2026, `feat/v12-polish`)
+
+- **`FG_NOINDEX`:** o cabeçalho `X-Robots-Tag: noindex, nofollow` é gerado pelo entrypoint do
+  nginx quando `FG_NOINDEX=1` (padrão 0, v1.1 inalterada); o modo Caddy alternativo
+  (`deploy/Caddyfile`) não recebe esse cabeçalho. `robots.txt`, `sitemap.xml` e as tags de
+  origem (canonical/OG/Twitter) são gerados no build a partir de `VITE_PUBLIC_ORIGIN` (vazio
+  por padrão: sem canonical/og:url/sitemap e com `og:image` relativo); com `FG_NOINDEX=1` o
+  sitemap não é publicado.
+- **Traduções EN:** `README.md` (bloco), `docs/SUBMISSION_DRAFT.en.md`,
+  `docs/LIMITATIONS.en.md` (resumo fiel) e `docs/DEMO_SCRIPT.en.md` foram traduzidos pelo
+  engenheiro (Claude Code via Nexus) e **não revisados por falante nativo** (HV-10).
+- **Capturas e diagramas:** capturas de `/demo`, `/care` e `/monitor` são do fluxo
+  **SYNTHETIC** (host v1.2, 18/12/2026); não há captura LIVE de pessoa nem de sensor real.
+
 ## Itens P1/P2 ainda não iniciados
 
 - **M13 — classificador leve (Random Forest):** não iniciado. Depende de Q5 (dataset com
@@ -429,8 +443,11 @@ O que **não** foi corrigido / segue em aberto:
   determinístico puder ser montado); o incidente e a timeline não são alterados. O timeout
   (`timeout_s`, padrão 2 s) não bloqueia o fluxo crítico, mas uma thread lenta do provedor
   pode continuar em segundo plano até terminar (não há cancelamento forçado de thread em Python).
-- **Idioma:** os fatos/limites do resumo vêm do backend em pt-BR mesmo com a interface em
-  inglês; só o rótulo é traduzido no cliente.
+- **Idioma:** fatos/limites do resumo são localizados pelo backend conforme o
+  `Accept-Language` enviado pelo cliente (`en` → inglês; padrão pt-BR idêntico à v1.1); o
+  payload e o rótulo do contrato não mudam. O campo `ai` (LLM opcional, desligado) continua
+  em pt-BR; /care e /incidents/{id} têm textos completos em pt-BR e EN (tradução sem revisão
+  de falante nativo, HV-10).
 
 ## Fila experimental de entrega no cliente (RF28, P1)
 
@@ -504,6 +521,12 @@ O que **não** foi corrigido / segue em aberto:
   backend; fatos/limites do resumo determinístico continuam em pt-BR.
 - Traduções EN feitas pelo engenheiro; **sem revisão humana** (HV-10). Contraste AA verificado
   em EN na home, `/demo` e `/care`; rotas testadas nos dois idiomas (pt-BR padrão e EN).
+
+- **Cobertura no /care com `VITE_V12_UX=1`:** o painel principal "Cobertura dos sensores"
+  passa a mostrar o agregado v2 (`coverage-rules-v2`) e os sensores por dispositivo/posição
+  da mesma fonte do cartão v1.2; sem sinal continua sendo alerta "SEM COBERTURA" e nunca
+  "seguro". Com `VITE_V12_UX=0` (v1.1) o painel v1 permanece inalterado. A atualização ao
+  vivo depende do evento SSE `v2_coverage` (emitido no heartbeat v2) e de um GET de cobertura.
 
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 

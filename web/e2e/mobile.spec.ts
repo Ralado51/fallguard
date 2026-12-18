@@ -70,12 +70,12 @@ test("mobile /care: reconhecer e resolver alcançáveis por toque, sem rolagem h
   const s = await (await page.request.post("/v1/demo/sessions")).json();
   await useSession(page, s);
   await page.goto("/care");
-  await expect(page.getByTestId("conn-state")).toContainText("Conectado em tempo real");
+  await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
   await expectNoHorizontalScroll(page);
 
   // Pedido manual → alerta de teste → recebido (confirmação técnica automática).
   await page.getByTestId("manual-help").tap();
-  await expect(page.getByTestId("incident-status")).toHaveText("RECEIVED", { timeout: 10_000 });
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
   await expectNoHorizontalScroll(page);
   await expectTouchTargets(page);
 
@@ -86,7 +86,7 @@ test("mobile /care: reconhecer e resolver alcançáveis por toque, sem rolagem h
   const ackBox = (await ack.boundingBox())!;
   expect(ackBox.height).toBeGreaterThanOrEqual(44);
   await ack.tap();
-  await expect(page.getByTestId("incident-status")).toHaveText("ACKNOWLEDGED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
 
   // Resolver: input e botão alcançáveis por toque.
   const reason = page.getByTestId("resolve-reason");
@@ -101,7 +101,7 @@ test("mobile /care: reconhecer e resolver alcançáveis por toque, sem rolagem h
   const resolveBox = (await resolveBtn.boundingBox())!;
   expect(resolveBox.height).toBeGreaterThanOrEqual(44);
   await resolveBtn.tap();
-  await expect(page.getByTestId("incident-status")).toHaveText("RESOLVED");
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
   await expectNoHorizontalScroll(page);
 });
 
@@ -111,7 +111,7 @@ test("mobile /incidents/{id}: timeline sem rolagem horizontal", async ({ page })
   const inc = await (await page.request.post("/v1/incidents/manual", { data: {}, headers })).json();
   await useSession(page, s);
   await page.goto(`/incidents/${inc.incident_id}`);
-  await expect(page.getByTestId("incident-page-status")).toHaveText("ALERT_SENT");
+  await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "ALERT_SENT");
   await expect(page.getByTestId("incident-page-timeline")).toContainText("alert-test-policy-v1");
   await expectNoHorizontalScroll(page);
 });

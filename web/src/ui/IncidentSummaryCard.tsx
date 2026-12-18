@@ -31,7 +31,7 @@ export function IncidentSummaryCard({
               <li key={i}>
                 {st.text}{" "}
                 <span className="fg-muted" style={{ fontSize: 12 }}>
-                  refs: {st.refs.map((r) => (
+                  {t("summary.refs")}{st.refs.map((r) => (
                     <code key={r} style={{ marginRight: 4 }}>{r}</code>
                   ))}
                 </span>
@@ -56,7 +56,7 @@ export function IncidentSummaryCard({
               <li key={i} style={{ marginBottom: 6 }}>
                 {f.text}{" "}
                 <span className="fg-muted" style={{ fontSize: 12 }}>
-                  refs: {f.refs.map((r) => (
+                  {t("summary.refs")}{f.refs.map((r) => (
                     <code key={r} style={{ marginRight: 4 }}>
                       {r}
                     </code>

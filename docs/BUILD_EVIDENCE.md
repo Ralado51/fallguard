@@ -28,6 +28,16 @@ julgamento.
 | Modelo escolhido | Nexus Auto (roteador que escolhe o modelo por turno) | Sessões de implementação | PENDENTE: captura do painel Nexus |
 | Uso significativo | PENDENTE (descrever quais módulos/etapas usaram o Nexus) | — | PENDENTE |
 
+## 2.1 Traduções para inglês (18/12/2026)
+
+- Data: 18/12/2026.
+- Arquivos traduzidos/criados em inglês (com o aviso de que a versão em português é a
+  referência e a tradução não foi revisada por falante nativo): bloco em inglês no topo de
+  `README.md`, `docs/SUBMISSION_DRAFT.en.md`, `docs/LIMITATIONS.en.md` (resumo fiel),
+  `docs/DEMO_SCRIPT.en.md`.
+- Feito com Claude Code via Nexus (agente de código), conforme registro do responsável pelo
+  projeto; prova privada de uso/consumo continua fora do Git (Q8).
+
 ## 3. Como o Nexus foi usado (cronologia)
 
 Preencher apenas com fatos verificáveis (datas, commits, decisões). Modelo de tabela:

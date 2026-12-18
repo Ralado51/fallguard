@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" role="img" aria-labelledby="t d">
+  <title id="t">Ciclo do incidente de teste</title>
+  <desc id="d">Fluxo do incidente: evidência candidata ou pedido manual cria CHECK_IN (aguardando confirmação); check-in "preciso de ajuda" ou timeout gera alerta de teste ALERT_SENT; o painel confirma recebimento técnico; o cuidador reconhece (ACKNOWLEDGED, não significa atendimento) e registra resolução com motivo (RESOLVED). "Estou bem" pode encerrar como RESOLVED. Recebido, reconhecido e resolvido são estados distintos.</desc>
+  <rect width="960" height="460" fill="#f4f8fb"/>
+  <style>
+    .b{fill:#fff;stroke-width:2}
+    .t{font:600 20px sans-serif;fill:#0c2c44}
+    .l{font:600 15px sans-serif;fill:#0c2c44}
+    .s{font:13px sans-serif;fill:#27475c}
+    .a{stroke:#17548a;stroke-width:2;fill:none;marker-end:url(#m)}
+  </style>
+  <defs><marker id="m" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="#17548a"/></marker></defs>
+  <text x="30" y="34" class="t">Ciclo do incidente (modo TESTE — nenhum contato real)</text>
+
+  <rect x="30" y="80" width="190" height="86" rx="10" class="b" stroke="#8a6d1f"/>
+  <text x="46" y="112" class="l">CHECK_IN</text>
+  <text x="46" y="138" class="s">Aguardando confirmação</text>
+
+  <rect x="300" y="80" width="200" height="86" rx="10" class="b" stroke="#a33"/>
+  <text x="316" y="112" class="l">ALERT_SENT</text>
+  <text x="316" y="138" class="s">Alerta de teste (sem contato real)</text>
+
+  <rect x="580" y="80" width="180" height="86" rx="10" class="b" stroke="#17548a"/>
+  <text x="596" y="112" class="l">Recebido</text>
+  <text x="596" y="138" class="s">Confirmação técnica (SSE)</text>
+
+  <rect x="580" y="270" width="180" height="86" rx="10" class="b" stroke="#1b7f72"/>
+  <text x="596" y="302" class="l">ACKNOWLEDGED</text>
+  <text x="596" y="328" class="s">Cuidador reconheceu</text>
+
+  <rect x="300" y="270" width="180" height="86" rx="10" class="b" stroke="#1b7f72" fill="#f2fbf8"/>
+  <text x="316" y="302" class="l">RESOLVED</text>
+  <text x="316" y="328" class="s">Motivo + horário</text>
+
+  <path d="M220 123 H296" class="a"/>
+  <text x="222" y="114" class="s">preciso de ajuda</text>
+  <text x="222" y="146" class="s">ou timeout (demo)</text>
+
+  <path d="M500 123 H576" class="a"/>
+  <text x="504" y="114" class="s">painel vê alerta</text>
+
+  <path d="M670 166 V266" class="a"/>
+  <text x="682" y="216" class="s">reconhecer ≠ atender</text>
+
+  <path d="M580 313 H484" class="a"/>
+  <text x="498" y="304" class="s">registrar resolução</text>
+  <text x="498" y="336" class="s">(motivo obrigatório)</text>
+
+  <path d="M120 166 C120 240 380 250 480 290" class="a"/>
+  <text x="150" y="230" class="s">“Estou bem” (teste)</text>
+
+  <text x="30" y="400" class="s">Recebido, reconhecido e resolvido são estados distintos; tudo fica na timeline append-only com regra, versão e ator.</text>
+  <text x="30" y="422" class="s">Evidência divergente não cancela alerta automaticamente; evento tardio não regride estado já reconhecido ou resolvido.</text>
+  <text x="30" y="444" class="s">Protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas · sem validação clínica.</text>
+</svg>

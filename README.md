@@ -1,3 +1,45 @@
+# FallGuard Intelligence — experimental prototype
+
+> **English translation of the Portuguese original; the Portuguese version is the reference. Not reviewed by a native speaker.**
+
+> **Warning:** experimental prototype for detecting possible falls and coordinating response.
+> Not a medical device, does not prevent falls, does not trigger real emergency services and
+> has no clinical validation. Everything runs in **test mode**. Requirements:
+> [docs/PRD.md](docs/PRD.md) (official source, in Portuguese).
+
+**Proposal:** combine visual evidence (pose estimated locally in the browser) and inertial
+evidence (wrist IMU), with a deterministic late-fusion engine, per-modality coverage and an
+incident lifecycle (received ≠ acknowledged ≠ resolved).
+
+**Honest status:** requirement-by-requirement status, files and tests are in
+[docs/TRACEABILITY.md](docs/TRACEABILITY.md); human validations still pending are in
+[docs/HUMAN_VALIDATION_BACKLOG.md](docs/HUMAN_VALIDATION_BACKLOG.md); known limitations
+(including everything not verified, synthetic-only tests and pending hardware) are in
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md) — a summarized English version is in
+[docs/LIMITATIONS.en.md](docs/LIMITATIONS.en.md). Gates G0 and G1 are **not approved**.
+No dataset is approved or downloaded; automated tests use authorial **SYNTHETIC** fixtures or
+a **fake** camera; the ESP32-C3 firmware is experimental and was only partially exercised in
+hardware (heartbeat v2 accepted; LIVE evidence not exercised); the Android/Wear apps and the
+LIVE APKs were never run on a physical device.
+
+**Run locally (no Docker):** prerequisites Node ≥ 20 and [uv](https://docs.astral.sh/uv/)
+with Python ≥ 3.12. Backend: `cd backend && uv sync && ./run-dev.sh --reload` (local
+disposable PostgreSQL via `tools/devdb`). Web: `cd web && npm install && npm run fixtures &&
+npm run dev`, then open <http://localhost:5173/>. Tests: `cd backend && uv run pytest`;
+`cd web && npm test && npx tsc -b --noEmit && npm run lint && npm run e2e`.
+
+**Portuguese documentation (reference):** [README.md](README.md) ·
+[docs/TRACEABILITY.md](docs/TRACEABILITY.md) ·
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md) ·
+[docs/HUMAN_VALIDATION_BACKLOG.md](docs/HUMAN_VALIDATION_BACKLOG.md) ·
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) ·
+[docs/DEMO_SCRIPT.en.md](docs/DEMO_SCRIPT.en.md) ·
+[docs/SUBMISSION_DRAFT.md](docs/SUBMISSION_DRAFT.md) ·
+[docs/SUBMISSION_DRAFT.en.md](docs/SUBMISSION_DRAFT.en.md) ·
+[docs/BUILD_EVIDENCE.md](docs/BUILD_EVIDENCE.md) · [deploy/README.md](deploy/README.md).
+
+---
+
 # FallGuard Intelligence — protótipo experimental
 
 > **Aviso:** protótipo experimental de detecção de possíveis quedas e coordenação de resposta.

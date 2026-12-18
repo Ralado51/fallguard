@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="t d">
+  <title id="t">Arquitetura do FallGuard (protótipo experimental)</title>
+  <desc id="d">Navegador com captura local e fila opcional envia evidências por HTTPS same-origin para o backend FastAPI com PostgreSQL; painel do cuidador recebe por SSE. Firmware ESP32 e apps Android/Wear são experimentais.</desc>
+  <rect width="960" height="540" fill="#f4f8fb"/>
+  <style>
+    .box{fill:#fff;stroke:#17548a;stroke-width:2}
+    .teal{fill:#e7f4f1;stroke:#1b7f72;stroke-width:2}
+    .dash{fill:#fff;stroke:#8a6d1f;stroke-width:2;stroke-dasharray:7 5}
+    .t{font:600 20px sans-serif;fill:#0c2c44}
+    .l{font:600 15px sans-serif;fill:#17548a}
+    .s{font:13px sans-serif;fill:#27475c}
+    .n{font:600 12px sans-serif;fill:#0c2c44}
+    .arrow{stroke:#17548a;stroke-width:2;fill:none;marker-end:url(#a)}
+  </style>
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="#17548a"/></marker></defs>
+  <text x="30" y="34" class="t">FallGuard — arquitetura (protótipo experimental · modo de teste)</text>
+
+  <rect x="30" y="60" width="300" height="190" rx="10" class="box"/>
+  <text x="48" y="88" class="l">Navegador (mesma origem)</text>
+  <text x="48" y="116" class="s">/ · /demo · /spike.html</text>
+  <text x="48" y="140" class="s">Pose MediaPipe local (sem enviar frames)</text>
+  <text x="48" y="164" class="s">/monitor: replay IMU local (LIVE/REPLAY/SYNTHETIC)</text>
+  <text x="48" y="188" class="s">/care · /incidents/{id} (SSE)</text>
+  <text x="48" y="212" class="s">Fila experimental local (localStorage)</text>
+  <text x="48" y="236" class="s">CSP connect-src 'self'</text>
+
+  <rect x="390" y="60" width="300" height="190" rx="10" class="box"/>
+  <text x="408" y="88" class="l">Backend FastAPI único</text>
+  <text x="408" y="116" class="s">Gateway e validação semântica</text>
+  <text x="408" y="140" class="s">Cobertura por modalidade (RF11/RF12)</text>
+  <text x="408" y="164" class="s">Fusão tardia determinística</text>
+  <text x="408" y="188" class="s">Incidentes, timeline, SSE, benchmark</text>
+  <text x="408" y="212" class="s">v1.2 atrás de flags (padrão 0): gateway v2,</text>
+  <text x="408" y="236" class="s">agentes, mobilidade, LLM opcional, geo</text>
+
+  <rect x="750" y="60" width="180" height="190" rx="10" class="teal"/>
+  <text x="768" y="88" class="l">PostgreSQL 16</text>
+  <text x="768" y="116" class="s">Sessões efêmeras 24 h</text>
+  <text x="768" y="140" class="s">Evidências e incidentes</text>
+  <text x="768" y="164" class="s">Timeline append-only</text>
+  <text x="768" y="188" class="s">LISTEN/NOTIFY (SSE)</text>
+  <text x="768" y="212" class="s">Sem vídeo/áudio/</text>
+  <text x="768" y="230" class="s">nome de arquivo</text>
+
+  <path d="M330 130 H386" class="arrow"/>
+  <text x="332" y="122" class="n">HTTPS /v1 (same-origin)</text>
+  <path d="M330 190 H386" class="arrow"/>
+  <text x="332" y="182" class="n">SSE /v1/events/stream</text>
+  <path d="M690 150 H746" class="arrow"/>
+  <text x="692" y="142" class="n">SQL</text>
+
+  <rect x="30" y="300" width="300" height="150" rx="10" class="dash"/>
+  <text x="48" y="328" class="l">ESP32-C3 + MPU-6050 (experimental)</text>
+  <text x="48" y="354" class="s">Wi-Fi 2,4 GHz + HTTPS com CA (sem setInsecure)</text>
+  <text x="48" y="378" class="s">Heartbeat v2 a cada 2 s · NTP</text>
+  <text x="48" y="402" class="s">Evidência v2 LIVE: não exercitada em hardware</text>
+  <text x="48" y="426" class="s">Sonda I2C isolada; WHO_AM_I=0x70 (chip não confirmado)</text>
+
+  <rect x="390" y="300" width="300" height="150" rx="10" class="dash"/>
+  <text x="408" y="328" class="l">Android · Wear OS · Web capture (experimental)</text>
+  <text x="408" y="354" class="s">Envelope v2 + fila local idempotente</text>
+  <text x="408" y="378" class="s">Canal relógio→Android (M12): receptor JVM</text>
+  <text x="408" y="402" class="s">Compilado + testes JUnit; sem aparelho físico</text>
+  <text x="408" y="426" class="s">APKs LIVE nunca executados (fora do Git)</text>
+
+  <path d="M330 375 H386" class="arrow"/>
+  <text x="332" y="367" class="n">/v1/v2/* (flags)</text>
+  <path d="M690 375 H746" class="arrow"/>
+  <text x="692" y="367" class="n">SQL</text>
+
+  <text x="30" y="500" class="s">Protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas · sem validação clínica.</text>
+  <text x="30" y="522" class="s">Nenhum dado pessoal, vídeo ou áudio sai do navegador; apenas features resumidas, heartbeats e ações de sessão.</text>
+</svg>

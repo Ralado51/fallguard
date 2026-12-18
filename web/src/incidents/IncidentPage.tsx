@@ -1,6 +1,7 @@
 /**
  * /incidents/{id} — timeline e evidências de um incidente da própria sessão (PRD §10, RF23).
  * Modo TESTE. Incidente de outra sessão é indistinguível de inexistente (404, RF25).
+ * Textos em pt-BR (padrão) e EN pelo seletor de idioma.
  */
 import { useEffect, useState } from "react";
 import {
@@ -12,14 +13,15 @@ import {
   type IncidentSummary,
   type TimelineEntry,
 } from "../api";
+import { useI18n } from "../i18n/useI18n";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("pt-BR", { hour12: false });
-
 export function IncidentPage({ incidentId }: { incidentId: string }) {
+  const { t, lang } = useI18n();
+  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === "en" ? "en-US" : "pt-BR", { hour12: false });
   const [session] = useState<DemoSession | null>(() => loadSession());
   const [incident, setIncident] = useState<Incident | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
@@ -36,7 +38,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
         setTimeline(r.timeline);
         setError(null);
         // Resumo é acessório: falha vira "sem resumo", nunca derruba a timeline.
-        getIncidentSummary(session, incidentId)
+        getIncidentSummary(session, incidentId, lang)
           .then((s) => {
             if (!cancelled) setSummary(s);
           })
@@ -50,39 +52,41 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [session, incidentId]);
+  }, [session, incidentId, lang]);
+
+  const coverageValue = (v: string) => (v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : t(`care.coverage.${v}`));
 
   return (
     <>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <a className="skip-link" href="#conteudo">{t("incident.skip")}</a>
       <SiteHeader />
       <main id="conteudo" tabIndex={-1} className="fg-page">
         <div role="status" aria-live="polite" className="fg-banner">
-          MODO TESTE · protótipo experimental · sem validação clínica
+          {t("banner.test.short")}
         </div>
         <h1>
-          Incidente <code data-testid="incident-page-id">{incidentId}</code>
+          {t("incident.title")} <code data-testid="incident-page-id">{incidentId}</code>
         </h1>
         <p>
           <a className="fg-back-link" href="/care">
-            ← Voltar ao painel do cuidador
+            {t("incident.back_care")}
           </a>{" "}
           ·{" "}
           <a className="fg-back-link" href="/demo">
-            Demonstração
+            {t("incident.back_demo")}
           </a>
         </p>
 
         {!session ? (
           <p data-testid="incident-no-session" className="fg-section-card">
-            Nenhuma sessão de demonstração neste navegador.
+            {t("incident.no_session")}
           </p>
         ) : error ? (
           <p data-testid="incident-error" role="alert" aria-live="assertive" className="fg-alert">
-            <span aria-hidden="true">⚠</span> Incidente não encontrado nesta sessão: {error}
+            <span aria-hidden="true">⚠</span> {t("incident.error", { error })}
           </p>
         ) : !incident || !timeline ? (
-          <p>Carregando…</p>
+          <p>{t("incident.loading")}</p>
         ) : (
           <>
             <section
@@ -91,34 +95,46 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
               style={{ borderColor: "var(--fg-alert-border)" }}
             >
               <h2 className="fg-card-title">
-                <span aria-hidden="true">⚠</span> Estado:{" "}
-                <span data-testid="incident-page-status">{incident.status}</span>
+                <span aria-hidden="true">⚠</span> {t("incident.state")}{" "}
+                <span data-testid="incident-page-status" data-status={incident.status}>
+                  {t(`care.status.${incident.status}`)}
+                </span>
               </h2>
               <div className="fg-summary-grid">
                 <span>
-                  Criado {fmt(incident.created_at)} · atualizado {fmt(incident.updated_at)} · ator{" "}
+                  {t("incident.created_updated_actor", {
+                    created: fmt(incident.created_at),
+                    updated: fmt(incident.updated_at),
+                  })}
                   <code>{incident.actor_type}</code>
                 </span>
                 <span>
-                  Regra <code>{incident.rule_version}</code> · política <code>{incident.policy_version}</code> · auditoria
-                  v{incident.audit_version}
+                  {t("incident.rule_policy_audit")}
+                  <code>{incident.rule_version}</code>
+                  {t("incident.policy")}
+                  <code>{incident.policy_version}</code>
+                  {t("incident.audit")}
+                  {incident.audit_version}
                 </span>
                 <span>
-                  Motivos: <code>{incident.reasons.join(", ")}</code>
+                  {t("incident.reasons")}
+                  <code>{incident.reasons.join(", ")}</code>
                 </span>
                 <span>
-                  Cobertura no momento:{" "}
+                  {t("incident.coverage_at")}
                   {Object.keys(incident.coverage_snapshot).length === 0
-                    ? "sem sensores (pedido manual)"
+                    ? t("incident.no_sensors")
                     : Object.entries(incident.coverage_snapshot)
-                        .map(([k, v]) => `${k}: ${v === "UNKNOWN" ? "DESCONHECIDA" : v}`)
+                        .map(([k, v]) => `${k}: ${coverageValue(v)}`)
                         .join(" · ")}
                 </span>
                 <span>
-                  Entrega do alerta: <strong>{incident.delivery_status}</strong>
+                  {t("incident.alert_delivery")}
+                  <strong>{incident.delivery_status}</strong>
                   {incident.resolution_reason && (
                     <>
-                      {" "}· motivo da resolução: <strong>{incident.resolution_reason}</strong>
+                      {t("incident.resolution_reason")}
+                      <strong>{incident.resolution_reason}</strong>
                     </>
                   )}
                 </span>
@@ -128,7 +144,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
             {summary && <IncidentSummaryCard summary={summary} />}
 
             <section className="fg-section" aria-labelledby="timeline-title">
-              <h2 id="timeline-title">Timeline (append-only)</h2>
+              <h2 id="timeline-title">{t("incident.timeline_title")}</h2>
               <ol data-testid="incident-page-timeline" className="fg-timeline">
                 {timeline.map((e, i) => (
                   <li
@@ -147,28 +163,30 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                     <strong>{fmt(e.at)}</strong> · {e.actor_type} ·{" "}
                     {e.type === "EVIDENCE" && e.evidence ? (
                       <>
-                        evidência <code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
+                        {t("incident.evidence")}<code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
                         <InputModeBadge
                           mode={String(e.evidence.input_mode) as "LIVE" | "REPLAY" | "SYNTHETIC"}
-                        />, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
-                        <code>{String(e.evidence.detector_version)}</code>, qualidade{" "}
+                        />, {t("incident.source")}<code>{String(e.evidence.source_id)}</code>, {t("incident.detector")}{" "}
+                        <code>{String(e.evidence.detector_version)}</code>, {t("incident.quality")}
                         <code>{String((e.evidence as { quality?: { state?: string } }).quality?.state ?? "")}</code>)
                         {e.evidence.ordering === "out_of_order" && (
                           <>
-                            {" "}· <strong data-testid="evidence-out-of-order">fora de ordem</strong> · atraso{" "}
-                            {String(e.evidence.delay_s ?? "?")} s
+                            {" "}· <strong data-testid="evidence-out-of-order">{t("incident.out_of_order")}</strong>
+                            {t("incident.delay", { delay: String(e.evidence.delay_s ?? "?") })}
                           </>
                         )}
                         <pre>{JSON.stringify(e.evidence.features, null, 2)}</pre>
                       </>
                     ) : e.type === "FUSION" ? (
                       <>
-                        fusão (regra <code>{e.rule_version}</code>): {e.reasons.join(", ")}
+                        {t("incident.fusion")}<code>{e.rule_version}</code>) · {t("incident.reasons_inline")}
+                        {e.reasons.join(", ")}
                       </>
                     ) : (
                       <>
-                        transição {e.from_status ?? "∅"} → <strong>{e.to_status}</strong> (regra{" "}
-                        <code>{e.rule_version}</code>; {e.reasons.join(", ")})
+                        {t("incident.transition")}{e.from_status ?? "∅"} → <strong>{e.to_status}</strong>{" "}
+                        {t("incident.rule")}<code>{e.rule_version}</code>) · {t("incident.reasons_inline")}
+                        {e.reasons.join(", ")}
                       </>
                     )}
                   </li>

@@ -62,12 +62,18 @@ services:
       args:
         # UX v1.2 no build: 0 por padrão (v1.1); 1 só no --env-file do projeto v1.2.
         VITE_V12_UX: "${VITE_V12_UX:-0}"
+        # Origem pública (vazia por padrão: sem canonical/og:url/sitemap absolutos).
+        VITE_PUBLIC_ORIGIN: "${VITE_PUBLIC_ORIGIN:-}"
+        # 1 = não publicar sitemap e enviar X-Robots-Tag: noindex (v1.2); padrão 0 (v1.1).
+        FG_NOINDEX: "${FG_NOINDEX:-0}"
     restart: unless-stopped
     depends_on:
       backend:
         condition: service_healthy
     environment:
       FG_PUBLIC_HOST: ${FG_PUBLIC_HOST:?defina FG_PUBLIC_HOST (domínio público)}
+      # X-Robots-Tag: noindex só quando FG_NOINDEX=1; padrão 0 (v1.1 inalterada).
+      FG_NOINDEX: "${FG_NOINDEX:-0}"
     ports:
       - "80:80"
       - "443:443"

@@ -263,11 +263,17 @@ export async function getTimeline(
   )).body;
 }
 
-/** RF29/RF30: resumo determinístico do incidente (não é IA; provedor externo desligado). */
-export async function getIncidentSummary(session: DemoSession, incidentId: string): Promise<IncidentSummary> {
+/** RF29/RF30: resumo determinístico do incidente (não é IA; provedor externo desligado).
+ * `lang` vai em Accept-Language: o backend localiza fatos/limites sem mudar o payload
+ * (padrão pt-BR quando o cabeçalho não é enviado — v1.1 inalterada). */
+export async function getIncidentSummary(
+  session: DemoSession,
+  incidentId: string,
+  lang: "pt-BR" | "en" = "pt-BR",
+): Promise<IncidentSummary> {
   return (await call<IncidentSummary>(
     `/v1/incidents/${encodeURIComponent(incidentId)}/summary`,
-    {},
+    { headers: { "Accept-Language": lang } },
     session,
   )).body;
 }

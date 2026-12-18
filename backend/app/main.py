@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -402,7 +402,12 @@ def _llm_context_summary(
 
 
 @app.get("/v1/incidents/{incident_id}/summary")
-def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> dict:
+def incident_summary(
+    incident_id: str,
+    session: SessionDep,
+    store: StoreDep,
+    accept_language: str | None = Header(default=None),
+) -> dict:
     """RF29/RF30: resumo DETERMINÍSTICO (não é IA), só com fatos da timeline e referências.
 
     Provedor externo desligado por padrão; qualquer falha/timeout/saída inválida cai no
@@ -413,7 +418,12 @@ def incident_summary(incident_id: str, session: SessionDep, store: StoreDep) -> 
     s = store.get_incident(session.session_id, incident_id)
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
-    out = produce_summary(s.incident, s.timeline).model_dump(mode="json")
+    # Idioma do texto vem do Accept-Language do cliente (en → inglês; padrão pt-BR,
+    # idêntico à v1.1). O payload e o rótulo do contrato não mudam.
+    from .summary import normalize_summary_lang
+
+    lang = normalize_summary_lang(accept_language)
+    out = produce_summary(s.incident, s.timeline, lang=lang).model_dump(mode="json")
     # v1.2: campo `ai` só aparece com FG_LLM_ENABLED=1; com a flag desligada a resposta é
     # idêntica à v1.1 (sem regressão P0).
     if os.environ.get("FG_LLM_ENABLED", "0").strip().lower() in {"1", "true", "on", "yes"}:

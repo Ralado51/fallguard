@@ -251,7 +251,7 @@ export function CarePage() {
       })
       .catch((e) => setCommError(String((e as Error).message)));
     // Resumo determinístico é acessório: falha não derruba a timeline nem o painel.
-    getIncidentSummary(session, selected)
+    getIncidentSummary(session, selected, lang)
       .then((s) => {
         if (!cancelled) setSummary(s);
       })
@@ -261,7 +261,7 @@ export function CarePage() {
     return () => {
       cancelled = true;
     };
-  }, [session, selected, incidents]);
+  }, [session, selected, incidents, lang]);
 
   return (
     <>
@@ -326,7 +326,66 @@ export function CarePage() {
               </p>
             )}
 
-            {coverage && (
+            {V12_UX ? (
+              <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
+                <h2>{t("care.coverage.title")}</h2>
+                {!v2Coverage ? (
+                  <p className="fg-muted" data-testid="coverage-v2-waiting">
+                    {t("care.coverage.v2_waiting")}
+                  </p>
+                ) : (
+                  <>
+                    {v2Coverage.aggregate === "NO_COVERAGE" && (
+                      <p data-testid="no-coverage" role="alert" aria-live="assertive" className="fg-alert-strong">
+                        <span aria-hidden="true">⛔</span> {t("care.coverage.none")}
+                      </p>
+                    )}
+                    <p data-testid="coverage-v2-aggregate" data-aggregate={v2Coverage.aggregate}>
+                      {t("care.coverage.aggregate_label")}:{" "}
+                      <strong>{t(`care.v2.aggregate.${v2Coverage.aggregate}`)}</strong>{" "}
+                      <span className="fg-muted" style={{ fontSize: 12 }}>
+                        {t("care.v2.coverage.rule")} <code>{v2Coverage.rule_version}</code>
+                      </span>
+                    </p>
+                    {v2Coverage.coverage.length > 0 && (
+                      <div className="fg-coverage-grid">
+                        {v2Coverage.coverage.map((c) => {
+                          const st = COVERAGE_STYLE[(c.state === "NOT_SUPPORTED" ? "UNKNOWN" : c.state) as CoverageState];
+                          const hb =
+                            c.age_s === null || c.age_s === undefined || !Number.isFinite(c.age_s)
+                              ? null
+                              : new Date(new Date(v2Coverage.evaluated_at).getTime() - c.age_s * 1000).toISOString();
+                          return (
+                            <div
+                              key={`${c.device_id}|${c.sensor}|${c.body_position}`}
+                              data-testid={`coverage-v2-${c.sensor}`}
+                              className="fg-coverage-tile"
+                              style={{ background: st.bg, color: st.fg }}
+                            >
+                              <div style={{ fontWeight: 700 }}>
+                                <span aria-hidden="true">{st.icon}</span> <code>{c.device_id}</code> · {c.sensor} ·{" "}
+                                {c.body_position}:{" "}
+                                <span data-testid={`coverage-v2-${c.sensor}-state`} data-state={c.state}>
+                                  {t(`care.v2.state.${c.state}`)}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: 12 }}>
+                                {hb
+                                  ? t("care.v2.coverage.last_heartbeat", { time: fmt(hb) })
+                                  : t("care.v2.coverage.no_heartbeat")}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }} data-testid="coverage-v2-no-signal">
+                      {t("care.coverage.v2_no_signal")}
+                    </p>
+                  </>
+                )}
+              </section>
+            ) : coverage && (
               <section aria-label={t("care.coverage.title")} aria-live="polite" data-testid="coverage" className="fg-section">
                 <h2>{t("care.coverage.title")}</h2>
                 {coverage.overall === "NO_COVERAGE" && (
@@ -418,8 +477,9 @@ export function CarePage() {
                       <span aria-hidden="true" className="fg-incident-icon">⚠</span>
                       <div>
                         <div style={{ fontSize: 18, fontWeight: 700 }}>
-                          <span data-testid="incident-status">{inc.status}</span>:{" "}
-                          {t(`care.status.${inc.status}`)}
+                          <span data-testid="incident-status" data-status={inc.status}>
+                            {t(`care.status.${inc.status}`)}
+                          </span>
                         </div>
                         <a data-testid="incident-page-link" href={`/incidents/${encodeURIComponent(inc.incident_id)}`}>
                           {t("care.incident.page_link")}
@@ -440,7 +500,7 @@ export function CarePage() {
                         {t("care.incident.coverage")}
                         {Object.entries(inc.coverage_snapshot).map(([k, v]) => (
                           <span key={k} style={{ marginRight: 8 }}>
-                            {k}: <strong>{v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : v}</strong>
+                            {k}: <strong>{v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : t(`care.coverage.${v}`)}</strong>
                           </span>
                         ))}
                       </span>
@@ -554,7 +614,7 @@ export function CarePage() {
                                 {t("care.timeline.evidence")}<code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
                                 <InputModeBadge
                                   mode={String(e.evidence.input_mode) as "LIVE" | "REPLAY" | "SYNTHETIC"}
-                                />, fonte <code>{String(e.evidence.source_id)}</code>, detector{" "}
+                                />, {t("care.timeline.source")}<code>{String(e.evidence.source_id)}</code>, {t("care.timeline.detector")}{" "}
                                 <code>{String(e.evidence.detector_version)}</code>
                                 {e.evidence.ordering === "out_of_order" && (
                                   <>
@@ -567,12 +627,12 @@ export function CarePage() {
                               </>
                             ) : e.type === "FUSION" ? (
                               <>
-                                {t("care.timeline.fusion")}<code>{e.rule_version}</code>): {e.reasons.join(", ")}
+                                {t("care.timeline.fusion")}<code>{e.rule_version}</code>) · {t("care.timeline.reasons")}{e.reasons.join(", ")}
                               </>
                             ) : (
                               <>
                                 {t("care.timeline.transition")}{e.from_status ?? "∅"} → <strong>{e.to_status}</strong>{" "}
-                                {t("care.timeline.rule")}<code>{e.rule_version}</code>; {e.reasons.join(", ")})
+                                {t("care.timeline.rule")}<code>{e.rule_version}</code>) · {t("care.timeline.reasons")}{e.reasons.join(", ")}
                               </>
                             )}
                           </li>
