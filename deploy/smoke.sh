@@ -77,6 +77,14 @@ for asset in logo.svg logo-light.svg favicon.svg; do
   fi
 done
 
+# 3c) robots.txt público: bloqueia /v1/ e /care (e sitemap mínimo)
+robots=$(curl -sS --max-time 10 "$BASE/robots.txt" || true)
+if printf '%s' "$robots" | grep -q '^Disallow: /v1/' && printf '%s' "$robots" | grep -q '^Disallow: /care'; then
+  ok "/robots.txt bloqueia /v1/ e /care"
+else
+  fail "/robots.txt ausente ou sem Disallow /v1/ e /care"
+fi
+
 # 4) rota protegida sem token → 401
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/v1/incidents" || echo 000)
 if [ "$code" = "401" ]; then ok "/v1/incidents sem token → 401"; else fail "/v1/incidents sem token → HTTP $code (esperado 401)"; fi

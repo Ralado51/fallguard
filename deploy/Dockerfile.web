@@ -33,6 +33,9 @@ COPY --from=build /app/web/dist /srv
 # 403 nesses arquivos e o logo quebra em /demo. Garante leitura para todos.
 RUN chmod -R a+rX /srv
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx-noindex.inc /etc/nginx/fg-noindex.inc
+COPY deploy/docker-entrypoint.d/40-fg-noindex.sh /docker-entrypoint.d/40-fg-noindex.sh
+RUN chmod +x /docker-entrypoint.d/40-fg-noindex.sh
 EXPOSE 8080
 
 # Modo alternativo para VPS limpa (Caddy com HTTPS automático; estágio final padrão).

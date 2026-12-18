@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /v1/
+Disallow: /care
+
+Sitemap: https://fallguard-v12.jjnetwork.com.br/sitemap.xml

@@ -68,6 +68,8 @@ services:
         condition: service_healthy
     environment:
       FG_PUBLIC_HOST: ${FG_PUBLIC_HOST:?defina FG_PUBLIC_HOST (domínio público)}
+      # X-Robots-Tag: noindex só quando FG_NOINDEX=1; padrão 0 (v1.1 inalterada).
+      FG_NOINDEX: "${FG_NOINDEX:-0}"
     ports:
       - "80:80"
       - "443:443"
