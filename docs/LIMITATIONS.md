@@ -150,6 +150,18 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `fallguard-wear-debug.apk`, 6.939.843 bytes) com `SHA256SUMS`. **Não instalados nem
   executados em aparelho/relógio** — nunca exercitados; validação = HV-11/HV-07.
 
+## Polimento v1.2 (18/12/2026, `feat/v12-polish`)
+
+- **`FG_NOINDEX`:** o cabeçalho `X-Robots-Tag: noindex, nofollow` é gerado pelo entrypoint do
+  nginx quando `FG_NOINDEX=1` (padrão 0, v1.1 inalterada); o modo Caddy alternativo
+  (`deploy/Caddyfile`) não recebe esse cabeçalho. `robots.txt`/`sitemap.xml` estáticos usam
+  o host `fallguard-v12.jjnetwork.com.br`; outro host exige ajustar os arquivos.
+- **Traduções EN:** `README.md` (bloco), `docs/SUBMISSION_DRAFT.en.md`,
+  `docs/LIMITATIONS.en.md` (resumo fiel) e `docs/DEMO_SCRIPT.en.md` foram traduzidos pelo
+  engenheiro (Claude Code via Nexus) e **não revisados por falante nativo** (HV-10).
+- **Capturas e diagramas:** capturas de `/demo`, `/care` e `/monitor` são do fluxo
+  **SYNTHETIC** (host v1.2, 18/12/2026); não há captura LIVE de pessoa nem de sensor real.
+
 ## Itens P1/P2 ainda não iniciados
 
 - **M13 — classificador leve (Random Forest):** não iniciado. Depende de Q5 (dataset com
