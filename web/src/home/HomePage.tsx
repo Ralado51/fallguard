@@ -89,7 +89,7 @@ export function HomePage() {
                 <a className={V12_UX ? "fg-btn fg-btn-ghost" : "fg-btn fg-btn-hero-primary"} href="/demo">{t("home.cta.demo")}</a>
                 <a className="fg-btn fg-btn-ghost" href="/benchmark">{t("home.cta.benchmark")}</a>
               </div>
-              {V12_UX && <p className="fg-muted" style={{ fontSize: 12 }}>{t("eval.cta.hint")}</p>}
+              {V12_UX && <p className="fg-hero-sub" style={{ fontSize: 12, marginTop: 4 }}>{t("eval.cta.hint")}</p>}
             </div>
             <div className="fg-hero-art" aria-hidden="true">
               <PoseSkeleton />
