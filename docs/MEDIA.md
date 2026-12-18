@@ -62,3 +62,7 @@ inexistente.
 ## Modo avaliação (rc9)
 
 A Home e a `/demo` passam a mostrar o botão “Entrar como cuidador de demonstração” e o menu de testes rápidos (LIVE/REPLAY/SYNTHETIC) quando `VITE_V12_UX=1`; o `/care` ganha “Parear celular” com QR/link que abre `/capture.html` já preenchida (token só no fragmento, apagado no carregamento). As capturas acima continuam sendo do fluxo **SYNTHETIC**; nenhuma captura LIVE de pessoa/sensor real é versionada.
+
+## Fluxo rc10
+
+A Home passou a ser linear (âncoras “Como funciona”, “Teste em 1 minuto” e “Segurança”; dois papéis: cuidador e pessoa monitorada) e o cabeçalho fixo mostra a sessão atual. As capturas SYNTHETIC existentes continuam válidas como referência de tela; nenhuma foto/vídeo real é versionado.

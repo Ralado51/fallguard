@@ -550,6 +550,23 @@ O que **não** foi corrigido / segue em aberto:
   Dependência nova: `qrcode-generator` 2.0.4 (MIT, bundle local, sem chamada externa).
   Com `VITE_V12_UX=0` a v1.1 não mostra o modo avaliação.
 
+- **Captura no celular — investigação “só 1 impacto” (rc10):** não existe cooldown/debounce
+  entre impactos no cliente nem no backend; para o mesmo dispositivo/posição um incidente
+  aberto **não** absorve novas evidências (a fusão v2 exige dispositivo/posição distintos; a
+  via v1 cria um candidato por evidência). A captura fecha uma janela a cada 1500 ms e só
+  classifica `POSSIBLE_IMPACT` com pico ≥ 2,5 g **e** queda livre acumulada ≥ 0,05 s (soma
+  dos intervalos com |a| < 0,35 g, cada dt < 1 s); o incidente só é criado se a qualidade
+  da janela for VALID (≥ 5 amostras e taxa efetiva ≥ 10 Hz). Quedas com amostragem baixa
+  (ex.: 10–20 Hz com perda de amostras) ou queda livre curta/cortada na borda da janela
+  viram `NO_IMPACT_OBSERVED`/DEGRADED e não geram incidente — causa mais provável do
+  “só 1 evento”, não absorção por incidente aberto. O gráfico da aba Ao vivo roda em
+  `requestAnimationFrame` limitado a ~10 fps fora do estado React; nenhuma regra foi
+  alterada. A taxa efetiva real do celular do PO não foi medida por instrumentação.
+- **Câmera (rc10):** o spike pede `facingMode: environment` (ideal) com fallback para
+  frontal e botão “Trocar câmera”; o vídeo não é exibido (só pontos/ligações sobre fundo
+  preto). Testado com câmera fake do Chromium; **câmera traseira real em celular físico não
+  verificada**.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.
