@@ -66,6 +66,16 @@ if grep -qi '^content-security-policy:.*worker-src .self. blob:' "$hdr"; then ok
 if grep -qi '^content-security-policy:.*media-src .self. blob:' "$hdr"; then ok "CSP permite mídia local/blob"; else fail "CSP sem media-src adequado"; fi
 if grep -qi '^permissions-policy:.*camera=(self)' "$hdr"; then ok "Permissions-Policy camera=(self)"; else fail "Permissions-Policy com camera=(self) ausente (webcam quebraria)"; fi
 if grep -qi '^x-content-type-options:.*nosniff' "$hdr"; then ok "X-Content-Type-Options: nosniff"; else fail "X-Content-Type-Options: nosniff ausente"; fi
+# 3b) assets públicos do logo/favicon servidos (evita 403 por permissão e logo quebrado em /demo)
+for asset in logo.svg logo-light.svg favicon.svg; do
+  meta=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "$BASE/$asset" || echo "000 erro")
+  acode="${meta%% *}"; atype="${meta#* }"
+  if [ "$acode" = "200" ] && printf '%s' "$atype" | grep -qi 'image/svg'; then
+    ok "/$asset HTTP 200 ($atype)"
+  else
+    fail "/$asset HTTP $acode ($atype) — esperado 200 image/svg+xml"
+  fi
+done
 
 # 4) rota protegida sem token → 401
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/v1/incidents" || echo 000)
