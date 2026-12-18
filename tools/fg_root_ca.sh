@@ -122,9 +122,20 @@ PY
 )"
 
 if [ -n "$OUT" ]; then
-  case "$OUT" in
-    *"/fallguard/"*|*"/fallguard"*) echo "erro: não grave dentro do repositório; use caminho fora do Git" >&2; exit 2 ;;
-  esac
+  # Bloqueia apenas caminhos DENTRO deste repositório (raiz do git), comparando caminho
+  # absoluto resolvido; ~/fallguard-artifacts/... (fora do repo) é permitido.
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  REPO_ROOT="$(git -C "$SCRIPT_DIR/.." rev-parse --show-toplevel 2>/dev/null || true)"
+  if [ -n "$REPO_ROOT" ]; then
+    ABS_OUT="$(python3 -c 'import os,sys; print(os.path.realpath(os.path.abspath(sys.argv[1])))' "$OUT")"
+    ABS_ROOT="$(python3 -c 'import os,sys; print(os.path.realpath(os.path.abspath(sys.argv[1])))' "$REPO_ROOT")"
+    case "$ABS_OUT" in
+      "$ABS_ROOT"|"$ABS_ROOT"/*)
+        echo "erro: não grave dentro do repositório ($ABS_ROOT); use caminho fora do Git" >&2
+        exit 2
+        ;;
+    esac
+  fi
   printf '%s\n' "$BLOCK" > "$OUT"
   echo "Bloco FG_ROOT_CA_PEM gravado em: $OUT" >&2
 else
