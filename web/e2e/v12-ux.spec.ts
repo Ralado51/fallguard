@@ -174,6 +174,8 @@ test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo
   await expect(agg).toHaveAttribute("data-aggregate", "NO_COVERAGE");
   await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
   await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("Ausência de sinal nunca significa");
+  await expect(page.getByTestId("care-state-sentence")).toContainText("Sem monitoramento");
+  await expect(page.getByTestId("care-state-sentence")).toContainText("NÃO significa que a pessoa está segura");
 
   // Heartbeat v2 AVAILABLE chega pelo SSE: painel principal atualiza sem F5.
   expect((await request.post("/v1/v2/coverage/heartbeat", { headers: auth, data: hbBody(true, 1) })).status()).toBe(200);
@@ -182,7 +184,7 @@ test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo
   await expect(page.getByTestId("no-coverage")).toHaveCount(0);
   await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Disponível");
   await expect(page.getByTestId("coverage-v2-GYRO-state")).toHaveText("Disponível");
-  await expect(page.getByTestId("coverage-v2-ACCEL")).toContainText("último heartbeat");
+  await expect(page.getByTestId("coverage-v2-ACCEL-ago")).toContainText("agora há pouco");
 
   // EN
   await page.getByTestId("language-switcher").selectOption("en");
@@ -190,6 +192,7 @@ test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo
   await expect(page.getByTestId("coverage-v2-aggregate")).toContainText("Available");
   await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Available");
   await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("Absence of signal never means the person is safe");
+  await expect(page.getByTestId("care-state-sentence")).toContainText("Sensors active");
 
   // Heartbeat v2 inativo → NO_COVERAGE ao vivo (sem F5), em EN.
   expect((await request.post("/v1/v2/coverage/heartbeat", { headers: auth, data: hbBody(false, 2) })).status()).toBe(200);
@@ -198,6 +201,8 @@ test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo
   await expect(page.getByTestId("no-coverage")).toContainText("NO COVERAGE");
   await expect(page.getByTestId("coverage-v2-ACCEL-state")).toHaveText("Unavailable");
   await expect(page.getByTestId("coverage-v2-no-signal")).toContainText("never means the person is safe");
+  await expect(page.getByTestId("care-state-sentence")).toContainText("No monitoring");
+  await expect(page.getByTestId("care-state-sentence")).toContainText("does NOT mean the person is safe");
 
   // Volta a pt-BR
   await page.getByTestId("language-switcher").selectOption("pt-BR");
