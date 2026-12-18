@@ -1,0 +1,60 @@
+# Mídia, diagramas e capturas — FallGuard (modo TESTE)
+
+> **Protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.**
+> Sem pessoas, rostos, logos ou personagens de terceiros, depoimentos ou métricas desenhadas.
+> As imagens abaixo são geradas por código ou capturadas com Playwright e versionadas em
+> `docs/diagrams/` e `docs/screenshots/` (peso baixo; sem vídeos ou fotos pessoais no Git).
+
+## Diagramas (SVG por código)
+
+### Arquitetura
+
+![Arquitetura do FallGuard: navegador com captura local e fila opcional envia evidências por HTTPS same-origin ao backend FastAPI com PostgreSQL; painel do cuidador recebe por SSE; firmware ESP32 e apps Android/Wear são experimentais.](diagrams/architecture.svg)
+
+### Estados de cobertura
+
+![Estados de cobertura por modalidade: UNKNOWN até o primeiro sinal; AVAILABLE com heartbeat recente; DEGRADED após 6 segundos sem sinal; UNAVAILABLE após 12 segundos; NO_COVERAGE quando nenhuma modalidade observa. Ausência de sinal nunca significa segurança.](diagrams/coverage-states.svg)
+
+### Ciclo do incidente
+
+![Ciclo do incidente de teste: evidência candidata ou pedido manual cria CHECK_IN; “preciso de ajuda” ou timeout gera alerta de teste ALERT_SENT; o painel confirma recebimento técnico; o cuidador reconhece (ACKNOWLEDGED, não significa atendimento) e registra resolução com motivo (RESOLVED). “Estou bem” pode encerrar como RESOLVED.](diagrams/incident-lifecycle.svg)
+
+## Capturas (Playwright, host v1.2 em 18/12/2026)
+
+Todas as capturas abaixo são de fluxo **SYNTHETIC** (demo de um clique e fixture IMU
+sintética autoral). Nenhuma é captura LIVE de pessoa ou de sensor real; nenhuma contém token,
+`.env` ou dado pessoal.
+
+### `/demo` — sessão isolada e fluxo SYNTHETIC de um clique
+
+**Rótulo da origem: SYNTHETIC.**
+
+![Tela /demo do FallGuard: sessão de demonstração isolada com sujeito fictício, aviso de modo de teste e botão “Rodar demonstração SYNTHETIC de um clique”.](screenshots/demo.png)
+
+### `/care` — painel do cuidador após o fluxo SYNTHETIC
+
+**Rótulo da origem: SYNTHETIC** (incidente `input:SYNTHETIC`, sem heartbeat v2 nesta sessão).
+
+![Painel do cuidador /care: aviso “SEM COBERTURA”, cobertura por dispositivo v1.2 com agregado NO_COVERAGE e incidente CHECK_IN criado pelo fluxo SYNTHETIC de um clique, com evidência marcada input:SYNTHETIC.](screenshots/care.png)
+
+### `/monitor` — replay IMU com fixture sintética
+
+**Rótulo da origem: SYNTHETIC** (fixture autoral `synthetic-imu-impact.csv`, identificada pelo
+manifesto).
+
+![Tela /monitor: replay local da fixture IMU sintética com selo SYNTHETIC, janela analisada pela regra imu-rules-v1 e estado de entrega ao backend.](screenshots/monitor.png)
+
+## Espaço previsto para vídeo e foto da placa (adicionados pelo PO fora do Git)
+
+Os arquivos de vídeo e foto **não** estão neste repositório público. O PO adiciona o vídeo
+(narração humana, entrada real) e a foto da placa ESP32-C3 + MPU-6050 por fora do Git e pode
+referenciá-los aqui ou na submissão. A página não quebra se os arquivos estiverem ausentes:
+os textos alternativos abaixo permanecem legíveis e não há `<img>` apontando para arquivo
+inexistente.
+
+- **Vídeo da demo:** [PREENCHER PELO PO: link externo do vídeo] — texto alternativo:
+  “Vídeo de demonstração do FallGuard — protótipo experimental em modo de teste; sem
+  validação clínica; entrada real e fluxo SYNTHETIC identificados em tela.”
+- **Foto da placa ESP32-C3 + MPU-6050:** [PREENCHER PELO PO: link externo da foto] — texto
+  alternativo: “Placa experimental ESP32-C3 com sensor MPU-6050 ligada para o protótipo
+  FallGuard; montagem de bancada, não validada como dispositivo médico.”

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+  <title id="t">Estados de cobertura dos sensores</title>
+  <desc id="d">Estados de cobertura por modalidade: UNKNOWN até o primeiro sinal; AVAILABLE enquanto heartbeats chegam; DEGRADED após 6 segundos sem sinal; UNAVAILABLE após 12 segundos; NO_COVERAGE quando nenhuma modalidade está disponível. Ausência de sinal nunca significa segurança.</desc>
+  <rect width="960" height="420" fill="#f4f8fb"/>
+  <style>
+    .b{fill:#fff;stroke-width:2}
+    .t{font:600 20px sans-serif;fill:#0c2c44}
+    .l{font:600 15px sans-serif;fill:#0c2c44}
+    .s{font:13px sans-serif;fill:#27475c}
+    .a{stroke:#17548a;stroke-width:2;fill:none;marker-end:url(#m)}
+  </style>
+  <defs><marker id="m" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="#17548a"/></marker></defs>
+  <text x="30" y="34" class="t">Cobertura por modalidade — estados (valores de demonstração, não clínicos)</text>
+
+  <rect x="30" y="70" width="200" height="86" rx="10" class="b" stroke="#8aa0ae"/>
+  <text x="48" y="102" class="l">UNKNOWN</text>
+  <text x="48" y="128" class="s">Nenhum sinal ainda</text>
+
+  <rect x="290" y="70" width="200" height="86" rx="10" class="b" stroke="#1b7f72"/>
+  <text x="308" y="102" class="l">AVAILABLE</text>
+  <text x="308" y="128" class="s">Heartbeat recente</text>
+
+  <rect x="550" y="70" width="200" height="86" rx="10" class="b" stroke="#8a6d1f"/>
+  <text x="568" y="102" class="l">DEGRADED</text>
+  <text x="568" y="128" class="s">&gt; 6 s sem sinal</text>
+
+  <rect x="290" y="230" width="200" height="86" rx="10" class="b" stroke="#a33"/>
+  <text x="308" y="262" class="l">UNAVAILABLE</text>
+  <text x="308" y="288" class="s">&gt; 12 s sem sinal</text>
+
+  <rect x="550" y="230" width="340" height="86" rx="10" class="b" stroke="#a33" fill="#fff4f2"/>
+  <text x="568" y="262" class="l">NO_COVERAGE (agregado)</text>
+  <text x="568" y="288" class="s">Nenhuma modalidade observando agora</text>
+
+  <path d="M230 113 H286" class="a"/>
+  <text x="234" y="104" class="s">1º sinal</text>
+  <path d="M490 113 H546" class="a"/>
+  <text x="492" y="104" class="s">6 s</text>
+  <path d="M650 156 V226" class="a"/>
+  <text x="660" y="196" class="s">12 s</text>
+  <path d="M490 273 H546" class="a"/>
+  <text x="488" y="262" class="s">última fonte cai</text>
+  <path d="M290 273 C240 273 220 200 230 160" class="a"/>
+  <text x="60" y="230" class="s">novo sinal</text>
+
+  <text x="30" y="356" class="s">Cada dispositivo declara o que tem e o que não tem (capacidades v2). Sensor ausente é “não suportado”, não falha.</text>
+  <text x="30" y="378" class="s">Ausência de sinal nunca vira “pessoa segura”: incidentes abertos continuam abertos mesmo sem cobertura.</text>
+  <text x="30" y="400" class="s">Protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas · sem validação clínica.</text>
+</svg>

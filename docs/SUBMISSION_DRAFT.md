@@ -69,6 +69,13 @@ sintéticos. Nenhum dataset ou gravação humana é redistribuído no repositór
   há fonte IMU LIVE real em uso.
 - Limitações completas em `docs/LIMITATIONS.md`.
 
+## Mídia e figuras
+
+Diagramas (arquitetura, estados de cobertura, ciclo do incidente) e capturas rotuladas
+**SYNTHETIC** de `/demo`, `/care` e `/monitor`: [docs/MEDIA.md](MEDIA.md). O vídeo (narração
+humana) e a foto da placa são adicionados pelo PO **fora do Git**; o espaço com texto
+alternativo está em `docs/MEDIA.md` e a página continua íntegra se os arquivos faltarem.
+
 ## Uso do Nexus e links (preencher)
 
 - [PREENCHER: prova de uso do Nexus — modelo/agente escolhido, como foi usado e exemplo da

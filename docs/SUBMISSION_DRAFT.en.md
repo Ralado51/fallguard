@@ -72,6 +72,13 @@ synthetic data. No dataset or human recording is redistributed in the repository
   hardware and there is no real LIVE IMU source in use.
 - Full limitations: `docs/LIMITATIONS.md` (Portuguese) and `docs/LIMITATIONS.en.md` (summary).
 
+## Media and figures
+
+Diagrams (architecture, coverage states, incident lifecycle) and **SYNTHETIC**-labelled
+screenshots of `/demo`, `/care` and `/monitor`: [docs/MEDIA.md](MEDIA.md) (Portuguese). The
+video (human narration) and board photo are added by the PO **outside Git**; the placeholder
+with alt text is in `docs/MEDIA.md` and the page stays intact if the files are missing.
+
 ## Nexus usage and links (to be filled in)
 
 - [TO FILL: proof of Nexus usage — chosen model/agent, how it was used and an example from the
