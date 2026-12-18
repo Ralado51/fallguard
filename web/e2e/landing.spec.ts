@@ -7,6 +7,16 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await page.goto("/");
   await expect(page.getByTestId("landing-header")).toBeVisible();
   await expect(page.getByTestId("landing-badge")).toHaveText("Protótipo experimental · modo teste · sem validação clínica");
+  // Novo posicionamento: problema da lacuna no hero + seção "Por que mais um?".
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detectores de queda falham em silêncio.");
+  await expect(page.getByText("Quando ficam na gaveta, sem bateria ou sem sinal, ninguém avisa.")).toBeVisible();
+  await expect(page.getByText("Para quem cuida de uma pessoa idosa que passa o dia sozinha.")).toBeVisible();
+  const why = page.getByTestId("landing-why");
+  await expect(why).toContainText("Por que mais um?");
+  await expect(why).toContainText("Mostra quando não está vigiando");
+  await expect(why).toContainText("Usa o que já existe em casa");
+  await expect(why).toContainText("Fecha o ciclo com uma pessoa");
+  await expect(why).toContainText("Recebido ≠ reconhecido ≠ resolvido");
   await expect(page.getByTestId("landing-anchor-how")).toHaveAttribute("href", "#como-funciona");
   await expect(page.getByTestId("landing-anchor-cases")).toHaveAttribute("href", "#casos-de-uso");
   await expect(page.getByTestId("landing-anchor-care")).toHaveAttribute("href", "#para-o-cuidador");
@@ -49,13 +59,24 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(mock).toContainText("Recebido");
   await expect(mock).toContainText("Reconhecido");
   await expect(mock).toContainText("Resolvido");
-  // FAQ: 8 perguntas, incluindo 192, 24 h e sem cadastro.
-  await expect(page.getByTestId("landing-faq").locator("details")).toHaveCount(8);
+  // FAQ: 9 perguntas, incluindo 192, 24 h, sem cadastro e "Por que este?" com DOIs.
+  await expect(page.getByTestId("landing-faq").locator("details")).toHaveCount(9);
   const faq = page.getByTestId("landing-faq");
   await expect(faq).toContainText("não substitui o 192");
   await expect(faq).toContainText("24 h");
   await expect(faq).toContainText("sem nome, telefone ou conta");
   await expect(faq).toContainText("não promete detectar tudo");
+  const whyFaq = page.getByTestId("landing-faq-why");
+  await whyFaq.locator("summary").click();
+  await expect(whyFaq).toContainText("Já existem detectores de queda. Por que este?");
+  await expect(whyFaq).toContainText("descrevem o problema");
+  await expect(whyFaq).toContainText("não foi validado clinicamente");
+  await expect(whyFaq).toContainText("80%");
+  await expect(whyFaq).toContainText("30%");
+  await expect(whyFaq).toContainText("6% de 3.091");
+  const refs = page.getByTestId("landing-faq-refs");
+  await expect(refs.getByRole("link", { name: /10.1136\/bmj\.a2227/ })).toHaveAttribute("href", "https://doi.org/10.1136/bmj.a2227");
+  await expect(refs.getByRole("link", { name: /10\.1017\/S0144686X12000803/ })).toHaveAttribute("href", "https://doi.org/10.1017/S0144686X12000803");
 });
 
 test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto com nomes fictícios", async ({ page }) => {

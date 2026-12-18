@@ -86,6 +86,7 @@ export function LandingPage() {
             <p className="fg-muted" style={{ fontSize: 13 }}>{t("home.tagline")}</p>
             <h1 id="landing-title">{t("landing.hero.promise")}</h1>
             <p className="fg-landing-sub">{t("landing.hero.sub")}</p>
+            <p className="fg-landing-sub" style={{ fontWeight: 600 }}>{t("landing.hero.audience")}</p>
             {error && <p role="alert" className="fg-alert" data-testid="landing-error">⚠ {error}</p>}
             <div className="fg-hero-actions">
               <button type="button" className="fg-btn fg-btn-primary fg-landing-cta" data-testid="landing-enter-hero" onClick={() => void enter()} disabled={busy}>
@@ -102,6 +103,22 @@ export function LandingPage() {
         <div role="note" aria-label={t("warning.important")} className="fg-warning-card">
           <span aria-hidden="true">⚠</span> {t("warning.home")}
         </div>
+
+        <section id="por-que-mais-um" aria-labelledby="landing-why-title" className="fg-section" data-testid="landing-why">
+          <h2 id="landing-why-title">{t("landing.why.title")}</h2>
+          <ul className="fg-scenario-grid" style={{ listStyle: "none", padding: 0 }}>
+            {[1, 2, 3].map((n) => (
+              <li key={n} data-testid={`landing-why-${n}`}>
+                <div className="fg-scenario-card">
+                  <span className="fg-scenario-body">
+                    <strong className="fg-scenario-title">{t(`landing.why.${n}.title`)}</strong>
+                    <span className="fg-scenario-text">{t(`landing.why.${n}.text`)}</span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section id="como-funciona" aria-labelledby="landing-how-title" className="fg-section">
           <h2 id="landing-how-title">{t("landing.how.title")}</h2>
@@ -159,9 +176,15 @@ export function LandingPage() {
         <section id="duvidas" aria-labelledby="landing-faq-title" className="fg-section" data-testid="landing-faq">
           <h2 id="landing-faq-title">{t("landing.faq.title")}</h2>
           {LANDING_FAQ.map((f) => (
-            <details key={f.q} className="fg-section-card" style={{ marginBottom: 8 }}>
+            <details key={f.q} className="fg-section-card" style={{ marginBottom: 8 }} data-testid={f.q === "landing.faq.9.q" ? "landing-faq-why" : undefined}>
               <summary style={{ fontWeight: 700, cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>{t(f.q)}</summary>
               <p>{t(f.a)}</p>
+              {f.q === "landing.faq.9.q" && (
+                <ul className="fg-plain-list" data-testid="landing-faq-refs">
+                  <li><a className="fg-link" href="https://doi.org/10.1136/bmj.a2227" target="_blank" rel="noopener noreferrer">{t("landing.faq.9.ref1")}</a></li>
+                  <li><a className="fg-link" href="https://doi.org/10.1017/S0144686X12000803" target="_blank" rel="noopener noreferrer">{t("landing.faq.9.ref2")}</a></li>
+                </ul>
+              )}
             </details>
           ))}
         </section>

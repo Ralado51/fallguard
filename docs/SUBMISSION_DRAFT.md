@@ -7,19 +7,35 @@
 ## Nome e frase curta
 
 - Nome: **FallGuard** (nome de trabalho)
-- Frase: *Detectar uma possível queda é apenas o começo — o sistema também mostra o que
-  consegue observar e se alguém recebeu o pedido de ajuda.*
+- Frase: *Detectores de queda falham em silêncio. O FallGuard mostra ao cuidador quando
+  ninguém está sendo observado e fecha o ciclo com uma pessoa.*
 
 ## O que é
 
 FallGuard é um **protótipo experimental** de identificação de possíveis quedas e coordenação
-de resposta. Ele combina evidências visuais (pose estimada **localmente no navegador**) e
-inerciais (replay de série IMU), com um motor determinístico de fusão tardia, cobertura por
-modalidade e ciclo de vida do incidente (recebido ≠ reconhecido ≠ resolvido).
+de resposta. Ele **não se posiciona como “mais um detector de queda”**: detectores falham em
+silêncio (fora do corpo, sem bateria, sem sinal). O FallGuard mostra ao cuidador quando
+ninguém está sendo observado e fecha o ciclo com uma pessoa (recebido ≠ reconhecido ≠
+resolvido), combinando evidências visuais (pose estimada **localmente no navegador**) e
+inerciais (replay de série IMU), com um motor determinístico de fusão tardia e cobertura por
+modalidade.
 
 **Não é dispositivo médico**, não previne quedas, não aciona serviços de emergência reais e
 não tem validação clínica. Todo funcionamento é em modo de teste, com dados fictícios e
 sintéticos. Nenhum dataset ou gravação humana é redistribuído no repositório.
+
+## Por que mais um?
+
+- **Mostra quando não está vigiando:** sem sinal não é “está tudo bem”; o painel mostra a lacuna.
+- **Usa o que já existe em casa:** celular, câmera só com pontos do corpo e sensor barato.
+- **Fecha o ciclo com uma pessoa:** recebido ≠ reconhecido ≠ resolvido.
+
+Contexto do problema (não é prova do FallGuard): entre pessoas com mais de 90 anos que caíram,
+80% não conseguiram se levantar em ao menos uma queda e 30% ficaram no chão por 1 h ou mais, e
+a adesão a alarmes é baixa (Fleming & Brayne, BMJ 2008;337:a2227,
+doi:10.1136/bmj.a2227); na Inglaterra, apenas 6% de 3.091 idosos relataram usar alarme pessoal
+(Nyman & Victor, Ageing & Society 2012, doi:10.1017/S0144686X12000803). Esses números descrevem
+o problema; o FallGuard **não foi validado clinicamente**.
 
 ## Como funciona
 

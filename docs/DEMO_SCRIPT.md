@@ -5,6 +5,18 @@ na tela no momento da gravação (ex.: contagens do benchmark) e diga que são d
 SINTÉTICOS. A narração deve ser de uma **pessoa real** (voz gerada por IA é proibida pelas
 regras oficiais e torna a entrega inelegível). Fale na sua língua nativa.
 
+## Posicionamento e momento central
+
+Posicionamento: **detectores de queda falham em silêncio**; o FallGuard mostra quando ninguém
+está sendo observado e fecha o ciclo com uma pessoa. Sem afirmação de detecção superior,
+prevenção ou validação clínica.
+
+**Momento central do vídeo (LIVE):** com a placa ESP32-C3 + MPU-6050 ligada e o `/care`
+mostrando a cobertura v2 (ACCEL/GYRO) como **Disponível** (heartbeat real, C06/C07), desligar
+a placa ao vivo e mostrar o painel ir de **Disponível → Degradado → Sem cobertura** (C06/C07,
+LIVE) — sem sinal não é “está tudo bem”. Em seguida, mostrar o ciclo do alerta de teste
+(recebido ≠ reconhecido ≠ resolvido). Nenhum número de desempenho é inventado.
+
 ## Tempos sugeridos por cena
 
 Alvo de edição ~4 min (ajuste à duração oficial da Submission guide; **não** invente tempos

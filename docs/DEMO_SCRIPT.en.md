@@ -7,6 +7,18 @@ on screen at recording time (e.g. benchmark counts) and say they come from SYNTH
 scenarios. Narration must be by a **real person** (AI-generated voice is forbidden by the
 official rules and makes the submission ineligible). Speak in your native language.
 
+## Positioning and central moment
+
+Positioning: **fall detectors fail silently**; FallGuard shows when nobody is being observed
+and closes the loop with a person. No claim of superior detection, prevention or clinical
+validation.
+
+**Central moment of the video (LIVE):** with the ESP32-C3 + MPU-6050 board on and `/care`
+showing v2 coverage (ACCEL/GYRO) as **Available** (real heartbeat, C06/C07), turn the board off
+live and show the dashboard go **Available → Degraded → No coverage** (C06/C07, LIVE) — no
+signal is not “all fine”. Then show the test alert cycle (received ≠ acknowledged ≠ resolved).
+No performance numbers are invented.
+
 ## Suggested time per scene
 
 Editing target ~4 min (adjust to the official duration in the Submission guide; **do not**
