@@ -38,18 +38,19 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
 
   // /care em EN: título, aviso sem cobertura, status e botões.
   await page.goto("/care");
-  await expect(page.getByRole("heading", { name: "Caregiver dashboard" })).toBeVisible();
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  await expect(page.getByRole("heading", { name: platform ? "Diary of the accompanied person (fictitious)" : "Caregiver dashboard" })).toBeVisible();
   await expect(page.locator(".fg-banner")).toContainText("TEST MODE");
   await expect(page.getByTestId("no-coverage")).toContainText("NO COVERAGE");
   await expect(page.getByTestId("incident")).toContainText("Received by the dashboard");
-  await expect(page.getByRole("button", { name: "Acknowledge alert (not attendance)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ask for help (test, no sensors)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Acknowledge alert (not attendance)" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask for help (test, no sensors)" }).first()).toBeVisible();
   await expect(page.getByTestId("language-switcher").first()).toHaveValue("en");
 
   // Voltar para pt-BR pelo seletor: padrão inalterado.
   await page.getByTestId("language-switcher").first().selectOption("pt-BR");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page.getByRole("heading", { name: "Painel do cuidador" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: platform ? "Diário da pessoa acompanhada (fictícia)" : "Painel do cuidador" })).toBeVisible();
   await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
 });
 

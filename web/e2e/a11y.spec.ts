@@ -101,29 +101,30 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   }));
   expect(skipFocus.cls).toContain("skip-link");
   expect(skipFocus.outline).toBe("solid");
-  // O cabeçalho fixo começa pelo botão "Voltar"; a navegação (links) vem em seguida.
+  // Foco visível no primeiro controle do cabeçalho (plataforma v1.2 ou cabeçalho antigo).
   await page.keyboard.press("Tab");
-  const backFocus = await page.evaluate(() => ({
-    tag: document.activeElement?.tagName,
-    testid: document.activeElement?.getAttribute("data-testid"),
+  const firstFocus = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName ?? "",
+    cls: document.activeElement?.className ?? "",
     outline: getComputedStyle(document.activeElement!).outlineStyle,
   }));
-  expect(backFocus.tag).toBe("BUTTON");
-  expect(backFocus.testid).toBe("nav-back");
-  expect(backFocus.outline).toBe("solid");
-  let navFocus = { tag: "", cls: "", outline: "" };
-  for (let i = 0; i < 5; i++) {
-    await page.keyboard.press("Tab");
-    navFocus = await page.evaluate(() => ({
-      tag: document.activeElement?.tagName ?? "",
-      cls: document.activeElement?.className ?? "",
-      outline: getComputedStyle(document.activeElement!).outlineStyle,
-    }));
-    if (navFocus.tag === "A" && navFocus.cls.includes("fg-nav-link")) break;
+  expect(["A", "BUTTON"]).toContain(firstFocus.tag);
+  expect(firstFocus.outline).toBe("solid");
+  if ((await page.getByTestId("platform-header").count()) === 0) {
+    let navFocus = { tag: "", cls: "", outline: "" };
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      navFocus = await page.evaluate(() => ({
+        tag: document.activeElement?.tagName ?? "",
+        cls: document.activeElement?.className ?? "",
+        outline: getComputedStyle(document.activeElement!).outlineStyle,
+      }));
+      if (navFocus.tag === "A" && navFocus.cls.includes("fg-nav-link")) break;
+    }
+    expect(navFocus.tag).toBe("A");
+    expect(navFocus.cls).toContain("fg-nav-link");
+    expect(navFocus.outline).toBe("solid");
   }
-  expect(navFocus.tag).toBe("A");
-  expect(navFocus.cls).toContain("fg-nav-link");
-  expect(navFocus.outline).toBe("solid");
   await page.getByRole("button", { name: "Reiniciar demo" }).focus();
   const focus = await page.evaluate(() => ({
     tag: document.activeElement?.tagName,
