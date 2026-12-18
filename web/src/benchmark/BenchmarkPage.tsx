@@ -8,10 +8,12 @@ import { getBenchmark, type BenchmarkReport } from "../api";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { useI18n } from "../i18n/useI18n";
 
 const pct = (v: number | null) => (v === null ? "—" : v.toFixed(4));
 
 export function BenchmarkPage() {
+  const { t } = useI18n();
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +32,10 @@ export function BenchmarkPage() {
           MODO TESTE · dados SINTÉTICOS · sem validação clínica
         </div>
         <h1>Benchmark (cenários sintéticos)</h1>
+        <p className="fg-state-hero neutral" data-testid="benchmark-intro" style={{ fontSize: 17 }}>
+          <span aria-hidden="true">▣</span>
+          <span>{t("benchmark.intro")}</span>
+        </p>
         {error && (
           <p data-testid="benchmark-error" role="alert" className="fg-alert">
             <span aria-hidden="true">⚠</span> Benchmark indisponível: {error}
@@ -45,6 +51,10 @@ export function BenchmarkPage() {
               </strong>{" "}
               — {report.dataset.note}. Fixture <code>{report.dataset.name}</code> (SHA-256{" "}
               <code>{report.dataset.sha256.slice(0, 12)}…</code>). {report.splits.note}.
+            </p>
+            <p data-testid="benchmark-denominators">
+              {t("benchmark.denominators", { fall: report.denominators.FALL, adl: report.denominators.ADL })}{" "}
+              {t("benchmark.table.explain")}
             </p>
             <p className="fg-muted" style={{ fontSize: 13 }}>
               Denominadores: {report.denominators.FALL} FALL · {report.denominators.ADL} ADL · total{" "}

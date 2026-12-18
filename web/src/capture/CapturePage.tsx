@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadSession } from "../api";
 import { Brand } from "../ui/Brand";
+import { useI18n } from "../i18n/useI18n";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { CaptureApiError, getCoverageV2, postEvidenceV2, postHeartbeatV2, type CoverageV2Response, type HeartbeatV2Body } from "./captureApi";
 import {
@@ -41,6 +42,7 @@ function makeBootId(): string {
 }
 
 export function CapturePage() {
+  const { t } = useI18n();
   const [sessionId, setSessionId] = useState("");
   const [subjectRef, setSubjectRef] = useState("subject-demo");
   const [token, setToken] = useState("");
@@ -323,6 +325,11 @@ export function CapturePage() {
       </header>
       <main id="conteudo" tabIndex={-1} className="fg-page fg-capture">
         <h1>Captura LIVE v1.2 (celular)</h1>
+        <p className="fg-state-hero neutral" data-testid="capture-intro" style={{ fontSize: 17 }}>
+          {t("capture.intro")}
+        </p>
+        <p data-testid="capture-steps"><strong>{t("capture.steps")}</strong></p>
+        <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
         <p className="fg-muted">
           Live capture from phone motion sensors (prototype / TEST mode, not a medical device).
         </p>

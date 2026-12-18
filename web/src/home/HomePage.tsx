@@ -43,6 +43,11 @@ export function HomePage() {
                 <span className="fg-hero-tagline">{t("home.tagline")}</span>
               </h1>
               <p className="fg-hero-sub">{t("home.subtitle")}</p>
+              <ul className="fg-plain-list" data-testid="home-plain" style={{ margin: "8px 0 12px" }}>
+                <li>{t("home.plain.what")}</li>
+                <li>{t("home.plain.who")}</li>
+                <li>{t("home.plain.not")}</li>
+              </ul>
               <div className="fg-hero-actions">
                 <a className="fg-btn fg-btn-hero-primary" href="/demo">{t("home.cta.demo")}</a>
                 <a className="fg-btn fg-btn-ghost" href="/benchmark">{t("home.cta.benchmark")}</a>

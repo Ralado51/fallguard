@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { ensureSession, postEvidence, sendHeartbeat, type DemoSession, type EvidenceAck } from "../api";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
+import { useI18n } from "../i18n/useI18n";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { OutboxPanel } from "../ui/OutboxPanel";
 import { useOutbox } from "../ui/useOutbox";
 import { loadManifest } from "../samples";
@@ -16,6 +18,7 @@ import { replayImuFile } from "../imu/replay";
 import type { ImuEvidence, ImuWindowAnalysis } from "../imu/imu";
 
 export function MonitorPage() {
+  const { t } = useI18n();
   const [session, setSession] = useState<DemoSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("Escolha um arquivo CSV de IMU (rotulado pelo manifesto) para replay local.");
@@ -108,6 +111,10 @@ export function MonitorPage() {
           MODO TESTE · protótipo experimental · sem validação clínica
         </div>
         <h1>Monitor de sensores (replay IMU)</h1>
+        <p className="fg-state-hero neutral" data-testid="monitor-intro" style={{ fontSize: 17 }}>
+          <span aria-hidden="true">▣</span>
+          <span>{t("monitor.intro")}</span>
+        </p>
         {error && (
           <p role="alert" className="fg-alert">
             <span aria-hidden="true">⚠</span> {error}
@@ -149,30 +156,40 @@ export function MonitorPage() {
 
         {analysis && (
           <section data-testid="imu-analysis" aria-label="Análise da janela IMU" className="fg-section-card" style={{ fontSize: 13, marginTop: 12 }}>
-            <h2 className="fg-card-title">Janela analisada (imu-rules-v1)</h2>
-            <p>
-              Estado: <strong>{analysis.state}</strong>
-              {analysis.reasons.length > 0 && (
-                <>
-                  {" "}· motivos: <code>{analysis.reasons.join(", ")}</code>
-                </>
-              )}
+            <h2 className="fg-card-title">Janela analisada</h2>
+            <p data-testid="imu-plain-result" style={{ fontWeight: 700 }}>
+              {analysis.state !== "VALID"
+                ? t("monitor.plain.invalid")
+                : analysis.impact_detected
+                  ? t("monitor.plain.impact")
+                  : t("monitor.plain.noimpact")}
             </p>
-            <p>
-              Taxa efetiva: {analysis.sampling_rate_hz ?? "—"} Hz · janela: {analysis.window_s ?? "—"} s · pico de
-              aceleração: {analysis.magnitude_peak_ms2 ?? "—"} m/s² · pico angular:{" "}
-              {analysis.angular_velocity_peak_rad_s ?? "—"} rad/s · recuperação: {analysis.recovery_s ?? "—"} s
-            </p>
-            <p>
-              Classificação:{" "}
-              <strong>
-                {analysis.state === "VALID"
-                  ? analysis.impact_detected
-                    ? "POSSIBLE_IMPACT_TRANSITION"
-                    : "NO_IMPACT_OBSERVED"
-                  : "janela inválida (não gera candidato)"}
-              </strong>
-            </p>
+            <p>{analysis.state === "VALID" ? t("monitor.plain.valid") : t("monitor.plain.invalid")}</p>
+            <TechnicalDetails testId="imu-analysis-tech">
+              <p>
+                imu-rules-v1 · Estado: <strong>{analysis.state}</strong>
+                {analysis.reasons.length > 0 && (
+                  <>
+                    {" "}· motivos: <code>{analysis.reasons.join(", ")}</code>
+                  </>
+                )}
+              </p>
+              <p>
+                Taxa efetiva: {analysis.sampling_rate_hz ?? "—"} Hz · janela: {analysis.window_s ?? "—"} s · pico de
+                aceleração: {analysis.magnitude_peak_ms2 ?? "—"} m/s² · pico angular:{" "}
+                {analysis.angular_velocity_peak_rad_s ?? "—"} rad/s · recuperação: {analysis.recovery_s ?? "—"} s
+              </p>
+              <p>
+                Classificação:{" "}
+                <strong>
+                  {analysis.state === "VALID"
+                    ? analysis.impact_detected
+                      ? "POSSIBLE_IMPACT_TRANSITION"
+                      : "NO_IMPACT_OBSERVED"
+                    : "janela inválida (não gera candidato)"}
+                </strong>
+              </p>
+            </TechnicalDetails>
           </section>
         )}
 
