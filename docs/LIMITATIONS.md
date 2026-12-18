@@ -579,6 +579,19 @@ O que **não** foi corrigido / segue em aberto:
   fragmento até `replaceState` permanecem). Ilustrações de “Como funciona” são SVG próprio por passo (pessoa com sensor, esqueleto inclinado, cobertura com lacuna, cartão recebido→reconhecido→resolvido), sem pessoa real. **Não verificado:** teste de 5 segundos com
   pessoa externa (HV-17) e revisão EN por falante nativo (HV-10).
 
+- **Landing v1.2 — etapa 1 (reprodução da estrutura de referência MIT, branch `feat/v12-landing-nolie`):** layout e
+  animações portados da referência MIT (crédito em `licenses/nolie-MIT.txt` e comentário
+  `/*! ... */` no componente principal; sem crédito visível no site). Paleta na
+  identidade FallGuard (verde-petróleo; âmbar só atenção; vermelho só alerta/sem cobertura),
+  centralizada em tokens em `web/src/landing/landing.css`; fontes atuais mantidas. Imagens são **placeholders cinza** com legenda `imagem: ...` (10 slots em
+  documento de slots mantido fora do Git em `~/fallguard-artifacts/landing-ref-etapa1/`); nenhuma imagem de terceiros foi copiada. Reset escopado em `.fg-landing` (sem preflight global). Tailwind v4 sem preflight
+  (tema + utilitários) e `motion`; `npm audit` sem vulnerabilidades. Fontes Onest/Newsreader
+  (OFL) auto-hospedadas em `web/public/fonts/`. `VITE_V12_UX=0` mantém a Home anterior;
+  `/care`, `/capture`, `/spike`, `/monitor` e `/benchmark` não usam Tailwind. A seção “As 4 camadas” (Pessoa acompanhada, Fusão multimodal, FallGuard Intelligence,
+  Cuidador) exibe selos conforme a evidência do `TRACEABILITY.md` (Galaxy/FallGuard Edge/Visão/
+  movimento/Incidentes/Cuidador LIVE; Watch em teste; contexto experimental; Mobilidade e
+  tendências sintético·experimental). **Não verificado:** etapa 2 (imagens), HV-17 e HV-10.
+
 ## v1.2 (branch `integration/v1.2`, rascunho — não é a versão submetida)
 
 A versão submetida continua sendo `v1.1-stable` (`aa89b03`); a `main` não foi alterada.

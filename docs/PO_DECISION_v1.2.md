@@ -69,3 +69,24 @@ O FallGuard **não** se posiciona como “mais um detector de queda”. Posicion
   validado clinicamente.
 - Momento central do vídeo: desligar a placa ao vivo e o painel ir de Disponível → Degradado →
   Sem cobertura (C06/C07, LIVE), depois o ciclo do alerta.
+
+
+## Decisão do PO — 18/12/2026: apresentação em 4 camadas
+
+O FallGuard é apresentado em **4 camadas, nesta ordem e com estes nomes**:
+
+1. **Pessoa acompanhada** — Galaxy + Watch + FallGuard Edge (FallGuard Edge = placa ESP32-C3 + GY-521)
+2. **Fusão multimodal** — Visão + movimento + contexto
+3. **FallGuard Intelligence** — Mobilidade, tendências e incidentes
+4. **Cuidador** — Informações compreensíveis e evidências rastreáveis
+
+Selos de estado por item (conforme evidência real do `TRACEABILITY.md`): Galaxy = LIVE; FallGuard Edge =
+LIVE (sinal de vida/cobertura); Watch = em teste; Visão = LIVE (câmera, só pontos do corpo); movimento =
+LIVE; contexto = experimental; Mobilidade e tendências = sintético · experimental; Incidentes = LIVE;
+Cuidador = LIVE. Legenda única: “LIVE = funcionou com aparelho real · em teste / experimental / sintético =
+ainda não validado em uso real”. O nome humano do dispositivo passa a ser **FallGuard Edge** (detalhes
+técnicos mantêm ESP32-C3 + GY-521).
+
+Etapa 3 da landing (mesmo branch): tokens de cor trocados para a identidade FallGuard — verde-petróleo como
+cor principal (mesma família do cabeçalho do /care), fundo claro neutro, âmbar só para estados de atenção e
+vermelho só para sem cobertura/alerta; nenhum roxo da referência; fontes atuais mantidas; placeholders cinza.

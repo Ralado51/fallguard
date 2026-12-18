@@ -7,25 +7,25 @@ import { expect, test } from "@playwright/test";
 test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalentes", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  const sw = page.getByTestId("language-switcher");
+  const sw = page.getByTestId("language-switcher").first();
   await expect(sw).toBeVisible();
   await expect(sw).toHaveValue("pt-BR");
   await expect(page.getByText("Cuidar também é")).toBeVisible();
   await expect(page.getByText("Não é dispositivo médico").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Como funciona/ })).toBeVisible();
+  await expect(page.getByText(/Como funciona/).first()).toBeVisible();
 
   await sw.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("Caring also means seeing")).toBeVisible();
   await expect(page.getByText("not a medical device").first()).toBeVisible();
   await expect(page.getByText("does not replace human supervision").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /How it works/ })).toBeVisible();
+  await expect(page.getByText(/How it works/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /How it works|Home/ }).first()).toBeVisible();
 
   // Persistência do idioma escolhido.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { name: /How it works/ })).toBeVisible();
+  await expect(page.getByText(/How it works/).first()).toBeVisible();
 
   // /demo em EN: aviso de modo de teste, fluxo e pedido manual.
   await page.goto("/demo");
@@ -44,10 +44,10 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
   await expect(page.getByTestId("incident")).toContainText("Received by the dashboard");
   await expect(page.getByRole("button", { name: "Acknowledge alert (not attendance)" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask for help (test, no sensors)" })).toBeVisible();
-  await expect(page.getByTestId("language-switcher")).toHaveValue("en");
+  await expect(page.getByTestId("language-switcher").first()).toHaveValue("en");
 
   // Voltar para pt-BR pelo seletor: padrão inalterado.
-  await page.getByTestId("language-switcher").selectOption("pt-BR");
+  await page.getByTestId("language-switcher").first().selectOption("pt-BR");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { name: "Painel do cuidador" })).toBeVisible();
   await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
@@ -80,7 +80,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await expect(card.getByTestId("timeline")).toContainText("motivos:");
 
   // EN no /care
-  await page.getByTestId("language-switcher").selectOption("en");
+  await page.getByTestId("language-switcher").first().selectOption("en");
   await expect(page.locator(".fg-brand-sub")).toHaveText("Experimental prototype · no clinical validation");
   await expect(page.getByTestId("conn-state")).toContainText("Dashboard connected to the server");
   await expect(page.getByTestId("conn-state")).toContainText("last server update");
@@ -102,7 +102,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await expect(page.getByTestId("incident-summary-facts")).toContainText("Manual help request recorded");
 
   // Volta a pt-BR na página de incidente
-  await page.getByTestId("language-switcher").selectOption("pt-BR");
+  await page.getByTestId("language-switcher").first().selectOption("pt-BR");
   await expect(page.getByRole("heading", { name: /Incidente/ })).toBeVisible();
   await expect(page.getByTestId("incident-page-status")).toHaveText("Recebido pelo painel (confirmação técnica)");
   await expect(page.getByTestId("incident-page-timeline")).toContainText("transição");

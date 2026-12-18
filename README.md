@@ -76,6 +76,21 @@ Roteiro do vídeo: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Deploy: [deploy/R
 
 Gates G0 e G1: **não aprovados** (ver TRACEABILITY).
 
+## As 4 camadas
+
+```
+1. Pessoa acompanhada        Galaxy [LIVE] · Watch [em teste] · FallGuard Edge [LIVE]
+        ↓
+2. Fusão multimodal          Visão [LIVE] · movimento [LIVE] · contexto [experimental]
+        ↓
+3. FallGuard Intelligence    Mobilidade e tendências [sintético · experimental] · Incidentes [LIVE]
+        ↓
+4. Cuidador                  Informações compreensíveis e evidências rastreáveis [LIVE]
+```
+
+Legenda: **LIVE** = funcionou com aparelho real · **em teste / experimental / sintético** = ainda não validado em uso real.
+FallGuard Edge = placa ESP32-C3 + GY-521.
+
 ## Estrutura
 
 ```

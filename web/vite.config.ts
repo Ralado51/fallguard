@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 import { htmlEntryPath, normalizePublicOrigin, renderOriginTags, renderRobots, renderSitemap } from './src/ui/publicOrigin.ts'
 
 // API na mesma origem (CSP connect-src 'self'): /v1 → backend FastAPI local.
@@ -35,14 +36,20 @@ export default defineConfig(() => {
         next()
       })
     },
-    generateBundle() {
+    generateBundle(_options, bundle) {
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots(origin, noindex) })
       const sitemap = renderSitemap(origin, noindex)
       if (sitemap) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
+      const banner = '/*! Partes adaptadas de Nolie (MIT) — Copyright (c) 2026 Equipe Nolie — ver licenses/nolie-MIT.txt */';
+      for (const item of Object.values(bundle)) {
+        if (item.type === 'chunk' && item.isEntry && !item.code.startsWith('/*! Partes adaptadas de Nolie')) {
+          item.code = banner + '\n' + item.code;
+        }
+      }
     },
   }
   return {
-  plugins: [react(), publicOriginPlugin],
+  plugins: [react(), tailwindcss(), publicOriginPlugin],
   server: { proxy },
   preview: { proxy },
   // Unit tests (Vitest) só em src/; e2e/ é do Playwright.

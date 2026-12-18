@@ -75,7 +75,7 @@ async function scanContrast(page: Page): Promise<ContrastFailure[]> {
     const failures: ContrastFailure[] = [];
     for (const el of Array.from(document.querySelectorAll("body *"))) {
       if (["SCRIPT", "STYLE", "NOSCRIPT", "TITLE", "META", "LINK"].includes(el.tagName)) continue;
-      if (el.getAttribute("aria-hidden") === "true") continue;
+      if (el.getAttribute("aria-hidden") === "true" || el.closest('[aria-hidden="true"]') || el.closest("[inert]")) continue;
       // Apenas texto direto do elemento (não repete o texto dos filhos).
       const direct = Array.from(el.childNodes)
         .filter((n) => n.nodeType === Node.TEXT_NODE)
@@ -171,7 +171,7 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 }
 
 async function checkRoute(page: Page, testInfo: TestInfo, name: string, expectText: string) {
-  await expect(page.getByText(expectText).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(expectText).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   const failures = await scanContrast(page);
   expect(failures, `contraste abaixo do limite em /${name}: ${JSON.stringify(failures, null, 2)}`).toEqual([]);
   await capture(page, testInfo, name);
@@ -225,17 +225,18 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
 
 test("contraste AA de todos os títulos e textos em todas as rotas (desktop, tema escuro do sistema)", async ({ page }, testInfo) => {
   // Emula o tema escuro do sistema — condição que antes fazia h1/h2 herdarem texto claro.
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await runAllRoutes(page, testInfo);
 });
 
 test("contraste AA em todas as rotas no celular (390x844)", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await runAllRoutes(page, testInfo);
 });
 
 test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
 
   await page.goto("/");
