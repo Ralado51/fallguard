@@ -19,6 +19,7 @@ import { InputModeBadge } from "../ui/InputModeBadge";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
 import "./platform.css";
+import { alertTitleKey } from "./diary";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 
 export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
@@ -148,7 +149,7 @@ export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
               <h2 className="fg-card-title">
                 <span aria-hidden="true">⚠</span> {t("incident.state")}{" "}
                 <span data-testid="incident-page-status" data-status={incident.status}>
-                  {t(`care.status.${incident.status}`)}
+                  {incident.status === "RESOLVED" ? t("care.status.RESOLVED") : t(alertTitleKey(incident))}
                 </span>
               </h2>
               <div className="fg-summary-grid">

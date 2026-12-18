@@ -635,6 +635,11 @@ const ptBR: Dict = {
   "platform.day.yesterday": "Ontem",
   "platform.day.alerts": "alertas",
   "platform.day.nocov": "sem cobertura",
+  "platform.alert.help_pending": "Pedido de ajuda (teste) · aguardando alguém reconhecer",
+  "platform.alert.fall_pending": "Possível queda (teste) · aguardando alguém reconhecer",
+  "platform.alert.acknowledged": "Reconhecido · aguardando resolução",
+  "platform.menu.help": "Pedir ajuda (teste)",
+  "platform.menu.reset": "Reiniciar demo",
   "care.v2.mobility.rule": "Regra",
 };
 
@@ -1264,6 +1269,11 @@ const en: Dict = {
   "platform.day.yesterday": "Yesterday",
   "platform.day.alerts": "alerts",
   "platform.day.nocov": "no coverage",
+  "platform.alert.help_pending": "Help request (test) · awaiting someone to acknowledge",
+  "platform.alert.fall_pending": "Possible fall (test) · awaiting someone to acknowledge",
+  "platform.alert.acknowledged": "Acknowledged · awaiting resolution",
+  "platform.menu.help": "Ask for help (test)",
+  "platform.menu.reset": "Reset demo",
   "care.v2.mobility.rule": "Rule",
 };
 

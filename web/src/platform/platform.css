@@ -53,8 +53,8 @@
 :where(.fg-app) button { cursor: pointer; }
 :where(.fg-app) img, :where(.fg-app) svg, :where(.fg-app) video, :where(.fg-app) canvas { display: block; max-width: 100%; }
 .fg-app .fg-lang-switch { color: #052b2e; }
-.fg-app .fg-lang-label { color: #052b2e; }
-.fg-app .fg-lang-switch select { color: #052b2e; background-color: #ffffff; border: 1px solid #c2d3d6; }
+.fg-app .fg-lang-label { display: none; }
+.fg-app .fg-lang-switch select { color: #052b2e; background-color: #ffffff; border: 1px solid #c2d3d6; padding: 2px 4px; font-size: 13px; }
 .fg-app :focus-visible { outline: 2px solid var(--color-primary-strong); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .fg-app *, .fg-app *::before, .fg-app *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
