@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadSession } from "../api";
 import { Brand } from "../ui/Brand";
 import { useI18n } from "../i18n/useI18n";
+import { consumePairingFromLocation } from "../ui/pairing";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { CaptureApiError, getCoverageV2, postEvidenceV2, postHeartbeatV2, type CoverageV2Response, type HeartbeatV2Body } from "./captureApi";
 import {
@@ -49,6 +50,9 @@ export function CapturePage() {
   const [deviceId, setDeviceId] = useState("web-capture-phone");
   const [bodyPosition, setBodyPosition] = useState<BodyPosition>("POCKET");
   const [gatewayBase, setGatewayBase] = useState("");
+  const [paired, setPaired] = useState(false);
+  const [pairingMissing, setPairingMissing] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<"LIVE" | "SYNTHETIC" | null>(null);
@@ -82,6 +86,20 @@ export function CapturePage() {
   const sensorStopRef = useRef<(() => void) | null>(null);
   const timersRef = useRef<number[]>([]);
   const queueRef = useRef<CaptureQueue | null>(null);
+
+  useEffect(() => {
+    const payload = consumePairingFromLocation();
+    if (payload) {
+      setSessionId(payload.session_id);
+      setSubjectRef(payload.subject_ref);
+      setToken(payload.token);
+      setDeviceId(payload.device_id);
+      setBodyPosition(payload.body_position as BodyPosition);
+      setPaired(true);
+    } else if (location.hash.startsWith("#pair=")) {
+      setPairingMissing(true);
+    }
+  }, []);
 
   useEffect(() => {
     const q = new CaptureQueue({
@@ -345,6 +363,40 @@ export function CapturePage() {
           </p>
         </div>
 
+        {paired && (
+          <section className="fg-section-card fg-capture-section" data-testid="capture-paired" style={{ marginTop: 12 }}>
+            <p className="fg-state-hero ok" data-testid="capture-paired-title" style={{ fontSize: 18 }}>
+              <span aria-hidden="true">●</span>
+              <span>{t("capture.paired.title")}</span>
+            </p>
+            <p className="fg-muted">{t("capture.paired.ready")}</p>
+            <div className="fg-capture-actions">
+              <button type="button" className="fg-btn fg-btn-primary" onClick={() => void startLive()} disabled={running} data-testid="capture-start-live">
+                {t("capture.start.simple")}
+              </button>
+              <button type="button" className="fg-btn fg-btn-danger" onClick={stopCapture} disabled={!running} data-testid="capture-stop">
+                Parar
+              </button>
+            </div>
+            {lastError ? <p className="fg-alert" role="alert" data-testid="capture-error">{lastError}</p> : null}
+            {sensorError ? <p className="fg-alert" role="alert" data-testid="capture-sensor-error">{sensorError}</p> : null}
+          </section>
+        )}
+        {pairingMissing && (
+          <p className="fg-alert" role="alert" data-testid="capture-pairing-missing">{t("capture.paired.missing")}</p>
+        )}
+        <div style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="fg-btn fg-btn-secondary"
+            data-testid="capture-advanced-toggle"
+            aria-expanded={advanced}
+            onClick={() => setAdvanced((v) => !v)}
+          >
+            {advanced ? t("capture.advanced.hide") : t("capture.advanced.show")}
+          </button>
+        </div>
+        {advanced && (
         <section className="fg-section-card fg-capture-section" aria-labelledby="capture-session-title">
           <h2 id="capture-session-title" className="fg-card-title">
             Sessão e dispositivo
@@ -423,20 +475,25 @@ export function CapturePage() {
             <button type="button" className="fg-btn fg-btn-secondary" onClick={useDemoSession} disabled={running} data-testid="capture-use-demo-session">
               Usar sessão do /demo
             </button>
-            <button type="button" className="fg-btn fg-btn-primary" onClick={() => void startLive()} disabled={running} data-testid="capture-start-live">
-              Iniciar captura LIVE (sensores)
-            </button>
+            {!paired && (
+              <button type="button" className="fg-btn fg-btn-primary" onClick={() => void startLive()} disabled={running} data-testid="capture-start-live">
+                Iniciar captura LIVE (sensores)
+              </button>
+            )}
             <button type="button" className="fg-btn fg-btn-secondary" onClick={startSynthetic} disabled={running} data-testid="capture-simulate">
               Iniciar simulação SYNTHETIC
             </button>
-            <button type="button" className="fg-btn fg-btn-danger" onClick={stopCapture} disabled={!running} data-testid="capture-stop">
-              Parar
-            </button>
+            {!paired && (
+              <button type="button" className="fg-btn fg-btn-danger" onClick={stopCapture} disabled={!running} data-testid="capture-stop">
+                Parar
+              </button>
+            )}
           </div>
           {sessionMsg ? <p className="fg-muted" data-testid="capture-session-msg">{sessionMsg}</p> : null}
           {lastError ? <p className="fg-alert" role="alert" data-testid="capture-error">{lastError}</p> : null}
           {sensorError ? <p className="fg-alert" role="alert" data-testid="capture-sensor-error">{sensorError}</p> : null}
         </section>
+        )}
 
         <section className="fg-section-card fg-capture-section" aria-labelledby="capture-state-title">
           <h2 id="capture-state-title" className="fg-card-title">
