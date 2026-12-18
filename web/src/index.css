@@ -1321,3 +1321,13 @@ body {
 .fg-tech-toggle:focus-visible { outline: 3px solid var(--fg-focus, #17548a); outline-offset: 2px; }
 .fg-tech-body { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; max-width: 100%; min-width: 0; }
 .fg-tech-body pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
+/* Cabeçalho fixo e menu Mais */
+.fg-site-header { position: sticky; top: 0; z-index: 20; }
+.fg-header-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fg-nav-more { position: relative; }
+.fg-nav-more > summary { cursor: pointer; list-style: none; }
+.fg-nav-more > summary::-webkit-details-marker { display: none; }
+.fg-nav-more[open] > a { display: block; padding: 8px 10px; background: #fff; color: #0c2c44; border-radius: 8px; }
+
+.fg-minute-steps { display: grid; gap: 12px; list-style: none; padding: 0; }

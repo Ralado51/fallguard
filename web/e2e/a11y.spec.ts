@@ -101,12 +101,26 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   }));
   expect(skipFocus.cls).toContain("skip-link");
   expect(skipFocus.outline).toBe("solid");
-  await page.keyboard.press("Tab"); // primeiro link da navegação (Início)
-  const navFocus = await page.evaluate(() => ({
+  // O cabeçalho fixo começa pelo botão "Voltar"; a navegação (links) vem em seguida.
+  await page.keyboard.press("Tab");
+  const backFocus = await page.evaluate(() => ({
     tag: document.activeElement?.tagName,
-    cls: document.activeElement?.className,
+    testid: document.activeElement?.getAttribute("data-testid"),
     outline: getComputedStyle(document.activeElement!).outlineStyle,
   }));
+  expect(backFocus.tag).toBe("BUTTON");
+  expect(backFocus.testid).toBe("nav-back");
+  expect(backFocus.outline).toBe("solid");
+  let navFocus = { tag: "", cls: "", outline: "" };
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab");
+    navFocus = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName ?? "",
+      cls: document.activeElement?.className ?? "",
+      outline: getComputedStyle(document.activeElement!).outlineStyle,
+    }));
+    if (navFocus.tag === "A" && navFocus.cls.includes("fg-nav-link")) break;
+  }
   expect(navFocus.tag).toBe("A");
   expect(navFocus.cls).toContain("fg-nav-link");
   expect(navFocus.outline).toBe("solid");
