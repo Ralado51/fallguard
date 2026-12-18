@@ -194,4 +194,76 @@ describe("Outbox (RF28 experimental)", () => {
     expect(sent).toEqual(["evt-persist"]);
     expect(second.list()[0].state).toBe("delivered");
   });
+
+  it("M15: recarrega estado gravado por outra aba e entrega sem duplicar", async () => {
+    const storage = new MemStorage();
+    let now = 1000;
+    const a = new Outbox({ storage, send: async () => ack(), now: () => now });
+    const b = new Outbox({ storage, send: async () => ack("duplicate"), now: () => now });
+    a.enqueue("s1", ev("evt-tab"));
+    b.reload();
+    expect(b.list()).toHaveLength(1);
+    expect(b.list()[0].event_id).toBe("evt-tab");
+    await b.flush();
+    a.reload();
+    expect(a.list()[0].state).toBe("delivered");
+    // Mesma chave em outra aba continua idempotente.
+    a.enqueue("s1", ev("evt-tab"));
+    expect(a.list()).toHaveLength(1);
+  });
+
+  it("M15: simulação de 24 h offline com backoff limitado e entrega ao voltar a rede", async () => {
+    const storage = new MemStorage();
+    let now = 0;
+    let online = false;
+    let sends = 0;
+    const attemptTimes: number[] = [];
+    const ob = new Outbox({
+      storage,
+      now: () => now,
+      maxAgeMs: 25 * 3600_000,
+      backoffBaseMs: 1000,
+      backoffMaxMs: 8000,
+      send: async () => {
+        sends += 1;
+        attemptTimes.push(now);
+        if (!online) throw new ApiError(503, "indisponível");
+        return ack();
+      },
+    });
+    ob.enqueue("s1", ev("evt-24h"));
+    // 24 h de quedas: flush a cada 8 s simulados.
+    for (let t = 0; t <= 24 * 3600_000; t += 8000) {
+      now = t;
+      await ob.flush();
+    }
+    expect(ob.list()[0].state).toBe("pending");
+    expect(sends).toBeGreaterThan(1000);
+    // Intervalo entre tentativas nunca passa do teto de backoff (8 s + passo de 8 s).
+    for (let i = 1; i < attemptTimes.length; i++) {
+      expect(attemptTimes[i] - attemptTimes[i - 1]).toBeLessThanOrEqual(16_000);
+    }
+    online = true;
+    now += 8000;
+    await ob.flush();
+    expect(ob.list()[0].state).toBe("delivered");
+    expect(ob.list()[0].ack?.incident_id).toBe("inc-1");
+  });
+
+  it("M15: idade máxima expira item pendente mesmo com falhas contínuas", async () => {
+    let now = 0;
+    const ob = new Outbox({
+      storage: new MemStorage(),
+      now: () => now,
+      maxAgeMs: 3600_000,
+      send: async () => {
+        throw new ApiError(503, "indisponível");
+      },
+    });
+    ob.enqueue("s1", ev("evt-exp"));
+    now = 3600_001;
+    await ob.flush();
+    expect(ob.list()[0].state).toBe("failed");
+    expect(ob.list()[0].reason).toBe("idade_maxima_excedida");
+  });
 });

@@ -431,9 +431,13 @@ O que **não** foi corrigido / segue em aberto:
   idade máxima de 15 min (depois vira "FALHOU"), backoff exponencial de 1 s até 8 s, itens
   4xx (exceto 429) viram "FALHOU" sem retentar. Se o `localStorage` estiver indisponível, a
   fila fica só em memória.
-- **Só enquanto a página está aberta:** a retentativa roda por timer/evento `online` da
-  página; não há service worker nem background sync. Recarregar a página preserva os itens
-  pendentes (lidos do `localStorage`), mas fechar o navegador interrompe as tentativas.
+- **Só enquanto a página está aberta:** a retentativa roda por timer/eventos `online`,
+  `storage` e `visibilitychange` da página (sincroniza estado entre abas via `reload()`); não
+  há service worker nem background sync. Recarregar a página preserva os itens pendentes
+  (lidos do `localStorage`), mas fechar o navegador interrompe as tentativas.
+- **M15 (P2):** a parte de software de persistência offline/sincronização entre abas e a
+  simulação de 24 h em teste unitário estão implementadas; **testes de bateria e longa duração
+  em aparelho físico** (e segundo plano real) não foram executados — HV-16 pendente.
 - **Sem limpeza automática de finalizados:** itens entregues/falhados permanecem no
   armazenamento até o limite de 50 (os finalizados mais antigos são descartados ao enfileirar)
   ou até `clearFinalized` ser chamado; o painel filtra pela sessão atual.
