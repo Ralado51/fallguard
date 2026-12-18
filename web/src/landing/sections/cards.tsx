@@ -6,8 +6,8 @@ export function VoiceChip({ text, className = "" }: { text: string; className?: 
     <div className={`flex items-center gap-2.5 rounded-full bg-white py-3 pr-[18px] pl-3 shadow-[0_16px_40px_rgba(29,23,41,0.16)] ${className}`}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <circle cx="12" cy="12" r="2.6" fill="#4A2C82" />
-          <path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" stroke="#4A2C82" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2.6" fill="#0d5c61" />
+          <path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" stroke="#0d5c61" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </span>
       <span className="text-[15px] leading-5 font-medium text-ink">{text}</span>
@@ -30,7 +30,7 @@ export function NotificationCard({ sender, children, time = "agora", play = true
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate text-[15px] leading-5 font-semibold text-black">{sender}</span>
-          <span className="shrink-0 text-[13px] leading-4 text-[#5a5466]">{time}</span>
+          <span className="shrink-0 text-[13px] leading-4 text-[#45595e]">{time}</span>
         </span>
         <span className="text-[15px] leading-5 text-[rgba(0,0,0,0.9)]">{children}</span>
       </span>

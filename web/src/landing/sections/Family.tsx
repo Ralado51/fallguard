@@ -13,7 +13,7 @@ export function Family({ onEnter, busy }: { onEnter: () => void; busy: boolean }
           <h2 className="text-[44px] leading-[46px] font-bold tracking-[-0.04em] text-white md:text-[56px] md:leading-[58px]">
             {t("landing.care.heading")}
           </h2>
-          <p className="text-[19px] leading-7 text-[#CFC8DA]">{t("landing.care.sub")}</p>
+          <p className="text-[19px] leading-7 text-[#cfe8e8]">{t("landing.care.sub")}</p>
           <div className="pt-3">
             <button type="button" onClick={onEnter} disabled={busy} data-testid="landing-care-enter" className="rounded-full bg-white px-6 py-3.5 text-[17px] leading-[22px] font-medium text-ink transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]">
               {t("landing.care.button")}

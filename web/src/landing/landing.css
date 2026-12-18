@@ -1,5 +1,5 @@
 /* Landing v1.2 — Tailwind v4 SEM preflight global (só tema + utilitários).
-   Tokens temporários da paleta de referência (MIT; ver licenses/nolie-MIT.txt) centralizados aqui para troca na etapa 3. */
+   Tokens da identidade FallGuard (verde-petróleo; mesma família do cabeçalho do /care), centralizados aqui. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css";
 
@@ -7,20 +7,20 @@
   --color-bg: #ffffff;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-paper: #f8f6fb;
-  --color-ink: #1d1729;
-  --color-ink-muted: #5a5466;
-  --color-rule: #e6e2ec;
+  --color-paper: #f2f6f7;
+  --color-ink: #052b2e;
+  --color-ink-muted: #45595e;
+  --color-rule: #c2d3d6;
   --color-on-primary: #ffffff;
-  --color-primary: #b79cf0;
-  --color-primary-soft: #efeaf8;
-  --color-primary-strong: #4a2c82;
-  --color-urgent: #c4281c;
-  --color-urgent-soft: #fdedeb;
-  --color-resolved: #2f7d4f;
-  --color-resolved-soft: #eef6f0;
+  --color-primary: #8ff7ec;
+  --color-primary-soft: #e2f1f1;
+  --color-primary-strong: #0d5c61;
+  --color-urgent: #b42318;
+  --color-urgent-soft: #fdecea;
+  --color-resolved: #1b6b4a;
+  --color-resolved-soft: #e4f3ea;
   --color-pending: #8a5200;
-  --color-pending-soft: #fff6e5;
+  --color-pending-soft: #fff4e5;
 
   --font-sans: "Onest", system-ui, sans-serif;
   --font-display: "Onest", system-ui, sans-serif;
@@ -121,6 +121,6 @@
 :where(.fg-landing) img, :where(.fg-landing) svg, :where(.fg-landing) video, :where(.fg-landing) canvas { display: block; max-width: 100%; }
 :where(.fg-landing) .fg-lang-switch select { background-color: #ffffff; border: 1px solid #c9c3d4; }
 
-.fg-landing .fg-lang-switch { color: #1d1729; }
-.fg-landing .fg-lang-label { color: #1d1729; }
-.fg-landing .fg-lang-switch select { color: #1d1729; background-color: #ffffff; border-color: #c9c3d4; }
+.fg-landing .fg-lang-switch { color: #052b2e; }
+.fg-landing .fg-lang-label { color: #052b2e; }
+.fg-landing .fg-lang-switch select { color: #052b2e; background-color: #ffffff; border-color: #c2d3d6; }

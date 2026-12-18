@@ -12,7 +12,7 @@ function Item({ q, a, refs }: { q: string; a: string; refs?: boolean }) {
       <h3>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={panel} className="flex w-full items-center justify-between gap-6 py-[22px] text-left">
           <span className="text-[19px] leading-[26px] font-medium text-ink">{t(q)}</span>
-          <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="text-[26px] leading-6 text-[#5a5466]" aria-hidden>+</motion.span>
+          <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="text-[26px] leading-6 text-[#45595e]" aria-hidden>+</motion.span>
         </button>
       </h3>
       <div id={panel} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} inert={!open}>
