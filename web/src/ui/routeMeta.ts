@@ -1,0 +1,150 @@
+/**
+ * Metadados por rota (title, description, canonical, Open Graph, Twitter card, theme-color).
+ * Textos sempre trazem o aviso: protótipo experimental · modo de teste · não é dispositivo
+ * médico · não previne quedas. Nenhuma métrica ou claim clínico.
+ */
+import type { Lang } from "../i18n/messages";
+
+export const SITE_NAME = "FallGuard";
+export const THEME_COLOR = "#17548a";
+export const OG_IMAGE_PATH = "/og-image.png";
+export const WARNING_PT =
+  "protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas";
+export const WARNING_EN =
+  "experimental prototype · test mode · not a medical device · does not prevent falls";
+
+export interface RouteMeta {
+  title: string;
+  description: string;
+  path: string;
+  noindex?: boolean;
+}
+
+const PT: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "FallGuard — protótipo experimental (modo de teste)",
+    description:
+      "FallGuard reúne evidências de visão e movimento, mostra a cobertura de cada sensor e acompanha o pedido de ajuda — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+  "/demo": {
+    title: "Demonstração — FallGuard (modo de teste)",
+    description:
+      "Sessão isolada de demonstração sem login nem dados pessoais, com fluxo SYNTHETIC rotulado — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+  "/care": {
+    title: "Painel do cuidador — FallGuard (modo de teste)",
+    description:
+      "Painel do cuidador em tempo real: cobertura dos sensores, incidente de teste, check-in, reconhecimento e resolução — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+  "/monitor": {
+    title: "Monitor IMU — FallGuard (modo de teste)",
+    description:
+      "Replay local de série IMU com rótulo de origem (REPLAY/SYNTHETIC/LIVE), análise da janela e entrega — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+  "/benchmark": {
+    title: "Benchmark sintético — FallGuard (modo de teste)",
+    description:
+      "Benchmark reprodutível com cenários SYNTHETIC autorais, denominadores e limitações — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+  incident: {
+    title: "Incidente — FallGuard (modo de teste)",
+    description:
+      "Timeline append-only de um incidente de teste com evidências, regras e ações humanas — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
+};
+
+const EN: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "FallGuard — experimental prototype (test mode)",
+    description:
+      "FallGuard combines vision and motion evidence, shows sensor coverage and tracks help requests — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+  "/demo": {
+    title: "Demo — FallGuard (test mode)",
+    description:
+      "Isolated demo session without login or personal data, with a labelled SYNTHETIC flow — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+  "/care": {
+    title: "Caregiver panel — FallGuard (test mode)",
+    description:
+      "Real-time caregiver panel: sensor coverage, test incident, check-in, acknowledgement and resolution — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+  "/monitor": {
+    title: "IMU monitor — FallGuard (test mode)",
+    description:
+      "Local IMU series replay with source label (REPLAY/SYNTHETIC/LIVE), window analysis and delivery — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+  "/benchmark": {
+    title: "Synthetic benchmark — FallGuard (test mode)",
+    description:
+      "Reproducible benchmark with original SYNTHETIC scenarios, denominators and limitations — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+  incident: {
+    title: "Incident — FallGuard (test mode)",
+    description:
+      "Append-only timeline of a test incident with evidence, rules and human actions — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
+};
+
+export function routeKey(path: string): string {
+  const clean = path.replace(/\/+$/, "") || "/";
+  if (clean === "/care" || clean === "/care/") return "/care";
+  if (clean === "/demo") return "/demo";
+  if (clean === "/monitor") return "/monitor";
+  if (clean === "/benchmark") return "/benchmark";
+  if (/^\/incidents\/[^/]+$/.test(clean)) return "incident";
+  if (clean === "/") return "/";
+  return "/";
+}
+
+export function metaFor(path: string, lang: Lang = "pt-BR"): RouteMeta {
+  const key = routeKey(path);
+  const dict = lang === "en" ? EN : PT;
+  const entry = dict[key] ?? dict["/"];
+  const canonicalPath = key === "incident" ? path.replace(/\/+$/, "") : key;
+  return { title: entry.title, description: entry.description, path: canonicalPath };
+}
+
+function upsertMeta(attr: "name" | "property", key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute("content", content);
+}
+
+/** Aplica os metadados da rota no documento (SPA). */
+export function applyRouteMeta(path: string, lang: Lang = "pt-BR"): RouteMeta {
+  if (typeof document === "undefined") return metaFor(path, lang);
+  const meta = metaFor(path, lang);
+  const origin = typeof location !== "undefined" ? location.origin : "";
+  const canonical = origin + meta.path;
+  const image = origin + OG_IMAGE_PATH;
+  document.title = meta.title;
+  document.documentElement.lang = lang;
+  upsertMeta("name", "description", meta.description);
+  upsertMeta("name", "theme-color", THEME_COLOR);
+  upsertMeta("property", "og:site_name", SITE_NAME);
+  upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:title", meta.title);
+  upsertMeta("property", "og:description", meta.description);
+  upsertMeta("property", "og:url", canonical);
+  upsertMeta("property", "og:image", image);
+  upsertMeta("property", "og:image:alt", meta.description);
+  upsertMeta("property", "og:locale", lang === "en" ? "en_US" : "pt_BR");
+  upsertMeta("name", "twitter:card", "summary_large_image");
+  upsertMeta("name", "twitter:title", meta.title);
+  upsertMeta("name", "twitter:description", meta.description);
+  upsertMeta("name", "twitter:image", image);
+  upsertMeta("name", "twitter:image:alt", meta.description);
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.setAttribute("rel", "canonical");
+    document.head.appendChild(link);
+  }
+  link.setAttribute("href", canonical);
+  return meta;
+}
