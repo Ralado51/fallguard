@@ -46,6 +46,8 @@ export function SpikePosePage() {
   const drawingRef = useRef<DrawingUtils | null>(null);
   const rafRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const facingRef = useRef<"environment" | "user">("environment");
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
   const objectUrlRef = useRef<string | null>(null);
   const lastVideoTimeRef = useRef(-1);
   const [delegate, setDelegate] = useState<"GPU" | "CPU" | null>(null);
@@ -280,7 +282,8 @@ export function SpikePosePage() {
         }
         const result = landmarker.detectForVideo(video, performance.now());
         setInferences((n) => n + 1);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         const lm = result.landmarks?.[0];
         const frame = { width: video.videoWidth, height: video.videoHeight };
         const q = assessPoseQuality(lm, frame);
@@ -352,27 +355,38 @@ export function SpikePosePage() {
     [teardown, runLoop],
   );
 
-  const startWebcam = useCallback(async () => {
+  const startWebcam = useCallback(async (preferred: "environment" | "user" = "environment") => {
     teardown();
     const video = videoRef.current;
     if (!video) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480 },
+    const getStream = (facingMode: "environment" | "user") =>
+      navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480, facingMode: { ideal: facingMode } },
         audio: false, // áudio nunca é solicitado (ADR-0003)
       });
+    try {
+      let used: "environment" | "user" = preferred;
+      let stream: MediaStream;
+      try {
+        stream = await getStream(preferred);
+      } catch (e) {
+        if (preferred !== "environment") throw e;
+        used = "user";
+        stream = await getStream("user");
+      }
+      facingRef.current = used;
+      setFacing(used);
       streamRef.current = stream;
       sourceRef.current = { inputMode: "LIVE", sourceId: "webcam", provenanceRef: "live-webcam" };
       setIdentity(null);
       video.src = "";
       video.srcObject = stream;
       setMode("webcam");
-      setSourceLabel("LIVE · webcam (permissão concedida explicitamente)");
-      setStatus("Webcam ativa. Pare para liberar a câmera.");
+      setSourceLabel(`LIVE · webcam (${used === "environment" ? "traseira" : "frontal"}, permissão concedida explicitamente)`);
+      setStatus("Câmera ativa. Só os pontos do corpo são mostrados; pare para liberar a câmera.");
       await video.play();
       runLoop();
     } catch (err) {
-      // Permissão negada ou câmera ausente: motivo compreensível + replay segue disponível (RF04).
       setMode("none");
       setStatus(`${cameraErrorMessage(err)} Você ainda pode usar um vídeo de replay.`);
     }
@@ -428,9 +442,19 @@ export function SpikePosePage() {
               }}
             />
           </label>
-          <button type="button" className="fg-btn fg-btn-secondary" onClick={startWebcam}>
+          <button type="button" className="fg-btn fg-btn-secondary" onClick={() => void startWebcam(facingRef.current)}>
             Habilitar webcam
           </button>
+          {mode === "webcam" && (
+            <button
+              type="button"
+              className="fg-btn fg-btn-secondary"
+              data-testid="spike-switch-camera"
+              onClick={() => void startWebcam(facing === "environment" ? "user" : "environment")}
+            >
+              {t("spike.switch_camera")} ({facing === "environment" ? t("spike.camera.back") : t("spike.camera.front")})
+            </button>
+          )}
           <button type="button" className="fg-btn fg-btn-secondary" onClick={teardown}>
             Parar / liberar câmera
           </button>
@@ -446,9 +470,10 @@ export function SpikePosePage() {
         </div>
 
         <div className="fg-spike-video">
-          <video ref={videoRef} playsInline muted style={{ width: "100%", display: "block" }} />
-          <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+          <video ref={videoRef} playsInline muted aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+          <canvas ref={canvasRef} data-testid="pose-canvas" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "#000" }} />
         </div>
+        <p data-testid="spike-points-only" style={{ fontWeight: 600 }}>{t("spike.points_only")}</p>
 
         {identity && (
           <div
