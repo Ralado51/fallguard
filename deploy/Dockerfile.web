@@ -10,6 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 # v1.2: UX nova desligada por padrão no build (VITE_V12_UX=1 só com aprovação).
 ARG VITE_V12_UX=0
 ENV VITE_V12_UX=${VITE_V12_UX}
+# Origem pública opcional (ex.: https://fallguard-v12.jjnetwork.com.br): com ela o build gera
+# canonical/og:url absolutos, linha Sitemap no robots.txt e sitemap.xml. Vazia (padrão):
+# omite canonical/og:url/sitemap e mantém og:image relativo.
+ARG VITE_PUBLIC_ORIGIN=
+ENV VITE_PUBLIC_ORIGIN=${VITE_PUBLIC_ORIGIN}
+# FG_NOINDEX=1 (v1.2): não publica sitemap (e o nginx envia X-Robots-Tag: noindex).
+ARG FG_NOINDEX=0
+ENV FG_NOINDEX=${FG_NOINDEX}
 
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./web/

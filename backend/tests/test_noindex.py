@@ -42,13 +42,16 @@ def test_compose_defaults_noindex_zero_and_v12_example_documents_one():
     assert "FG_NOINDEX=1" in v12
 
 
-def test_robots_and_sitemap_public_routes():
-    robots = (ROOT / "web/public/robots.txt").read_text()
-    assert "Disallow: /v1/" in robots
-    assert "Disallow: /care" in robots
-    sitemap = (ROOT / "web/public/sitemap.xml").read_text()
-    assert "<loc>" in sitemap
-    for route in ("/", "/demo", "/benchmark"):
-        assert f"<loc>https://fallguard-v12.jjnetwork.com.br{route}</loc>" in sitemap
-    assert "/care" not in sitemap
-    assert "/v1" not in sitemap
+def test_robots_sitemap_are_generated_not_hardcoded():
+    # robots.txt/sitemap.xml são gerados no build a partir de VITE_PUBLIC_ORIGIN
+    # (web/src/ui/publicOrigin.ts + vite.config.ts); não há host fixo em web/public.
+    assert not (ROOT / "web/public/robots.txt").exists()
+    assert not (ROOT / "web/public/sitemap.xml").exists()
+    v12 = (ROOT / "deploy/v12/deploy.env.example").read_text()
+    assert "VITE_PUBLIC_ORIGIN=" in v12
+    compose = (ROOT / "deploy/docker-compose.yml").read_text()
+    assert 'VITE_PUBLIC_ORIGIN: "${VITE_PUBLIC_ORIGIN:-}"' in compose
+    assert 'FG_NOINDEX: "${FG_NOINDEX:-0}"' in compose
+    dockerfile = (ROOT / "deploy/Dockerfile.web").read_text()
+    assert "ARG VITE_PUBLIC_ORIGIN=" in dockerfile
+    assert "ARG FG_NOINDEX=" in dockerfile

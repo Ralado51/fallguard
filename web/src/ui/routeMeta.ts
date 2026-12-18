@@ -4,6 +4,7 @@
  * médico · não previne quedas. Nenhuma métrica ou claim clínico.
  */
 import type { Lang } from "../i18n/messages";
+import { normalizePublicOrigin } from "./publicOrigin";
 
 export const SITE_NAME = "FallGuard";
 export const THEME_COLOR = "#17548a";
@@ -115,13 +116,23 @@ function upsertMeta(attr: "name" | "property", key: string, content: string) {
   el.setAttribute("content", content);
 }
 
+/** URLs absolutas/relativas conforme a origem pública configurada em build. */
+export function originUrls(path: string, origin: string): { canonical: string | null; image: string } {
+  const o = normalizePublicOrigin(origin);
+  if (!o) return { canonical: null, image: OG_IMAGE_PATH };
+  return { canonical: o + path, image: o + OG_IMAGE_PATH };
+}
+
+function removeEl(selector: string) {
+  document.head.querySelector(selector)?.remove();
+}
+
 /** Aplica os metadados da rota no documento (SPA). */
 export function applyRouteMeta(path: string, lang: Lang = "pt-BR"): RouteMeta {
   if (typeof document === "undefined") return metaFor(path, lang);
   const meta = metaFor(path, lang);
-  const origin = typeof location !== "undefined" ? location.origin : "";
-  const canonical = origin + meta.path;
-  const image = origin + OG_IMAGE_PATH;
+  const configured = (import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined) ?? "";
+  const { canonical, image } = originUrls(meta.path, configured);
   document.title = meta.title;
   document.documentElement.lang = lang;
   upsertMeta("name", "description", meta.description);
@@ -130,7 +141,6 @@ export function applyRouteMeta(path: string, lang: Lang = "pt-BR"): RouteMeta {
   upsertMeta("property", "og:type", "website");
   upsertMeta("property", "og:title", meta.title);
   upsertMeta("property", "og:description", meta.description);
-  upsertMeta("property", "og:url", canonical);
   upsertMeta("property", "og:image", image);
   upsertMeta("property", "og:image:alt", meta.description);
   upsertMeta("property", "og:locale", lang === "en" ? "en_US" : "pt_BR");
@@ -139,12 +149,19 @@ export function applyRouteMeta(path: string, lang: Lang = "pt-BR"): RouteMeta {
   upsertMeta("name", "twitter:description", meta.description);
   upsertMeta("name", "twitter:image", image);
   upsertMeta("name", "twitter:image:alt", meta.description);
-  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (!link) {
-    link = document.createElement("link");
-    link.setAttribute("rel", "canonical");
-    document.head.appendChild(link);
+  if (canonical) {
+    upsertMeta("property", "og:url", canonical);
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.setAttribute("rel", "canonical");
+      document.head.appendChild(link);
+    }
+    link.setAttribute("href", canonical);
+  } else {
+    // Sem VITE_PUBLIC_ORIGIN: omite canonical e og:url (nenhuma URL absoluta inventada).
+    removeEl('link[rel="canonical"]');
+    removeEl('meta[property="og:url"]');
   }
-  link.setAttribute("href", canonical);
   return meta;
 }

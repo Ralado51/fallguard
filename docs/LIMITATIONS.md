@@ -154,8 +154,10 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 
 - **`FG_NOINDEX`:** o cabeçalho `X-Robots-Tag: noindex, nofollow` é gerado pelo entrypoint do
   nginx quando `FG_NOINDEX=1` (padrão 0, v1.1 inalterada); o modo Caddy alternativo
-  (`deploy/Caddyfile`) não recebe esse cabeçalho. `robots.txt`/`sitemap.xml` estáticos usam
-  o host `fallguard-v12.jjnetwork.com.br`; outro host exige ajustar os arquivos.
+  (`deploy/Caddyfile`) não recebe esse cabeçalho. `robots.txt`, `sitemap.xml` e as tags de
+  origem (canonical/OG/Twitter) são gerados no build a partir de `VITE_PUBLIC_ORIGIN` (vazio
+  por padrão: sem canonical/og:url/sitemap e com `og:image` relativo); com `FG_NOINDEX=1` o
+  sitemap não é publicado.
 - **Traduções EN:** `README.md` (bloco), `docs/SUBMISSION_DRAFT.en.md`,
   `docs/LIMITATIONS.en.md` (resumo fiel) e `docs/DEMO_SCRIPT.en.md` foram traduzidos pelo
   engenheiro (Claude Code via Nexus) e **não revisados por falante nativo** (HV-10).
