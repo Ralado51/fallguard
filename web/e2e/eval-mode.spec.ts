@@ -9,14 +9,10 @@ const SESSION_KEY = "fallguard.demoSession";
 
 test("um toque entra como cuidador com sessão isolada (Home e /demo) e não expõe token na URL", async ({ page }) => {
   await page.goto("/");
-  const btn = page.getByTestId("eval-enter-caregiver");
-  await expect(btn).toHaveText("Entrar como cuidador de demonstração");
-  await expect(page.getByTestId("quick-tests")).toBeVisible();
-  for (const id of ["synthetic", "camera", "phone", "motion", "benchmark"]) {
-    await expect(page.getByTestId(`quick-test-${id}`)).toBeVisible();
-  }
-  await expect(page.getByTestId("quick-test-camera")).toContainText("LIVE");
-  await expect(page.getByTestId("quick-test-synthetic")).toContainText("SYNTHETIC");
+  const btn = page.getByTestId("home-role-caregiver");
+  await expect(btn).toHaveText("Sou o cuidador");
+  await expect(page.getByTestId("home-role-monitored")).toHaveText("Sou a pessoa monitorada");
+  await expect(page.getByTestId("home-anchors")).toContainText("Como funciona");
   await btn.click();
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
@@ -25,21 +21,33 @@ test("um toque entra como cuidador com sessão isolada (Home e /demo) e não exp
   expect(page.url()).not.toContain(first.token);
   expect(page.url()).not.toContain(first.session_id);
 
-  // /demo também cria uma sessão NOVA e isolada (não reutiliza a anterior).
+  // /demo com sessão existente pergunta "Continuar a atual" ou "Criar uma nova".
   await page.goto("/demo");
+  await expect(page.getByTestId("quick-tests")).toBeVisible();
+  for (const id of ["synthetic", "camera", "phone", "motion", "benchmark"]) {
+    await expect(page.getByTestId(`quick-test-${id}`)).toBeVisible();
+  }
+  await expect(page.getByTestId("quick-test-camera")).toContainText("LIVE");
+  await expect(page.getByTestId("quick-test-synthetic")).toContainText("SYNTHETIC");
   await expect(page.getByTestId("eval-enter-caregiver")).toBeVisible();
   await page.getByTestId("eval-enter-caregiver").click();
+  await expect(page.getByTestId("demo-session-choice")).toContainText("Continuar a atual");
+  await page.getByTestId("demo-new-session").click();
   await expect(page).toHaveURL(/\/care$/);
   const second = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), SESSION_KEY);
   expect(second.session_id).toMatch(/^session-/);
   expect(second.session_id).not.toBe(first.session_id);
   expect(page.url()).not.toContain(second.token);
+  // Cabeçalho fixo mostra a sessão atual e "Trocar sessão".
+  await expect(page.getByTestId("header-session")).toContainText("Sessão atual:");
+  await expect(page.getByTestId("switch-session")).toBeVisible();
 });
 
 test("Parear celular: QR/link abre /capture.html preenchida sem token persistente na URL", async ({ page, context }) => {
   await page.goto("/");
-  await page.getByTestId("quick-pair-phone").click();
-  await expect(page).toHaveURL(/\/care#parear$/);
+  await page.getByTestId("home-role-caregiver").click();
+  await expect(page).toHaveURL(/\/care$/);
+  await page.getByTestId("pair-phone-toggle").click();
   const panel = page.getByTestId("pair-phone-panel");
   await expect(panel).toBeVisible();
   await expect(page.getByTestId("pair-phone-qr").locator("svg")).toBeVisible();
@@ -81,12 +89,13 @@ test("modo avaliação em en e mobile sem rolagem horizontal", async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await page.goto("/");
-  await expect(page.getByTestId("eval-enter-caregiver")).toHaveText("Enter as demo caregiver");
-  await expect(page.getByTestId("quick-tests")).toContainText("Quick tests");
-  await expect(page.getByTestId("quick-test-camera")).toContainText("Local camera");
+  await expect(page.getByTestId("home-role-caregiver")).toHaveText("I am the caregiver");
+  await expect(page.getByTestId("home-role-monitored")).toHaveText("I am the monitored person");
   const overHome = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overHome).toBeLessThanOrEqual(1);
-  await page.getByTestId("quick-pair-phone").click();
+  await page.getByTestId("home-role-caregiver").click();
+  await expect(page).toHaveURL(/\/care$/);
+  await page.getByTestId("pair-phone-toggle").click();
   await expect(page.getByTestId("pair-phone-panel")).toBeVisible();
   await expect(page.getByTestId("pair-phone")).toContainText("Pair phone");
   const overCare = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

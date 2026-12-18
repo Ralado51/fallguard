@@ -104,7 +104,7 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   await expect(page.getByTestId("home-plain")).toContainText("O que é:");
   await expect(page.getByTestId("home-plain")).toContainText("Para quem é:");
   await expect(page.getByTestId("home-plain")).toContainText("O que NÃO é:");
-  await expect(page.getByRole("link", { name: "Abrir a demonstração", exact: true })).toBeVisible();
+  await expect(page.getByTestId("home-role-caregiver").or(page.getByRole("link", { name: "Abrir a demonstração", exact: true })).first()).toBeVisible();
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("spike-intro")).toContainText("leitura de pose");
   await expect(page.getByTestId("spike-steps")).toContainText("Escolha um vídeo");
