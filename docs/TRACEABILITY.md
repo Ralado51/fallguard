@@ -227,3 +227,9 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | `/spike.html` com cabeçalho/rodapé da plataforma, tela simples, quadro só ao ligar e loop da câmera corrigido (aspecto 4:3, srcObject direto, readyState, fallback de câmera, erros visíveis) | 4 (técnico; câmera fake; real não reproduzida aqui) | `web/src/spike/SpikePosePage.tsx`, `web/src/index.css`, `web/src/platform/PlatformHeader.tsx`, `web/src/i18n/messages.ts` | Playwright `rc24.spec.ts` (Fonte LIVE · webcam, inferências > 0, canvas 4:3), `ambient-camera.spec.ts`, `webcam.spec.ts`, `flow.spec.ts`, `camera-*.spec.ts`, `privacy.spec.ts`, `contrast.spec.ts` | HV-15/HV-20 em aparelho real (Chrome desktop e Galaxy) |
 | Chip do cuidador sem repetição | 4 (técnico) | `web/src/platform/PlatformHeader.tsx`, `web/src/i18n/messages.ts` | Playwright `insights.spec.ts` | Revisão visual do PO |
 | Insights: atenção sem IDs crus, resumo natural, gráfico com cores + hachura e legenda | 4 (técnico) | `web/src/platform/InsightsPage.tsx`, `analytics.ts`, `web/src/i18n/messages.ts` | Vitest `analytics.test.ts`; Playwright `insights.spec.ts`, `contrast.spec.ts` | HV-10/HV-22 |
+
+## v1.2 rc25 — nomes de marca neutros na interface (branch `fix/v12-brand-neutral`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Interface sem “Galaxy”/“Watch”: landing (4 camadas, caso 3, alt das imagens), Sensores, Diário, Insights, PT/EN; selos LIVE/em teste mantidos; “Samsung Galaxy” só em docs técnicos (TRACEABILITY/LIMITATIONS/HV) | 4 (técnico; EN sem revisão humana — HV-10) | `web/src/i18n/messages.ts`, `web/e2e/landing.spec.ts`, `docs/MEDIA.md` | Playwright `landing.spec.ts` (Smartphone/Relógio inteligente/Smartwatch no caso 3 e camada 1), `contrast.spec.ts`, `clarity.spec.ts`, `insights.spec.ts`; Vitest `messages.test.ts` | Revisão visual/EN (HV-10) |

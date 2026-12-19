@@ -150,7 +150,7 @@ não fotos de pessoas reais e não comprovam uso real nem validação clínica; 
 são visualizações conceituais. Mapa slot→arquivo: `production_assets/asset-manifest.json`
 (01 hero; 02–05 Como funciona; 06–10 Casos de uso), reproduzido em `web/src/landing/images.ts`.
 A imagem da escada (`how1`) mantém o selo “experimental” e o caso 3 (relógio fora do pulso)
-indica “Watch em teste”. Mesma origem (CSP `img-src 'self'`), sem CDN.
+indica “Relógio inteligente em teste”. Mesma origem (CSP `img-src 'self'`), sem CDN.
 
 
 ## v1.2 rc20 — simplificação visual e imagens ilustrativas
