@@ -21,6 +21,11 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(layers).toContainText("Cuidador");
   await expect(page.getByTestId("layer-1-galaxy")).toContainText("LIVE");
   await expect(page.getByTestId("layer-1-watch")).toContainText("em teste");
+  await expect(page.getByTestId("landing-layer-1")).toContainText("Smartphone");
+  await expect(page.getByTestId("landing-layer-1")).toContainText("Relógio inteligente");
+  await expect(page.getByTestId("landing-layer-1")).not.toContainText("Galaxy");
+  await expect(page.getByTestId("landing-layer-1")).not.toContainText("Watch");
+  await expect(page.getByTestId("layer-1-watch")).toContainText("em teste");
   await expect(page.getByTestId("layer-1-edge")).toContainText("LIVE");
   await expect(page.getByTestId("layer-2-vision")).toContainText("LIVE");
   await expect(page.getByTestId("layer-2-motion")).toContainText("LIVE");
@@ -217,9 +222,9 @@ test("rc20: imagens ilustrativas de IA carregam em AVIF/WebP com alt, sem placeh
     expect(alt).toMatch(/imagem ilustrativa gerada por IA/i);
   }
 
-  // how1 mantém visível o selo "experimental"; caso 3 (relógio fora do pulso) indica "Watch em teste".
+  // how1 mantém visível o selo "experimental"; caso 3 (relógio fora do pulso) indica "Relógio inteligente em teste".
   await expect(page.getByTestId("how1-experimental")).toHaveText("experimental");
   await page.getByTestId("landing-case-3").scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("case3-watch-test")).toHaveText("Watch em teste");
+  await expect(page.getByTestId("case3-watch-test")).toHaveText("Relógio inteligente em teste");
   await expect(page.getByTestId("case3-watch-test")).toBeVisible();
 });
