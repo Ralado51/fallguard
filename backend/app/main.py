@@ -55,6 +55,9 @@ async def lifespan(app: FastAPI):
         migrate(url)
     pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("FG_DB_POOL_MAX", "10")), open=True)
     store = Store(pool)
+    from .notify import build_notifier
+
+    store.notifier = build_notifier(pool)
     app.state.store = store
     app.state.database_url = url
     app.state.ratelimit = build_rate_limiters()
@@ -65,12 +68,16 @@ async def lifespan(app: FastAPI):
     checkin = threading.Thread(target=_checkin_loop, args=(store, stop), name="checkin-timeout", daemon=True)
     checkin.start()
     app.state.checkin = checkin
+    notify = threading.Thread(target=_notify_loop, args=(store, stop), name="notify-worker", daemon=True)
+    notify.start()
+    app.state.notify = notify
     try:
         yield
     finally:
         stop.set()
         purger.join(timeout=5)
         checkin.join(timeout=5)
+        notify.join(timeout=5)
         pool.close()
 
 
@@ -102,6 +109,22 @@ def _checkin_loop(store: Store, stop: threading.Event) -> None:
         except Exception:
             log.exception("falha ao aplicar timeout de check-in")
         if stop.wait(CHECKIN_SWEEP_S):
+            return
+
+
+NOTIFY_POLL_S = float(os.environ.get("FG_NOTIFY_POLL_S", "0.5"))
+
+
+def _notify_loop(store: Store, stop: threading.Event) -> None:
+    """Envia avisos enfileirados em segundo plano (nunca bloqueia a criação do incidente)."""
+    while True:
+        try:
+            notifier = getattr(store, "notifier", None)
+            if notifier is not None and not notifier.paused:
+                notifier.process_pending()
+        except Exception:  # não derruba a aplicação; tenta de novo no próximo ciclo
+            log.exception("falha ao processar avisos pendentes")
+        if stop.wait(NOTIFY_POLL_S):
             return
 
 
@@ -333,6 +356,19 @@ def incident_ack(incident_id: str, session: CaregiverDep, store: StoreDep) -> In
 def incident_resolve(incident_id: str, body: ResolveIn, session: CaregiverDep, store: StoreDep) -> Incident:
     """RF19: resolução explícita com motivo de teste."""
     return _lifecycle(store, session, incident_id, lambda: store.resolve(session.session_id, incident_id, body.reason, _now()))
+
+
+@app.get("/v1/incidents/{incident_id}/notifications")
+def incident_notifications(incident_id: str, session: SessionDep, store: StoreDep) -> dict:
+    """v1.2 (rc16): status dos avisos fora da tela do incidente (separado do ciclo do incidente).
+
+    Só destinatários mascarados e motivo humano; nenhum segredo, token ou destinatário bruto.
+    """
+    if store.get_incident_data(session.session_id, incident_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
+    notifier = getattr(store, "notifier", None)
+    items = notifier.list_for_incident(session.session_id, incident_id) if notifier is not None else []
+    return {"incident_id": incident_id, "notifications": items}
 
 
 @app.get("/v1/incidents/{incident_id}/timeline")

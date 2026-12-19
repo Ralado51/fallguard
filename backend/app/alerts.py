@@ -126,6 +126,9 @@ class AlertsMixin:
                 (incident_id, now, Jsonb(entry.model_dump(mode="json"))),
             )
             inc = self._send_test_alert(cur, inc, now, "USER", ["manual_help"])
+            notifier = getattr(self, "notifier", None)
+            if notifier is not None:
+                notifier.enqueue(cur, inc, now)
         return inc
 
     def check_in(self, session_id: str, incident_id: str, response: str, now: datetime) -> Incident | None:

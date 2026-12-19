@@ -100,6 +100,8 @@ class Store(AlertsMixin, IncidentsMixin, FusionMixin):
     def __init__(self, pool: ConnectionPool, policy: CoveragePolicy | None = None) -> None:
         self.pool = pool
         self.policy = policy or CoveragePolicy()
+        # v1.2 (rc16): camada de avisos ao cuidador (None = desligada em testes unitários).
+        self.notifier = None
 
     # --- sessões -----------------------------------------------------------
     def create_session(self) -> tuple[Session, str, str]:
