@@ -3,57 +3,54 @@ import { expect, test } from "@playwright/test";
 
 const SESSION_KEY = "fallguard.demoSession";
 
-test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no rodapé", async ({ page }) => {
+test("landing: história, diferencial, como funciona, demonstração, privacidade, encerramento e FAQ", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("landing-header")).toBeVisible();
   await expect(page.getByTestId("landing-badge")).toHaveText("Protótipo experimental · modo teste · sem validação clínica");
-  // Novo posicionamento: problema da lacuna no hero + seção "Por que mais um?".
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detectores de queda falham em silêncio.");
-  await expect(page.getByText("Quando ficam na gaveta, sem bateria ou sem sinal, ninguém avisa.")).toBeVisible();
-  await expect(page.getByText("Para quem cuida de uma pessoa idosa que passa o dia sozinha.")).toBeVisible();
-  // 4 camadas logo após o hero, com selos de estado e legenda.
+  // Hero: história antes da tecnologia.
+  await expect(page.getByText("Detecção de quedas e acompanhamento da mobilidade")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cleusa tem 73 anos. Mora sozinha. E se ela cair?");
+  await expect(page.getByText("O FallGuard identifica sinais de possíveis quedas e alerta quem cuida, mesmo à distância. E mostra quando o monitoramento deixa de funcionar.")).toBeVisible();
+  await expect(page.getByTestId("landing-enter-hero")).toContainText("Experimentar o FallGuard");
+  await expect(page.getByTestId("landing-enter-hero")).toContainText("→");
+  await expect(page.getByText("Protótipo em desenvolvimento · Demonstração com dados de teste · Sem envio de vídeo")).toBeVisible();
+  // A história (seção de texto reaproveitada).
+  const story = page.getByTestId("landing-why");
+  await expect(story).toContainText("A história");
+  await expect(story).toContainText("Tudo começou dentro de casa.");
+  await expect(story).toContainText("Cleusa é mãe da Raquel. Aos 73 anos, ela mora sozinha.");
+  await expect(story).toContainText("se ela cair e não conseguir alcançar o celular, como vamos saber?");
+  await expect(page.getByTestId("landing-story-note")).toContainText("História real, contada com autorização. A Cleusa não usou o protótipo; a demonstração usa a personagem fictícia Dona Lúcia.");
+  // Diferencial (4 pontos, sem estados técnicos).
   const layers = page.getByTestId("landing-layers");
   await expect(layers).toBeVisible();
+  await expect(layers).toContainText("Nenhum alerta. Mas está tudo bem?");
+  await expect(layers).toContainText("Existe diferença entre não detectar uma queda e não conseguir detectar.");
+  await expect(layers).toContainText("O celular ficou sobre a mesa, a câmera perdeu a conexão");
   for (const n of [1, 2, 3, 4]) await expect(page.getByTestId(`landing-layer-${n}`)).toBeVisible();
-  await expect(layers).toContainText("Pessoa acompanhada");
-  await expect(layers).toContainText("Fusão multimodal");
-  await expect(layers).toContainText("FallGuard Intelligence");
-  await expect(layers).toContainText("Cuidador");
-  await expect(page.getByTestId("layer-1-galaxy")).toContainText("LIVE");
-  await expect(page.getByTestId("layer-1-watch")).toContainText("em teste");
-  await expect(page.getByTestId("landing-layer-1")).toContainText("Smartphone");
-  await expect(page.getByTestId("landing-layer-1")).toContainText("Relógio inteligente");
-  await expect(page.getByTestId("landing-layer-1")).not.toContainText("Galaxy");
-  await expect(page.getByTestId("landing-layer-1")).not.toContainText("Watch");
-  await expect(page.getByTestId("layer-1-watch")).toContainText("em teste");
-  await expect(page.getByTestId("layer-1-edge")).toContainText("LIVE");
-  await expect(page.getByTestId("layer-2-vision")).toContainText("LIVE");
-  await expect(page.getByTestId("layer-2-motion")).toContainText("LIVE");
-  await expect(page.getByTestId("layer-2-context")).toContainText("experimental");
-  await expect(page.getByTestId("layer-3-mobility")).toContainText("sintético · experimental");
-  await expect(page.getByTestId("layer-3-incidents")).toContainText("LIVE");
-  await expect(page.getByTestId("layer-4-caregiver")).toContainText("LIVE");
-  await expect(page.getByTestId("landing-layers-legend")).toContainText("LIVE = funcionou com aparelho real · em teste / experimental / sintético = ainda não validado em uso real");
-  await expect(page.getByTestId("landing-case-5")).toContainText("FallGuard Edge");
-  await expect(page.getByTestId("landing-case-5")).not.toContainText("Placa de bancada");
-  const why = page.getByTestId("landing-why");
-  await expect(why).toContainText("Por que mais um?");
-  await expect(why).toContainText("Mostra quando não está vigiando");
-  await expect(why).toContainText("Usa o que já existe em casa");
-  await expect(why).toContainText("Fecha o ciclo com uma pessoa");
-  await expect(why).toContainText("Recebido ≠ reconhecido ≠ resolvido");
+  await expect(layers).toContainText("Possível queda");
+  await expect(layers).toContainText("Sem cobertura");
+  await expect(layers).toContainText("Pedido de ajuda");
+  await expect(layers).toContainText("Acompanhamento");
+  await expect(layers).toContainText("Quem viu o alerta e se ele foi resolvido");
+  await expect(layers).not.toContainText("LIVE");
+  await expect(layers).not.toContainText("ESP32-C3");
   await expect(page.getByTestId("landing-anchor-how")).toHaveAttribute("href", "#como-funciona");
   await expect(page.getByTestId("landing-anchor-cases")).toHaveAttribute("href", "#casos");
   await expect(page.getByTestId("landing-anchor-care")).toHaveAttribute("href", "#familia");
   await expect(page.getByTestId("landing-anchor-faq")).toHaveAttribute("href", "#duvidas");
-  await expect(page.getByTestId("landing-enter")).toHaveText("Entrar na plataforma");
+  await expect(page.getByTestId("landing-enter")).toHaveText("Experimentar a demonstração");
   // Menu técnico NÃO fica no cabeçalho; só no rodapé.
   const header = page.getByTestId("landing-header");
   await expect(header.getByRole("link", { name: "Monitor" })).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Benchmark" })).toHaveCount(0);
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toBeVisible();
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toBeVisible();
-  // 4 passos sticky com progresso e 4 imagens ilustrativas (rc20), sem placeholder "imagem:".
+  // Como funciona: 4 passos + 4 imagens (ilustração das 4 camadas).
+  await expect(page.locator("#como-funciona")).toContainText("Da rotina da Cleusa até quem cuida dela.");
+  for (const step of ["Acompanhar", "Identificar", "Compreender", "Agir"]) {
+    await expect(page.locator("#como-funciona")).toContainText(step);
+  }
   await expect(page.getByTestId("landing-step-1")).toBeVisible();
   await expect(page.getByTestId("landing-step-4")).toBeVisible();
   await expect(page.locator('[data-testid^="how-frame-"]')).toHaveCount(4);
@@ -62,26 +59,33 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await page.locator("#como-funciona").scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 700));
   await expect(page.getByTestId("how-chip")).toBeVisible();
-  // 5 casos com rótulos LIVE/REPLAY/SYNTHETIC.
-  for (const i of [1, 2, 3, 4, 5]) {
-    await expect(page.getByTestId(`landing-case-${i}`)).toBeVisible();
-  }
-  await expect(page.getByTestId("landing-case-1")).toContainText("LIVE");
-  await expect(page.getByTestId("landing-case-4")).toContainText("SYNTHETIC");
-  await expect(page.getByTestId("landing-case-5")).toContainText("LIVE");
-  await expect(page.getByTestId("landing-case-5")).not.toContainText("REPLAY");
-  await expect(page.getByTestId("landing-case-5")).toContainText("sinal ao vivo; cobertura experimental");
-  // CTA do hero é o botão primário mais forte (escuro, cheio).
-  await expect(page.getByTestId("landing-enter-hero")).toHaveClass(/bg-ink/);
-  // Para o cuidador: estado em uma frase e ciclo do alerta.
-  const mock = page.getByTestId("landing-care-mock");
-  await expect(mock).toContainText("NÃO significa que a pessoa está segura");
-  await expect(mock).toContainText("Recebido");
-  await expect(mock).toContainText("Reconhecido");
-  await expect(mock).toContainText("Resolvido");
-  // FAQ: 9 perguntas em acordeão, incluindo 192, validade da sessão, sem cadastro e "Por que este?" com DOIs.
-  await expect(page.getByTestId("landing-faq").locator("h3 button")).toHaveCount(9);
+  // Demonstração: timeline ilustrativa 14:32:05 → 14:38:12 (6 eventos) + aviso + botão.
+  const demo = page.getByTestId("landing-demo");
+  await expect(demo).toContainText("O que acontece depois de uma possível queda?");
+  await expect(page.getByTestId("landing-demo-warning")).toHaveText("Simulação ilustrativa, não representa tempos de resposta medidos.");
+  for (const i of [1, 2, 3, 4, 5, 6]) await expect(page.getByTestId(`landing-case-${i}`)).toBeVisible();
+  await expect(demo).toContainText("14:32:05");
+  await expect(demo).toContainText("14:38:12");
+  await expect(demo).toContainText("Possível queda detectada");
+  await expect(demo).toContainText("Aviso enviado ao cuidador");
+  await expect(demo).toContainText("Cuidadora vê o alerta");
+  await expect(demo).toContainText("Caso resolvido");
+  await expect(page.getByTestId("landing-demo-simulate")).toHaveText("Simular uma possível queda →");
+  // Privacidade: título + 2 parágrafos.
+  const priv = page.getByTestId("landing-privacy");
+  await expect(priv).toContainText("Acompanhar sem invadir.");
+  await expect(priv).toContainText("A câmera analisa os movimentos diretamente no aparelho. As imagens não são enviadas ao servidor.");
+  await expect(priv).toContainText("O cuidador acompanha informações sobre acontecimentos, não uma transmissão da vida privada de alguém.");
+  await expect(priv).not.toContainText(/efêmera|apagada a qualquer momento|sem nome, telefone ou localização/i);
+  // Encerramento.
+  await expect(page.getByTestId("landing-care-enter")).toContainText("Conheça a demonstração →");
+  await expect(page.locator("#familia")).toContainText("A autonomia é dela. O cuidado é compartilhado.");
+  await expect(page.locator("#familia")).toContainText("Protótipo experimental, sem validação clínica. Não previne quedas, não substitui supervisão humana nem aciona serviços de emergência.");
+  await expect(page.locator("#familia")).not.toContainText("Quem cuida vê a lacuna e o ciclo.");
+  // FAQ: 10 perguntas em acordeão, incluindo "Conheça a tecnologia" recolhido com os detalhes técnicos.
   const faq = page.getByTestId("landing-faq");
+  await expect(faq).toContainText("Dúvidas frequentes");
+  await expect(faq.locator("h3 button")).toHaveCount(10);
   await expect(faq).toContainText("não substitui o 192");
   await expect(faq).toContainText("validade limitada");
   await expect(faq).toContainText("sem nome, telefone ou conta");
@@ -89,14 +93,18 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   const whyFaq = page.getByTestId("landing-faq-why");
   await whyFaq.locator("h3 button").click();
   await expect(whyFaq).toContainText("Já existem detectores de queda. Por que este?");
-  await expect(whyFaq).toContainText("descrevem o problema");
-  await expect(whyFaq).toContainText("não foi validado clinicamente");
   await expect(whyFaq).toContainText("80%");
-  await expect(whyFaq).toContainText("30%");
   await expect(whyFaq).toContainText("6% de 3.091");
   const refs = page.getByTestId("landing-faq-refs");
   await expect(refs.getByRole("link", { name: /10.1136\/bmj\.a2227/ })).toHaveAttribute("href", "https://doi.org/10.1136/bmj.a2227");
   await expect(refs.getByRole("link", { name: /10\.1017\/S0144686X12000803/ })).toHaveAttribute("href", "https://doi.org/10.1017/S0144686X12000803");
+  // "Conheça a tecnologia": recolhido por padrão; contém ESP32-C3 + GY-521, cobertura v2 · ACCEL/GYRO e estados técnicos.
+  const techBtn = faq.locator("h3 button").filter({ hasText: "Conheça a tecnologia" });
+  await expect(techBtn).toHaveAttribute("aria-expanded", "false");
+  await techBtn.click();
+  await expect(faq).toContainText("ESP32-C3 + GY-521");
+  await expect(faq).toContainText("Cobertura v2 · ACCEL/GYRO");
+  await expect(faq).toContainText("LIVE, em teste, experimental e sintético");
 });
 
 test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto com nomes fictícios", async ({ page }) => {
@@ -158,9 +166,10 @@ test("landing en + mobile 390px sem overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await page.goto("/");
-  await expect(page.getByTestId("landing-enter")).toHaveText("Enter the platform");
+  await expect(page.getByTestId("landing-enter")).toHaveText("Try the demo");
   await expect(page.getByTestId("landing-anchor-faq")).toHaveText("FAQ");
   await expect(page.getByTestId("landing-faq")).toContainText("Is it a medical device?");
+  await expect(page.getByTestId("landing-faq")).toContainText("Frequently asked questions");
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(1);
   await page.getByTestId("landing-enter").click();
@@ -177,7 +186,7 @@ test("landing en + mobile 390px sem overflow", async ({ page }) => {
 test("rc20: imagens ilustrativas de IA carregam em AVIF/WebP com alt, sem placeholder e selos", async ({ page }) => {
   await page.goto("/");
   const imgs = page.locator('img[data-testid^="landing-image-"]');
-  await expect(imgs).toHaveCount(10);
+  await expect(imgs).toHaveCount(11);
   await expect(page.getByTestId("image-placeholder")).toHaveCount(0);
   await expect(page.getByText(/^imagem:/)).toHaveCount(0);
 
@@ -191,8 +200,8 @@ test("rc20: imagens ilustrativas de IA carregam em AVIF/WebP com alt, sem placeh
   await expect(lazy).toHaveAttribute("decoding", "async");
 
   // <picture> com AVIF + WebP e srcset com -sm e normal; mesma origem (sem CDN).
-  await expect(page.locator('picture source[type="image/avif"]')).toHaveCount(10);
-  await expect(page.locator('picture source[type="image/webp"]')).toHaveCount(10);
+  await expect(page.locator('picture source[type="image/avif"]')).toHaveCount(11);
+  await expect(page.locator('picture source[type="image/webp"]')).toHaveCount(11);
   const srcsets = await page.locator('picture source[type="image/avif"]').evaluateAll((els) => els.map((e) => e.getAttribute("srcset") ?? ""));
   for (const srcset of srcsets) {
     expect(srcset).toMatch(/-sm\.avif 716w/);
@@ -215,7 +224,7 @@ test("rc20: imagens ilustrativas de IA carregam em AVIF/WebP com alt, sem placeh
         ),
       { timeout: 30_000 },
     )
-    .toBe(10);
+    .toBe(11);
   const alts = await imgs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).alt));
   for (const alt of alts) {
     expect(alt.length).toBeGreaterThan(20);

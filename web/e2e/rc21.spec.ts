@@ -19,7 +19,7 @@ async function waitAllImages(page: Page) {
         ),
       { timeout: 30_000 },
     )
-    .toBe(10);
+    .toBe(11);
 }
 
 async function scrollSlow(page: Page) {
@@ -84,7 +84,7 @@ async function nonHowImagesVisible(page: Page) {
         }),
     IMAGES,
   );
-  expect(imgs).toHaveLength(6);
+  expect(imgs).toHaveLength(7);
   for (const i of imgs) {
     expect(i.naturalWidth, `${i.testid} naturalWidth`).toBeGreaterThan(0);
     expect(i.opacity, `${i.testid} opacity`).toBeCloseTo(1, 2);

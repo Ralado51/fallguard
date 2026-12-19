@@ -11,10 +11,11 @@ export const LANDING_CASES = [
   { title: "landing.cases.2.title", text: "landing.cases.2.text", modes: ["LIVE"] as const },
   { title: "landing.cases.3.title", text: "landing.cases.3.text", modes: ["LIVE"] as const },
   { title: "landing.cases.4.title", text: "landing.cases.4.text", modes: ["SYNTHETIC"] as const },
-  { title: "landing.cases.5.title", text: "landing.cases.5.text", modes: ["LIVE"] as const },
+  { title: "landing.cases.5.title", text: "landing.cases.5.text", modes: ["SYNTHETIC"] as const },
+  { title: "landing.cases.6.title", text: "landing.cases.6.text", modes: ["SYNTHETIC"] as const },
 ] as const;
 
-export const LANDING_FAQ = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
+export const LANDING_FAQ = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
   q: `landing.faq.${n}.q`,
   a: `landing.faq.${n}.a`,
 })) as ReadonlyArray<{ q: string; a: string }>;

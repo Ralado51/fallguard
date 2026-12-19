@@ -10,13 +10,13 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
   const sw = page.getByTestId("language-switcher").first();
   await expect(sw).toBeVisible();
   await expect(sw).toHaveValue("pt-BR");
-  await expect(page.getByText("Cuidar também é")).toBeVisible();
+  await expect(page.getByText("Detecção de quedas e acompanhamento da mobilidade")).toBeVisible();
   await expect(page.getByText("Não é dispositivo médico").first()).toBeVisible();
   await expect(page.getByText(/Como funciona/).first()).toBeVisible();
 
   await sw.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText("Caring also means seeing")).toBeVisible();
+  await expect(page.getByText("Fall detection and mobility monitoring")).toBeVisible();
   await expect(page.getByText("not a medical device").first()).toBeVisible();
   await expect(page.getByText("does not replace human supervision").first()).toBeVisible();
   await expect(page.getByText(/How it works/).first()).toBeVisible();
@@ -122,7 +122,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "RECEIVED");
   await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "RECEIVED" : "Received by the dashboard (technical confirmation)");
   await expect(page.getByTestId("incident-page-summary")).toContainText("Alert delivery:");
-  await expect(page.getByRole("heading", { name: "Timeline (append-only)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limits and absences:");
   await expect(page.getByTestId("incident-summary-facts")).toContainText("Manual help request recorded");
 

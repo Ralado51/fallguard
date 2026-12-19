@@ -50,7 +50,7 @@ const PT: Record<string, { title: string; description: string }> = {
   incident: {
     title: "Incidente — FallGuard (modo de teste)",
     description:
-      "Timeline append-only de um incidente de teste com evidências, regras e ações humanas — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+      "Linha do tempo de um incidente de teste com evidências, regras e ações humanas — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
   },
 };
 
@@ -83,7 +83,7 @@ const EN: Record<string, { title: string; description: string }> = {
   incident: {
     title: "Incident — FallGuard (test mode)",
     description:
-      "Append-only timeline of a test incident with evidence, rules and human actions — experimental prototype · test mode · not a medical device · does not prevent falls.",
+      "Timeline of a test incident with evidence, rules and human actions — experimental prototype · test mode · not a medical device · does not prevent falls.",
   },
 };
 

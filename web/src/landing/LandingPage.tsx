@@ -44,28 +44,33 @@ export function LandingPage() {
           <Hero onEnter={() => void enter()} busy={busy} />
         </div>
 
-        <LayersSection />
-
         <section id="por-que-mais-um" className="bg-white px-4 py-24 md:px-10 lg:px-16 lg:py-[120px]" data-testid="landing-why">
           <div className="mx-auto max-w-[1312px]">
             <span className="text-[13px] leading-4 font-semibold tracking-[0.1em] text-primary-strong uppercase">{t("landing.why.eyebrow")}</span>
             <h2 className="mt-4 max-w-[900px] text-[40px] leading-[44px] font-bold tracking-[-0.04em] text-ink md:text-[56px] md:leading-[58px]">
               {t("landing.why.heading")}
             </h2>
-            <p className="mt-4 max-w-[720px] text-[17px] leading-[26px] text-ink-muted">{t("landing.why.sub")}</p>
-            <ul className="mt-12 grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-3">
-              {[1, 2, 3].map((n) => (
-                <li key={n} data-testid={`landing-why-${n}`} className="border-t border-rule pt-5">
-                  <h3 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink">{t(`landing.why.${n}.title`)}</h3>
-                  <p className="mt-2 text-[17px] leading-6 text-ink-muted">{t(`landing.why.${n}.text`)}</p>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-4 max-w-[820px] text-[19px] leading-[29px] text-ink-muted">{t("landing.why.sub")}</p>
+            <p className="mt-5 max-w-[760px] text-[13px] leading-5 text-ink-muted" data-testid="landing-story-note">{t("landing.why.note")}</p>
           </div>
         </section>
 
+        <LayersSection />
+
         <HowScroll />
-        <UseCases />
+        <UseCases onEnter={() => void enter()} busy={busy} />
+
+        <section id="privacidade" className="bg-white px-4 py-24 md:px-10 lg:px-16 lg:py-[120px]" data-testid="landing-privacy">
+          <div className="mx-auto max-w-[1312px]">
+            <span className="text-[13px] leading-4 font-semibold tracking-[0.1em] text-primary-strong uppercase">{t("landing.privacy.eyebrow")}</span>
+            <h2 className="mt-4 max-w-[900px] text-[40px] leading-[44px] font-bold tracking-[-0.04em] text-ink md:text-[56px] md:leading-[58px]">
+              {t("landing.privacy.heading")}
+            </h2>
+            <p className="mt-4 max-w-[820px] text-[17px] leading-[26px] text-ink-muted">{t("landing.privacy.1")}</p>
+            <p className="mt-3 max-w-[820px] text-[17px] leading-[26px] text-ink-muted">{t("landing.privacy.2")}</p>
+          </div>
+        </section>
+
         <Family onEnter={() => void enter()} busy={busy} />
         <Faq />
 

@@ -216,3 +216,15 @@ Capturas do FallGuard em 1920 px e 390 px (dados de teste; sem pessoa real):
 ![Diário em 1920 px.](screenshots/rc24-care-1920.png)
 
 ![Diário em 390 px.](screenshots/rc24-care-390.png)
+
+## v1.2 rc26 — nova narrativa da home (história antes da tecnologia)
+
+Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pelo PO; sem pessoa real):
+
+![Landing rc26 em 1280 px.](screenshots/rc26-landing-1280.png)
+
+![Landing rc26 em 1920 px.](screenshots/rc26-landing-1920.png)
+
+![Landing rc26 em 2560 px.](screenshots/rc26-landing-2560.png)
+
+![Landing rc26 no celular (390 px).](screenshots/rc26-landing-390.png)
