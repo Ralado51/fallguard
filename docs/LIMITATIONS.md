@@ -770,3 +770,21 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   dispositivo humano da v2.
 - **Fora de escopo (trabalho futuro):** RTSP/ONVIF, múltiplas câmeras simultâneas e política
   de câmera ambiente (consentimento, instalação, retenção) — ver `docs/V12_PLAN.md`.
+
+
+## rc18 — saída de rede do backend v1.2 e transições idempotentes (19/12/2026, `fix/v12-notify-egress`)
+
+- **Egress do backend (só v1.2):** no override `deploy/v12/docker-compose.v12.yml`, o backend
+  é anexado também à rede bridge `egress` (não `internal`, sem portas publicadas), além de
+  `internal`. É a **única** saída para a internet do backend v1.2 e serve **apenas** às
+  notificações (SMTP/WhatsApp); `db` continua só em `internal`, `web` continua em `internal`
+  + `proxy` (Traefik) e o backend não entra em `proxy`. A v1.1 não usa o override e permanece
+  sem rede de saída. Conferido com `docker compose config` dos dois projetos. Deploy não
+  executado; a resolução real de DNS/SMTP na VPS não foi verificada neste ambiente.
+- **Transições idempotentes (front + backend):** pedir uma transição para o estado atual do
+  incidente (ex.: `RECEIVED → RECEIVED` por clique duplo ou duas abas) devolve 200 com o
+  mesmo incidente, sem nova linha na timeline, sem novo `audit_version` e sem novo evento SSE;
+  as demais regras do ciclo continuam estritas (transições inválidas seguem 409). No front
+  (`/care` v1 e plataforma), os botões ficam desabilitados durante a requisição, o envio é
+  bloqueado por guard síncrono contra clique duplo e não se envia transição para o estado
+  atual; se ainda falhar, a mensagem é humana (“Este alerta já está nesse estado…”).
