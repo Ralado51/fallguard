@@ -104,7 +104,7 @@ test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto 
   } else {
     await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
   }
-  await expect(page.getByText("Cuidador (fictício)").first()).toBeVisible();
+  await expect(page.getByText("Cuidadora (fictícia)").first()).toBeVisible();
   await expect(page.getByTestId("sensor-modal-open")).toBeVisible();
   const first = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), SESSION_KEY);
   expect(first.session_id).toMatch(/^session-/);
