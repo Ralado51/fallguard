@@ -65,3 +65,12 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc17 — operacional:** validar com câmera física (HV-20); o E2E usa câmera fake + evidência
   VISION SINTÉTICA. RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente continuam
   como trabalho futuro (`docs/V12_PLAN.md`), sem decisão do PO.
+
+
+## Pendências rc20 — imagens ilustrativas e simplificação visual (19/12/2026)
+
+| HV | Requisito | Status | O que validar | Como testar | Critério de aceite | Evidência |
+|---|---|---|---|---|---|---|
+| HV-21 | rc20 (landing + painel + captura) | pendente | Compreensão de uma pessoa externa (leiga) na landing com imagens ilustrativas de IA e no painel simplificado: entender que as imagens são ilustrativas/geradas por IA, que o nome “Dona Lúcia” é fictício, o estado do alerta, os chips Todos/Quedas/Pedido de ajuda/Sem cobertura, “Vi o alerta”/“Resolvido” e a tela simples de captura (Pronto/Monitorando/Atenção, Começar/Parar, deixe a tela ligada) | Mostrar `/`, `/care` (sem e com alerta) e `/capture.html` no desktop e em 390 px; perguntar o que entenderam e onde procurariam detalhes técnicos | Pessoa leiga entende a promessa, os selos e o ciclo sem confundir imagem ilustrativa com pessoa real nem “enviado” com recebido; encontra detalhes técnicos recolhidos | Anotações do teste + print só do FallGuard |
+
+- **rc20 — operacional:** revisão humana EN dos textos novos (HV-10); as imagens da landing são ilustrações geradas por IA pelo PO e não substituem validação com pessoas reais; aprovação visual final pelo PO.

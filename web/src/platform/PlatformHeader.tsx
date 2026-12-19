@@ -33,6 +33,9 @@ export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { sessi
   };
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-[rgba(255,255,255,0.95)] backdrop-blur" data-testid="platform-header">
+      <div className="border-b border-rule bg-paper px-3 py-1 text-center text-[11px] leading-4 font-semibold tracking-[0.04em] text-ink-muted" data-testid="platform-test-banner">
+        {t("banner.test.short")}
+      </div>
       <div className="mx-auto flex max-w-[1280px] flex-nowrap items-center gap-2 px-3 py-2.5 md:gap-4 md:px-8">
         <a href="/" className="flex shrink-0 items-center gap-2 text-[18px] leading-6 font-bold tracking-[-0.02em] text-ink">
           <img src="/logo.svg" alt="" width={26} height={26} />

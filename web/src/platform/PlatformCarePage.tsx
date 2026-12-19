@@ -64,6 +64,7 @@ export function PlatformCarePage() {
   const pendingActionRef = useRef(false);
   const [coverageStale, setCoverageStale] = useState(false);
   const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
+  const [resolveOpen, setResolveOpen] = useState<string | null>(null);
   const [diaryFilter, setDiaryFilter] = useState<DiaryFilter>("all");
   const [selectedDay, setSelectedDay] = useState<string>(() => dayKey(new Date().toISOString()));
   const [dayView, setDayView] = useState<"list" | "timeline">("list");
@@ -98,17 +99,19 @@ export function PlatformCarePage() {
     if (/transição inválida/i.test(raw)) return t("care.error.transition");
     return raw;
   };
-  const runAction = async (fn: () => Promise<Incident>, guard?: { status: string; target: string }) => {
+  const runAction = async (fn: () => Promise<Incident>, guard?: { status: string; target: string }): Promise<boolean> => {
     // rc18: nunca dispara duas vezes (clique duplo) nem envia transição para o estado atual.
-    if (pendingActionRef.current) return;
-    if (guard && guard.status === guard.target) return;
+    if (pendingActionRef.current) return false;
+    if (guard && guard.status === guard.target) return false;
     pendingActionRef.current = true;
     setPendingAction(true);
     setActionError(null);
     try {
       upsertIncident(await fn());
+      return true;
     } catch (e) {
       setActionError(humanError(e));
+      return false;
     } finally {
       pendingActionRef.current = false;
       setPendingAction(false);
@@ -270,9 +273,7 @@ export function PlatformCarePage() {
     ? { kind: "alert", key: "care.state.ended" }
     : commError || conn === "down"
       ? { kind: "warn", key: "care.state.offline" }
-      : activeInc
-        ? { kind: "warn", key: "care.state.incident_active" }
-        : useV2Main
+      : useV2Main
           ? !v2Coverage
             ? { kind: "neutral", key: "care.state.unknown" }
             : v2Aggregate === "AVAILABLE"
@@ -304,9 +305,9 @@ export function PlatformCarePage() {
       <a className="skip-link" href="#conteudo">{t("skip")}</a>
       <PlatformHeader session={session} v2Coverage={v2Coverage} onHelp={() => void askHelp()} onReset={() => void restart()} />
       <main id="conteudo" tabIndex={-1} className="fg-page" style={{ maxWidth: 1180 }}>
-        <div role="status" aria-live="polite" className="fg-banner" style={{ padding: "4px 10px", fontSize: 12, marginBottom: 8 }}>{t("banner.test.short")}</div>
         <h1 style={{ fontSize: "clamp(30px, 4vw, 40px)", lineHeight: 1.1 }}>{t("platform.title")}</h1>
-        <p className="fg-muted">{t("platform.subtitle")}</p>
+        <p className="fg-muted" data-testid="platform-person-note" style={{ fontSize: 13, marginTop: 2 }}>{t("platform.person.fictional")}</p>
+        <p className="fg-muted" style={{ marginTop: 4 }}>{t("platform.subtitle")}</p>
         {!session ? (
           <p data-testid="no-session" className="fg-section-card">
             {t("care.no_session.before")}<a href="/spike.html">{t("care.no_session.link")}</a>{t("care.no_session.after")}
@@ -326,18 +327,13 @@ export function PlatformCarePage() {
               <p data-testid="comm-error" role="alert" aria-live="assertive" className="fg-alert">
                 ⚠ {t("care.comm.error", { detail: commError ?? t("care.comm.reconnecting"), last: lastOk ? t("care.comm.last", { time: fmt(lastOk.toISOString()) }) : "" })}
               </p>
-            ) : (
-              <p data-testid="conn-state" className="fg-muted" style={{ fontSize: 12 }}>
-                {conn === "live" ? t("care.conn.live") : t("care.conn.connecting")}
-                {lastOk ? t("care.conn.last", { time: fmt(lastOk.toISOString()) }) : ""}
-              </p>
-            )}
+            ) : null}
             {coverageStale && <p className="fg-alert" role="alert" data-testid="coverage-stale">{t("platform.error.stale")}</p>}
 
             {activeInc && (
               <section className="mt-4 rounded-2xl border border-urgent bg-urgent-soft p-4" data-testid="active-alert" aria-live="polite">
                 <p className="text-[12px] font-semibold tracking-[0.08em] text-urgent uppercase">{t("platform.alert.active")}</p>
-                <p className="mt-1 text-[20px] font-bold text-ink" data-testid="incident-status" data-status={activeInc.status}>{t(alertTitleKey(activeInc))}</p>
+                <p className="mt-1 text-[22px] leading-7 font-bold text-ink" data-testid="incident-status" data-status={activeInc.status}>{t(alertTitleKey(activeInc))}</p>
                 <NotificationStatus incidentId={activeInc.incident_id} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {activeInc.status === "CHECK_IN" && (
@@ -347,61 +343,61 @@ export function PlatformCarePage() {
                     </>
                   )}
                   {activeInc.status === "RECEIVED" && (
-                    <button type="button" className="fg-btn fg-btn-primary" data-testid="ack-button" disabled={pendingAction} onClick={() => runAction(() => acknowledgeIncident(session, activeInc.incident_id), { status: activeInc.status, target: "ACKNOWLEDGED" })}>{t("care.ack")}</button>
+                    <button type="button" className="fg-btn fg-btn-primary" data-testid="ack-button" disabled={pendingAction} onClick={() => runAction(() => acknowledgeIncident(session, activeInc.incident_id), { status: activeInc.status, target: "ACKNOWLEDGED" })}>{t("platform.ack")}</button>
                   )}
-                  {activeInc.status !== "ACKNOWLEDGED" && activeInc.status !== "RESOLVED" && (
-                    <>
-                      <input
-                        data-testid="resolve-reason"
-                        aria-label={t("care.resolve.aria", { id: activeInc.incident_id })}
-                        placeholder={t("care.resolve.placeholder")}
-                        value={resolveReasons[activeInc.incident_id] ?? ""}
-                        onChange={(e) => setResolveReasons((r) => ({ ...r, [activeInc.incident_id]: e.target.value }))}
-                      />
-                      <button
-                        type="button"
-                        className="fg-btn fg-btn-primary"
-                        data-testid="resolve-button"
-                        disabled={pendingAction || !(resolveReasons[activeInc.incident_id] ?? "").trim()}
-                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()), { status: activeInc.status, target: "RESOLVED" })}
-                      >
-                        {t("care.resolve.button")}
-                      </button>
-                    </>
-                  )}
-                  {activeInc.status === "ACKNOWLEDGED" && (
-                    <>
-                      <input
-                        data-testid="resolve-reason"
-                        aria-label={t("care.resolve.aria", { id: activeInc.incident_id })}
-                        placeholder={t("care.resolve.placeholder")}
-                        value={resolveReasons[activeInc.incident_id] ?? ""}
-                        onChange={(e) => setResolveReasons((r) => ({ ...r, [activeInc.incident_id]: e.target.value }))}
-                      />
-                      <button
-                        type="button"
-                        className="fg-btn fg-btn-primary"
-                        data-testid="resolve-button"
-                        disabled={pendingAction || !(resolveReasons[activeInc.incident_id] ?? "").trim()}
-                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()), { status: activeInc.status, target: "RESOLVED" })}
-                      >
-                        {t("care.resolve.button")}
-                      </button>
-                    </>
+                  {activeInc.status !== "RESOLVED" && (
+                    <button
+                      type="button"
+                      className="fg-btn fg-btn-secondary"
+                      data-testid="resolve-button"
+                      aria-expanded={resolveOpen === activeInc.incident_id}
+                      disabled={pendingAction}
+                      onClick={() => setResolveOpen((cur) => (cur === activeInc.incident_id ? null : activeInc.incident_id))}
+                    >
+                      {t("platform.resolve.open")}
+                    </button>
                   )}
                   <a className="fg-link" data-testid="incident-page-link" href={`/incidents/${encodeURIComponent(activeInc.incident_id)}`}>{t("care.incident.page_link")}</a>
                 </div>
+                {resolveOpen === activeInc.incident_id && activeInc.status !== "RESOLVED" && (
+                  <div className="mt-3 flex flex-col gap-1.5" data-testid="resolve-form">
+                    <label htmlFor={`resolve-reason-${activeInc.incident_id}`} className="text-[13px] font-semibold text-ink">{t("care.resolve.placeholder")}</label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        id={`resolve-reason-${activeInc.incident_id}`}
+                        data-testid="resolve-reason"
+                        className="min-w-0 flex-1 rounded-lg border border-rule bg-white px-3 py-2 text-[15px] text-ink"
+                        value={resolveReasons[activeInc.incident_id] ?? ""}
+                        onChange={(e) => setResolveReasons((r) => ({ ...r, [activeInc.incident_id]: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        className="fg-btn fg-btn-primary"
+                        data-testid="resolve-confirm"
+                        disabled={pendingAction || !(resolveReasons[activeInc.incident_id] ?? "").trim()}
+                        onClick={() => {
+                          const reason = (resolveReasons[activeInc.incident_id] ?? "").trim();
+                          void runAction(() => resolveIncident(session, activeInc.incident_id, reason), { status: activeInc.status, target: "RESOLVED" }).then((ok) => {
+                            if (ok) setResolveOpen(null);
+                          });
+                        }}
+                      >
+                        {t("care.resolve.button")}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 
             <section className="mt-6" data-testid="diary" aria-label={t("platform.title")}>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("platform.filter.all")}>
                 {([
-                  ["all", "platform.filter.all", counts.all],
-                  ["alerts", "platform.filter.alerts", counts.alerts],
-                  ["nocov", "platform.filter.nocov", counts.nocov],
-                  ["help", "platform.filter.help", counts.help],
-                ] as const).map(([key, labelKey, n]) => (
+                  ["all", "platform.filter.all", counts.all, "bg-ink"],
+                  ["alerts", "platform.filter.alerts", counts.alerts, "bg-urgent"],
+                  ["help", "platform.filter.help", counts.help, "bg-pending"],
+                  ["nocov", "platform.filter.nocov", counts.nocov, "bg-ink-muted"],
+                ] as const).map(([key, labelKey, n, dot]) => (
                   <button
                     key={key}
                     type="button"
@@ -409,9 +405,11 @@ export function PlatformCarePage() {
                     aria-checked={diaryFilter === key}
                     data-testid={`diary-filter-${key}`}
                     onClick={() => setDiaryFilter(key)}
-                    className={diaryFilter === key ? "rounded-full bg-primary-strong px-3.5 py-2 text-[14px] font-semibold text-white" : "rounded-full border border-rule bg-white px-3.5 py-2 text-[14px] font-medium text-ink"}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold ${diaryFilter === key ? "border-primary-strong bg-primary-soft text-ink" : "border-rule bg-white text-ink"}`}
                   >
-                    {t(labelKey)} <span className="opacity-80">{n}</span>
+                    <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />
+                    <span>{t(labelKey)}</span>
+                    <span data-testid={`diary-filter-count-${key}`} className="rounded-full bg-white px-1.5 text-[12px] leading-5 text-ink-muted ring-1 ring-rule">{n}</span>
                   </button>
                 ))}
               </div>
@@ -423,6 +421,11 @@ export function PlatformCarePage() {
                     const s = daySummary(incidents ?? [], d);
                     const isToday = d === todayKey;
                     const selected = d === selectedDay;
+                    const weekday = new Date(`${d}T12:00:00`)
+                      .toLocaleDateString(lang === "en" ? "en-US" : "pt-BR", { weekday: "short" })
+                      .replace(".", "")
+                      .toUpperCase();
+                    const dayNum = Number(d.slice(8, 10));
                     return (
                       <button
                         key={d}
@@ -430,11 +433,15 @@ export function PlatformCarePage() {
                         data-testid={`diary-day-${d}`}
                         aria-pressed={selected}
                         onClick={() => setSelectedDay(d)}
-                        className={`min-w-[112px] rounded-xl border px-3 py-2 text-left ${selected ? "border-primary-strong bg-primary-strong text-white" : isToday ? "border-primary-strong bg-white text-ink" : "border-rule bg-white text-ink"}`}
+                        className={`min-w-[124px] rounded-2xl border px-4 py-3 text-left ${isToday ? "border-ink bg-ink text-white" : selected ? "border-primary-strong bg-primary-soft text-ink" : "border-rule bg-white text-ink"}`}
                       >
-                        <span className="block text-[12px] font-semibold">{isToday ? t("platform.day.today") : d.slice(5)}</span>
-                        <span className="block text-[20px] font-bold leading-6">{s.alerts} <span className="text-[12px] font-normal">{t("platform.day.alerts")}</span></span>
-                        <span className="block text-[12px]">{s.nocov} {t("platform.day.nocov")}</span>
+                        <span className="flex items-center justify-between gap-2 text-[12px] font-semibold tracking-[0.06em]">
+                          <span>{weekday} {dayNum}</span>
+                          {isToday && <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-ink">{t("platform.day.today")}</span>}
+                        </span>
+                        <span className="mt-1 block text-[32px] leading-9 font-bold">{s.alerts}</span>
+                        <span className="block text-[13px] font-medium">{s.alerts === 0 ? t("platform.day.no_alert") : t("platform.day.alerts")}</span>
+                        {s.nocov > 0 && <span className="mt-0.5 block text-[11px] opacity-80">{s.nocov} {t("platform.day.nocov")}</span>}
                       </button>
                     );
                   })}
@@ -484,6 +491,10 @@ export function PlatformCarePage() {
             <div className="mt-8">
               <TechnicalDetails testId="care-tech">
                 <p>Sessão: <code data-testid="session-id">{session.session_id}</code> · sujeito <code>{session.subject_ref}</code> · cuidador: {t("platform.chip.caregiver")}</p>
+                <p data-testid="conn-state">
+                  {conn === "live" ? t("care.conn.live") : t("care.conn.connecting")}
+                  {lastOk ? t("care.conn.last", { time: fmt(lastOk.toISOString()) }) : ""}
+                </p>
                 <p>Dispositivos: {[...new Set((v2Coverage?.coverage ?? []).map((c) => `${c.device_id} (${c.device_kind})`))].join(", ") || "—"}</p>
                 <p>Cobertura: {useV2Main ? v2Aggregate : coverage?.overall ?? "UNKNOWN"} · regra {useV2Main ? v2Coverage?.rule_version : coverage?.policy.rules_version ?? "—"}</p>
                 {coverageStale && <p>{t("platform.error.stale")}</p>}

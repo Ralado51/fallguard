@@ -77,7 +77,6 @@ export function CapturePage() {
   const [gatewayBase, setGatewayBase] = useState("");
   const [paired, setPaired] = useState(false);
   const [pairingMissing, setPairingMissing] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<"LIVE" | "SYNTHETIC" | null>(null);
@@ -485,15 +484,12 @@ export function CapturePage() {
         </div>
       </header>
       <main id="conteudo" tabIndex={-1} className="fg-page fg-capture">
-        <h1>Captura LIVE v1.2 (celular)</h1>
+        <h1>{t("capture.simple.title")}</h1>
         <p className="fg-state-hero neutral" data-testid="capture-intro" style={{ fontSize: 17 }}>
           {t("capture.intro")}
         </p>
-        <p data-testid="capture-steps"><strong>{t("capture.steps")}</strong></p>
-        <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
-        <p className="fg-muted">
-          Live capture from phone motion sensors (prototype / TEST mode, not a medical device).
-        </p>
+        <p data-testid="capture-steps" style={{ fontWeight: 600 }}>{t("capture.steps")}</p>
+        <p className="fg-muted" data-testid="capture-keep-screen" style={{ fontSize: 14 }}>{t("capture.simple.keep")}</p>
 
         <div className="fg-warning-card" data-testid="capture-warnings">
           <p>
@@ -506,65 +502,6 @@ export function CapturePage() {
           </p>
         </div>
 
-        <div className="fg-capture-tabs" role="tablist" aria-label="Captura" style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button type="button" role="tab" aria-selected={tab === "main"} data-testid="capture-tab-main" className={tab === "main" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("main")}>
-            {t("capture.tab.main")}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "live"} data-testid="capture-tab-live" className={tab === "live" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("live")}>
-            {t("capture.tab.live")}
-          </button>
-        </div>
-
-        {tab === "main" && (
-          <section
-            className={`fg-state-hero ${!running ? "neutral" : showImpactAlert ? "alert" : "ok"}`}
-            data-testid="capture-state-card"
-            aria-live="polite"
-            role="status"
-            style={{ flexDirection: "column", gap: 4 }}
-          >
-            <div>
-              <span aria-hidden="true">{!running ? "○" : showImpactAlert ? "⚠" : "●"}</span>{" "}
-              <span>
-                {!running
-                  ? t("capture.state.stopped")
-                  : showImpactAlert
-                    ? t("capture.state.impact")
-                    : t("capture.state.monitoring")}
-              </span>
-            </div>
-            {running && (
-              <div style={{ fontSize: 13, fontWeight: 400 }}>
-                {showImpactAlert ? t("capture.state.impact.sub") : t("capture.state.monitoring.sub")}
-              </div>
-            )}
-          </section>
-        )}
-
-        {tab === "live" && (
-          <section className="fg-section-card" data-testid="capture-live-panel" style={{ marginTop: 12 }}>
-            <h2 className="fg-card-title">{t("capture.live.chart")}</h2>
-            <LiveChart pointsRef={magRef} />
-            <p data-testid="capture-live-stats" style={{ fontWeight: 600 }}>
-              {t("capture.live.hz")}: {hz} · {t("capture.live.impacts", { n: impactCount })} ·{" "}
-              {lastImpactAt ? t("capture.live.last_impact", { s: Math.max(0, Math.round((nowTick - lastImpactAt) / 1000)) }) : t("capture.live.no_impact")}
-            </p>
-            <p data-testid="capture-live-wait">
-              {t("capture.live.wait", { value: t("capture.live.no") })} ·{" "}
-              {t("capture.live.send", {
-                sent: queueItems.filter((i) => i.state === "delivered").length,
-                pending: queueItems.filter((i) => i.state === "pending").length,
-                failed: queueItems.filter((i) => i.state === "failed").length,
-              })}
-            </p>
-            <TechnicalDetails testId="capture-live-tech">
-              <p>{t("capture.live.tech_note")}</p>
-              <p>Hz: {hz} · amostras: {sampleCount} · janela: {WINDOW_MS} ms · envios: {sentCount}</p>
-              <p>último incidente: {lastIncidentId ?? "—"}</p>
-            </TechnicalDetails>
-          </section>
-        )}
-
         {paired && (
           <section className="fg-section-card fg-capture-section" data-testid="capture-paired" style={{ marginTop: 12 }}>
             <p className="fg-state-hero ok" data-testid="capture-paired-title" style={{ fontSize: 18 }}>
@@ -572,249 +509,245 @@ export function CapturePage() {
               <span>{t("capture.paired.title")}</span>
             </p>
             <p className="fg-muted">{t("capture.paired.ready")}</p>
-            <div className="fg-capture-actions">
-              <button type="button" className="fg-btn fg-btn-primary" onClick={() => void startLive()} disabled={running} data-testid="capture-start-live">
-                {t("capture.start.simple")}
-              </button>
-              <button type="button" className="fg-btn fg-btn-danger" onClick={stopCapture} disabled={!running} data-testid="capture-stop">
-                Parar
-              </button>
-            </div>
-            {lastError ? <p className="fg-alert" role="alert" data-testid="capture-error">{lastError}</p> : null}
-            {sensorError ? <p className="fg-alert" role="alert" data-testid="capture-sensor-error">{sensorError}</p> : null}
           </section>
         )}
         {pairingMissing && (
           <p className="fg-alert" role="alert" data-testid="capture-pairing-missing">{t("capture.paired.missing")}</p>
         )}
-        <div style={{ marginTop: 12 }}>
+
+        <section
+          className={`fg-state-hero ${!running ? "neutral" : showImpactAlert ? "alert" : "ok"}`}
+          data-testid="capture-state-card"
+          aria-live="polite"
+          role="status"
+          style={{ flexDirection: "column", gap: 6, marginTop: 12, padding: "20px 18px" }}
+        >
+          <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>
+            <span aria-hidden="true">{!running ? "○" : showImpactAlert ? "⚠" : "●"}</span>{" "}
+            <span>
+              {!running
+                ? t("capture.simple.ready")
+                : showImpactAlert
+                  ? t("capture.simple.impact")
+                  : t("capture.simple.monitoring")}
+            </span>
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 400 }}>
+            {!running ? t("capture.simple.ready.sub") : t("capture.simple.keep")}
+          </div>
+        </section>
+
+        <p className="fg-capture-mode" data-testid="capture-mode-badge" style={{ marginTop: 10 }}>
+          {mode ? <InputModeBadge mode={mode} verified={false} /> : <span className="fg-chip">PARADO</span>}
+          {mode === "SYNTHETIC" ? (
+            <span className="fg-muted"> SYNTHETIC — dados simulados, não são de uma pessoa real.</span>
+          ) : null}
+          {mode === "LIVE" ? (
+            <span className="fg-muted"> LIVE — sensores reais do navegador; hardware_verified=false; apenas primeiro plano.</span>
+          ) : null}
+        </p>
+
+        <div className="fg-capture-actions" style={{ marginTop: 12 }}>
           <button
             type="button"
-            className="fg-btn fg-btn-secondary"
-            data-testid="capture-advanced-toggle"
-            aria-expanded={advanced}
-            onClick={() => setAdvanced((v) => !v)}
+            className="fg-btn fg-btn-primary"
+            style={{ flex: 1, fontSize: 20, padding: "16px 24px", minHeight: 56 }}
+            onClick={() => void startLive()}
+            disabled={running}
+            data-testid="capture-start-live"
           >
-            {advanced ? t("capture.advanced.hide") : t("capture.advanced.show")}
+            {t("capture.simple.start")}
+          </button>
+          <button
+            type="button"
+            className="fg-btn fg-btn-danger"
+            style={{ flex: 1, fontSize: 20, padding: "16px 24px", minHeight: 56 }}
+            onClick={stopCapture}
+            disabled={!running}
+            data-testid="capture-stop"
+          >
+            {t("capture.simple.stop")}
           </button>
         </div>
-        {advanced && (
-        <section className="fg-section-card fg-capture-section" aria-labelledby="capture-session-title">
-          <h2 id="capture-session-title" className="fg-card-title">
-            Sessão e dispositivo
-          </h2>
-          <div className="fg-capture-grid">
-            <label>
-              session_id
-              <input
-                data-testid="capture-session-id"
-                value={sessionId}
-                onChange={(e) => setSessionId(e.target.value)}
-                placeholder="session-..."
-                autoComplete="off"
-                disabled={running}
-              />
-            </label>
-            <label>
-              subject_ref
-              <input
-                data-testid="capture-subject-ref"
-                value={subjectRef}
-                onChange={(e) => setSubjectRef(e.target.value)}
-                autoComplete="off"
-                disabled={running}
-              />
-            </label>
-            <label>
-              Token da sessão (SUBJECT) — só em memória
-              <input
-                data-testid="capture-token"
-                type="password"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                autoComplete="off"
-                disabled={running}
-              />
-            </label>
-            <label>
-              device_id
-              <input
-                data-testid="capture-device-id"
-                value={deviceId}
-                onChange={(e) => setDeviceId(e.target.value)}
-                autoComplete="off"
-                disabled={running}
-              />
-            </label>
-            <label>
-              body_position
-              <select
-                data-testid="capture-body-position"
-                value={bodyPosition}
-                onChange={(e) => setBodyPosition(e.target.value as BodyPosition)}
-                disabled={running}
-              >
-                {BODY_POSITIONS.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
+        {lastError ? <p className="fg-alert" role="alert" data-testid="capture-error">{lastError}</p> : null}
+        {sensorError ? <p className="fg-alert" role="alert" data-testid="capture-sensor-error">{sensorError}</p> : null}
+
+        <div style={{ marginTop: 14 }}>
+          <TechnicalDetails testId="capture-advanced">
+            <div className="fg-capture-tabs" role="tablist" aria-label="Captura" style={{ display: "flex", gap: 8, marginTop: 4 }}>
+              <button type="button" role="tab" aria-selected={tab === "main"} data-testid="capture-tab-main" className={tab === "main" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("main")}>
+                {t("capture.tab.main")}
+              </button>
+              <button type="button" role="tab" aria-selected={tab === "live"} data-testid="capture-tab-live" className={tab === "live" ? "fg-btn fg-btn-primary" : "fg-btn fg-btn-secondary"} onClick={() => setTab("live")}>
+                {t("capture.tab.live")}
+              </button>
+            </div>
+
+            {tab === "live" && (
+              <section className="fg-section-card" data-testid="capture-live-panel" style={{ marginTop: 12 }}>
+                <h2 className="fg-card-title">{t("capture.live.chart")}</h2>
+                <LiveChart pointsRef={magRef} />
+                <p data-testid="capture-live-stats" style={{ fontWeight: 600 }}>
+                  {t("capture.live.hz")}: {hz} · {t("capture.live.impacts", { n: impactCount })} ·{" "}
+                  {lastImpactAt ? t("capture.live.last_impact", { s: Math.max(0, Math.round((nowTick - lastImpactAt) / 1000)) }) : t("capture.live.no_impact")}
+                </p>
+                <p data-testid="capture-live-wait">
+                  {t("capture.live.wait", { value: t("capture.live.no") })} ·{" "}
+                  {t("capture.live.send", {
+                    sent: queueItems.filter((i) => i.state === "delivered").length,
+                    pending: queueItems.filter((i) => i.state === "pending").length,
+                    failed: queueItems.filter((i) => i.state === "failed").length,
+                  })}
+                </p>
+                <TechnicalDetails testId="capture-live-tech">
+                  <p>{t("capture.live.tech_note")}</p>
+                  <p>Hz: {hz} · amostras: {sampleCount} · janela: {WINDOW_MS} ms · envios: {sentCount}</p>
+                  <p>último incidente: {lastIncidentId ?? "—"}</p>
+                </TechnicalDetails>
+              </section>
+            )}
+
+            <section className="fg-section-card fg-capture-section" aria-labelledby="capture-session-title">
+              <h2 id="capture-session-title" className="fg-card-title">Sessão e dispositivo</h2>
+              <div className="fg-capture-grid">
+                <label>
+                  session_id
+                  <input data-testid="capture-session-id" value={sessionId} onChange={(e) => setSessionId(e.target.value)} placeholder="session-..." autoComplete="off" disabled={running} />
+                </label>
+                <label>
+                  subject_ref
+                  <input data-testid="capture-subject-ref" value={subjectRef} onChange={(e) => setSubjectRef(e.target.value)} autoComplete="off" disabled={running} />
+                </label>
+                <label>
+                  Token da sessão (SUBJECT) — só em memória
+                  <input data-testid="capture-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" disabled={running} />
+                </label>
+                <label>
+                  device_id
+                  <input data-testid="capture-device-id" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} autoComplete="off" disabled={running} />
+                </label>
+                <label>
+                  body_position
+                  <select data-testid="capture-body-position" value={bodyPosition} onChange={(e) => setBodyPosition(e.target.value as BodyPosition)} disabled={running}>
+                    {BODY_POSITIONS.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Gateway (vazio = mesma origem)
+                  <input data-testid="capture-gateway-base" value={gatewayBase} onChange={(e) => setGatewayBase(e.target.value)} placeholder="mesma origem (CSP connect-src 'self')" autoComplete="off" disabled={running} />
+                </label>
+              </div>
+              <div className="fg-capture-actions">
+                <button type="button" className="fg-btn fg-btn-secondary" onClick={useDemoSession} disabled={running} data-testid="capture-use-demo-session">
+                  Usar sessão do /demo
+                </button>
+                <button type="button" className="fg-btn fg-btn-secondary" onClick={startSynthetic} disabled={running} data-testid="capture-simulate">
+                  Iniciar simulação SYNTHETIC
+                </button>
+              </div>
+              {sessionMsg ? <p className="fg-muted" data-testid="capture-session-msg">{sessionMsg}</p> : null}
+            </section>
+
+            <section className="fg-section-card fg-capture-section" aria-labelledby="capture-state-title">
+              <h2 id="capture-state-title" className="fg-card-title">Estado da captura</h2>
+              <dl className="fg-capture-stats">
+                <div>
+                  <dt>Fonte de sensor</dt>
+                  <dd data-testid="capture-sensor-source">{sourceLabel}</dd>
+                </div>
+                <div>
+                  <dt>Taxa efetiva (última janela)</dt>
+                  <dd><span data-testid="capture-hz">{hz.toFixed(1)}</span> Hz</dd>
+                </div>
+                <div>
+                  <dt>Amostras recebidas</dt>
+                  <dd data-testid="capture-samples">{sampleCount}</dd>
+                </div>
+                <div>
+                  <dt>Envelopes gerados</dt>
+                  <dd data-testid="capture-sent">{sentCount}</dd>
+                </div>
+                <div>
+                  <dt>Último incident_id (ack)</dt>
+                  <dd data-testid="capture-incident-id">{lastIncidentId ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Mobilidade (janelas enviadas)</dt>
+                  <dd data-testid="capture-mobility-sent">{mobilitySent}</dd>
+                </div>
+                <div>
+                  <dt>Última resposta de mobilidade</dt>
+                  <dd data-testid="capture-mobility-last">{mobilityLast ?? "—"}</dd>
+                </div>
+              </dl>
+              {heartbeatError ? <p className="fg-alert" data-testid="capture-heartbeat-error">{heartbeatError}</p> : null}
+              {mobilityError ? <p className="fg-alert" role="alert" data-testid="capture-mobility-error">{mobilityError}</p> : null}
+            </section>
+
+            <section className="fg-section-card fg-capture-section" aria-labelledby="capture-queue-title">
+              <h2 id="capture-queue-title" className="fg-card-title">Fila idempotente (local)</h2>
+              <p className="fg-muted">
+                Idempotência por (session_id, event_id); confirmação só após resposta do servidor. Chave local:
+                <code>fallguard.capture.outbox.v1</code>.
+              </p>
+              <p data-testid="capture-queue-counts">
+                entregues: {counts.delivered} · pendentes: {counts.pending} · falhas: {counts.failed}
+              </p>
+              <ul className="fg-capture-list">
+                {queueItems.slice(-8).reverse().map((it) => (
+                  <li key={`${it.session_id}|${it.event_id}`} data-testid="capture-queue-item">
+                    <code>{it.event_id}</code> — <strong>{it.state}</strong> · tentativas: {it.attempts}
+                    {it.ack?.incident_id ? ` · incidente: ${it.ack.incident_id}` : ""}
+                    {it.reason ? ` · motivo: ${it.reason}` : ""}
+                    {it.last_error ? ` · erro: ${it.last_error}` : ""}
+                  </li>
                 ))}
-              </select>
-            </label>
-            <label>
-              Gateway (vazio = mesma origem)
-              <input
-                data-testid="capture-gateway-base"
-                value={gatewayBase}
-                onChange={(e) => setGatewayBase(e.target.value)}
-                placeholder="mesma origem (CSP connect-src 'self')"
-                autoComplete="off"
-                disabled={running}
-              />
-            </label>
-          </div>
-          <div className="fg-capture-actions">
-            <button type="button" className="fg-btn fg-btn-secondary" onClick={useDemoSession} disabled={running} data-testid="capture-use-demo-session">
-              Usar sessão do /demo
-            </button>
-            {!paired && (
-              <button type="button" className="fg-btn fg-btn-primary" onClick={() => void startLive()} disabled={running} data-testid="capture-start-live">
-                Iniciar captura LIVE (sensores)
-              </button>
-            )}
-            <button type="button" className="fg-btn fg-btn-secondary" onClick={startSynthetic} disabled={running} data-testid="capture-simulate">
-              Iniciar simulação SYNTHETIC
-            </button>
-            {!paired && (
-              <button type="button" className="fg-btn fg-btn-danger" onClick={stopCapture} disabled={!running} data-testid="capture-stop">
-                Parar
-              </button>
-            )}
-          </div>
-          {sessionMsg ? <p className="fg-muted" data-testid="capture-session-msg">{sessionMsg}</p> : null}
-          {lastError ? <p className="fg-alert" role="alert" data-testid="capture-error">{lastError}</p> : null}
-          {sensorError ? <p className="fg-alert" role="alert" data-testid="capture-sensor-error">{sensorError}</p> : null}
-        </section>
-        )}
+              </ul>
+            </section>
 
-        <section className="fg-section-card fg-capture-section" aria-labelledby="capture-state-title">
-          <h2 id="capture-state-title" className="fg-card-title">
-            Estado da captura
-          </h2>
-          <p className="fg-capture-mode" data-testid="capture-mode-badge">
-            {mode ? <InputModeBadge mode={mode} verified={false} /> : <span className="fg-chip">PARADO</span>}
-            {mode === "SYNTHETIC" ? (
-              <span className="fg-muted"> SYNTHETIC — dados simulados, não são de uma pessoa real.</span>
-            ) : null}
-            {mode === "LIVE" ? (
-              <span className="fg-muted"> LIVE — sensores reais do navegador; hardware_verified=false; apenas primeiro plano.</span>
-            ) : null}
-          </p>
-          <dl className="fg-capture-stats">
-            <div>
-              <dt>Fonte de sensor</dt>
-              <dd data-testid="capture-sensor-source">{sourceLabel}</dd>
-            </div>
-            <div>
-              <dt>Taxa efetiva (última janela)</dt>
-              <dd>
-                <span data-testid="capture-hz">{hz.toFixed(1)}</span> Hz
-              </dd>
-            </div>
-            <div>
-              <dt>Amostras recebidas</dt>
-              <dd data-testid="capture-samples">{sampleCount}</dd>
-            </div>
-            <div>
-              <dt>Envelopes gerados</dt>
-              <dd data-testid="capture-sent">{sentCount}</dd>
-            </div>
-            <div>
-              <dt>Último incident_id (ack)</dt>
-              <dd data-testid="capture-incident-id">{lastIncidentId ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Mobilidade (janelas enviadas)</dt>
-              <dd data-testid="capture-mobility-sent">{mobilitySent}</dd>
-            </div>
-            <div>
-              <dt>Última resposta de mobilidade</dt>
-              <dd data-testid="capture-mobility-last">{mobilityLast ?? "—"}</dd>
-            </div>
-          </dl>
-          {heartbeatError ? <p className="fg-alert" data-testid="capture-heartbeat-error">{heartbeatError}</p> : null}
-          {mobilityError ? <p className="fg-alert" role="alert" data-testid="capture-mobility-error">{mobilityError}</p> : null}
-        </section>
-
-        <section className="fg-section-card fg-capture-section" aria-labelledby="capture-queue-title">
-          <h2 id="capture-queue-title" className="fg-card-title">
-            Fila idempotente (local)
-          </h2>
-          <p className="fg-muted">
-            Idempotência por (session_id, event_id); confirmação só após resposta do servidor. Chave local:
-            <code>fallguard.capture.outbox.v1</code>.
-          </p>
-          <p data-testid="capture-queue-counts">
-            entregues: {counts.delivered} · pendentes: {counts.pending} · falhas: {counts.failed}
-          </p>
-          <ul className="fg-capture-list">
-            {queueItems.slice(-8).reverse().map((it) => (
-              <li key={`${it.session_id}|${it.event_id}`} data-testid="capture-queue-item">
-                <code>{it.event_id}</code> — <strong>{it.state}</strong> · tentativas: {it.attempts}
-                {it.ack?.incident_id ? ` · incidente: ${it.ack.incident_id}` : ""}
-                {it.reason ? ` · motivo: ${it.reason}` : ""}
-                {it.last_error ? ` · erro: ${it.last_error}` : ""}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="fg-section-card fg-capture-section" aria-labelledby="capture-coverage-title">
-          <h2 id="capture-coverage-title" className="fg-card-title">
-            Cobertura v2 (por dispositivo / sensor / posição)
-          </h2>
-          <p>
-            Estado agregado:{" "}
-            <strong data-testid="capture-coverage-aggregate">{coverage ? coverage.aggregate : "—"}</strong>
-            {coverage ? (
-              <span className="fg-muted">
-                {" "}
-                · regra {coverage.rule_version} · avaliado em {coverage.evaluated_at}
-              </span>
-            ) : null}
-          </p>
-          {coverageError ? <p className="fg-alert" data-testid="capture-coverage-error">{coverageError}</p> : null}
-          {coverage && coverage.coverage.length > 0 ? (
-            <div className="fg-table-wrap">
-              <table className="fg-table">
-                <thead>
-                  <tr>
-                    <th>device_id</th>
-                    <th>sensor</th>
-                    <th>posição</th>
-                    <th>estado</th>
-                    <th>idade (s)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {coverage.coverage.map((c) => (
-                    <tr key={`${c.device_id}|${c.sensor}|${c.body_position}`} data-testid="capture-coverage-row">
-                      <td>{c.device_id}</td>
-                      <td>{c.sensor}</td>
-                      <td>{c.body_position}</td>
-                      <td>{c.state}</td>
-                      <td>{c.age_s == null ? "—" : c.age_s.toFixed(1)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="fg-muted" data-testid="capture-coverage-empty">
-              Sem entradas de cobertura ainda.
-            </p>
-          )}
-        </section>
+            <section className="fg-section-card fg-capture-section" aria-labelledby="capture-coverage-title">
+              <h2 id="capture-coverage-title" className="fg-card-title">Cobertura v2 (por dispositivo / sensor / posição)</h2>
+              <p>
+                Estado agregado:{" "}
+                <strong data-testid="capture-coverage-aggregate">{coverage ? coverage.aggregate : "—"}</strong>
+                {coverage ? (
+                  <span className="fg-muted"> · regra {coverage.rule_version} · avaliado em {coverage.evaluated_at}</span>
+                ) : null}
+              </p>
+              {coverageError ? <p className="fg-alert" data-testid="capture-coverage-error">{coverageError}</p> : null}
+              {coverage && coverage.coverage.length > 0 ? (
+                <div className="fg-table-wrap">
+                  <table className="fg-table">
+                    <thead>
+                      <tr>
+                        <th>device_id</th>
+                        <th>sensor</th>
+                        <th>posição</th>
+                        <th>estado</th>
+                        <th>idade (s)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {coverage.coverage.map((c) => (
+                        <tr key={`${c.device_id}|${c.sensor}|${c.body_position}`} data-testid="capture-coverage-row">
+                          <td>{c.device_id}</td>
+                          <td>{c.sensor}</td>
+                          <td>{c.body_position}</td>
+                          <td>{c.state}</td>
+                          <td>{c.age_s == null ? "—" : c.age_s.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="fg-muted" data-testid="capture-coverage-empty">Sem entradas de cobertura ainda.</p>
+              )}
+            </section>
+          </TechnicalDetails>
+        </div>
       </main>
     </div>
   );

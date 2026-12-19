@@ -138,3 +138,36 @@ Capturas do FallGuard com câmera **fake** do Chromium (sem pessoa) e dados **SY
 ![Página de Sensores com o cartão "Câmera — Sala".](screenshots/rc17-sensores-camera.png)
 
 ![Timeline do incidente com evidências v2 (Câmera — Sala e Celular) e "Sinais combinados".](screenshots/rc17-incidente-timeline.png)
+
+## v1.2 rc20 — imagens ilustrativas da landing (geradas por IA pelo PO)
+
+As 10 imagens da landing (`web/public/images/landing/`, AVIF + WebP com variantes `-sm`)
+foram **geradas por IA pelo PO** em 19/12/2026 e entregues no pacote
+`fallguard_visual_assets.zip`; somente os `production_assets/images/landing/*.webp|*.avif`
+foram copiados para o repositório (masters e `.md` do pacote não foram commitados; o PO
+informa que os arquivos não têm EXIF). São imagens **ilustrativas** de cenários fictícios,
+não fotos de pessoas reais e não comprovam uso real nem validação clínica; `how2`/`how3`
+são visualizações conceituais. Mapa slot→arquivo: `production_assets/asset-manifest.json`
+(01 hero; 02–05 Como funciona; 06–10 Casos de uso), reproduzido em `web/src/landing/images.ts`.
+A imagem da escada (`how1`) mantém o selo “experimental” e o caso 3 (relógio fora do pulso)
+indica “Watch em teste”. Mesma origem (CSP `img-src 'self'`), sem CDN.
+
+
+## v1.2 rc20 — simplificação visual e imagens ilustrativas
+
+Capturas do FallGuard com dados de teste (sem pessoa real); imagens da landing são ilustrações
+geradas por IA pelo PO:
+
+![Landing com imagens ilustrativas de IA no desktop.](screenshots/rc20-landing-desktop.png)
+
+![Landing com imagens ilustrativas de IA no celular (390 px).](screenshots/rc20-landing-mobile.png)
+
+![Diário da Dona Lúcia sem alerta no desktop.](screenshots/rc20-care-sem-alerta-desktop.png)
+
+![Diário da Dona Lúcia sem alerta no celular (390 px).](screenshots/rc20-care-sem-alerta-mobile.png)
+
+![Diário da Dona Lúcia com alerta em andamento no desktop.](screenshots/rc20-care-com-alerta-desktop.png)
+
+![Diário da Dona Lúcia com alerta em andamento no celular (390 px).](screenshots/rc20-care-com-alerta-mobile.png)
+
+![Tela simples de captura no celular (390 px).](screenshots/rc20-capture-mobile.png)

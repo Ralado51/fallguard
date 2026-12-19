@@ -88,19 +88,28 @@ test("mobile /care: reconhecer e resolver alcançáveis por toque, sem rolagem h
   await ack.tap();
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
 
-  // Resolver: input e botão alcançáveis por toque.
+  // Resolver: no painel v1.2 "Resolvido" abre o campo de motivo em linha própria; no /care v1.1
+  // o campo já está visível e o próprio botão envia.
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    const openBtn = page.getByTestId("resolve-button");
+    await openBtn.scrollIntoViewIfNeeded();
+    const openBox = (await openBtn.boundingBox())!;
+    expect(openBox.height).toBeGreaterThanOrEqual(44);
+    await openBtn.tap();
+  }
   const reason = page.getByTestId("resolve-reason");
   await reason.scrollIntoViewIfNeeded();
   await expect(reason).toBeInViewport();
   const reasonBox = (await reason.boundingBox())!;
   expect(reasonBox.height).toBeGreaterThanOrEqual(44);
   await reason.fill("resolvido no celular");
-  const resolveBtn = page.getByTestId("resolve-button");
-  await resolveBtn.scrollIntoViewIfNeeded();
-  await expect(resolveBtn).toBeEnabled();
-  const resolveBox = (await resolveBtn.boundingBox())!;
+  const confirmBtn = page.getByTestId(platform ? "resolve-confirm" : "resolve-button");
+  await confirmBtn.scrollIntoViewIfNeeded();
+  await expect(confirmBtn).toBeEnabled();
+  const resolveBox = (await confirmBtn.boundingBox())!;
   expect(resolveBox.height).toBeGreaterThanOrEqual(44);
-  await resolveBtn.tap();
+  await confirmBtn.tap();
   if ((await page.getByTestId("platform-header").count()) > 0) {
     await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
   } else {

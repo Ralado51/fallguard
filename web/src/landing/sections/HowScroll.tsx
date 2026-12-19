@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useI18n } from "../../i18n/useI18n";
-import { ImagePlaceholder } from "./placeholder";
+import { LandingImage } from "../LandingImage";
+import type { LandingSlot } from "../images";
 
 const STEPS = [
-  { title: "landing.how.1.title", body: "landing.how.1.text", slot: "landing.slot.how1", chip: "landing.how.illu.1", tone: "ok" },
-  { title: "landing.how.2.title", body: "landing.how.2.text", slot: "landing.slot.how2", chip: "landing.how.illu.2", tone: "alert" },
-  { title: "landing.how.3.title", body: "landing.how.3.text", slot: "landing.slot.how3", chip: "landing.how.illu.3", tone: "ask" },
-  { title: "landing.how.4.title", body: "landing.how.4.text", slot: "landing.slot.how4", chip: "landing.how.illu.4", tone: "call" },
-] as const;
+  { title: "landing.how.1.title", body: "landing.how.1.text", slot: "how1", chip: "landing.how.illu.1", tone: "ok" },
+  { title: "landing.how.2.title", body: "landing.how.2.text", slot: "how2", chip: "landing.how.illu.2", tone: "alert" },
+  { title: "landing.how.3.title", body: "landing.how.3.text", slot: "how3", chip: "landing.how.illu.3", tone: "ask" },
+  { title: "landing.how.4.title", body: "landing.how.4.text", slot: "how4", chip: "landing.how.illu.4", tone: "call" },
+] as const satisfies ReadonlyArray<{ slot: LandingSlot; [k: string]: unknown }>;
 const N = STEPS.length;
 const CHIP_TONE: Record<string, string> = {
   ok: "bg-resolved-soft text-resolved",
@@ -26,12 +27,21 @@ function useFrameOpacity(p: MotionValue<number>, i: number) {
   return useTransform(p, input, output);
 }
 
-function Frame({ i, p, caption, active }: { i: number; p: MotionValue<number>; caption: string; active: number }) {
+function Frame({ i, p, slot, active }: { i: number; p: MotionValue<number>; slot: LandingSlot; active: number }) {
+  const { t } = useI18n();
   const opacity = useFrameOpacity(p, i);
   const scale = useTransform(opacity, [0, 1], [0.92, 1]);
   return (
     <motion.div className="absolute inset-0 rounded-[40px] overflow-hidden" style={{ opacity, scale }} data-testid={`how-frame-${i + 1}`} aria-hidden={active !== i}>
-      <ImagePlaceholder caption={caption} className="size-full rounded-[40px]" />
+      <LandingImage slot={slot} className="rounded-[40px]" />
+      {slot === "how1" && (
+        <span
+          data-testid="how1-experimental"
+          className="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-[13px] leading-4 font-semibold text-primary-strong shadow-[0_8px_20px_rgba(5,43,46,0.18)]"
+        >
+          {t("landing.how.1.badge")}
+        </span>
+      )}
     </motion.div>
   );
 }
@@ -68,9 +78,9 @@ export function HowScroll() {
               <circle cx="98" cy="50" r="1.1" fill="currentColor" />
             </motion.svg>
             <motion.div className="relative aspect-square w-full" style={reduce ? undefined : { rotateY, rotateX, rotateZ, y: lift, transformStyle: "preserve-3d" }}>
-              <div className="absolute inset-0 rounded-[40px] bg-white shadow-[0_40px_80px_-20px_rgba(74,44,130,0.35)]" />
+              <div className="absolute inset-0 rounded-[40px] bg-white shadow-[0_40px_80px_-20px_rgba(13,92,97,0.28)]" />
               {STEPS.map((s, i) => (
-                <Frame key={s.title} i={i} p={reduce ? scrollYProgress : p} caption={t(s.slot)} active={active} />
+                <Frame key={s.title} i={i} p={reduce ? scrollYProgress : p} slot={s.slot} active={active} />
               ))}
               <div className="absolute inset-0 rounded-[40px] ring-1 ring-[rgba(0,0,0,0.05)]" />
             </motion.div>

@@ -11,37 +11,48 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   }, [SESSION_KEY, JSON.stringify(s), lang === "en" ? "en" : "pt-BR"] as const);
   await page.goto("/care");
   const L = lang === "en"
-    ? { title: "Diary of the accompanied person (fictitious)", help: "Ask for help (test, no sensors)", ack: "Acknowledge alert", resolve: "Record resolution", placeholder: "Resolution reason (test)", resolved: "Resolved" }
-    : { title: "Diário da pessoa acompanhada (fictícia)", help: "Pedir ajuda (teste, sem sensores)", ack: "Reconhecer alerta", resolve: "Registrar resolução", placeholder: "Motivo da resolução (teste)", resolved: "Resolvido" };
+    ? { title: "Dona Lúcia's Diary", helpTitle: "Dona Lúcia asked for help (test)", ack: "I saw the alert", acked: "Alert acknowledged", resolveOpen: "Resolved", resolve: "Record resolution", resolved: "Resolved", footer: "Prototype · test data · does not replace 192.", person: "fictitious person" }
+    : { title: "Diário da Dona Lúcia", helpTitle: "Dona Lúcia pediu ajuda (teste)", ack: "Vi o alerta", acked: "Alerta reconhecido", resolveOpen: "Resolvido", resolve: "Registrar resolução", resolved: "Resolvido", footer: "Protótipo · dados de teste · não substitui o 192.", person: "pessoa fictícia" };
   await expect(page.getByRole("heading", { name: L.title })).toBeVisible();
+  await expect(page.getByTestId("platform-person-note")).toHaveText(L.person);
   await expect(page.getByTestId("platform-header")).toBeVisible();
+  await expect(page.getByTestId("platform-test-banner")).toContainText(lang === "en" ? "TEST MODE" : "MODO TESTE");
   await page.getByTestId("switch-session").click();
   await expect(page.getByTestId("session-valid-until")).toContainText(lang === "en" ? "Valid until" : "Válida até");
   await page.getByTestId("switch-session").click();
   await expect(page.getByTestId("diary")).toBeVisible();
   await expect(page.getByTestId("diary-empty")).toBeVisible();
-  // Alerta de teste (pedido manual) → Reconhecer → Resolver → aparece no dia de hoje.
+  // Alerta de teste (pedido manual) → "Vi o alerta" → "Resolvido" (abre motivo em linha própria) → aparece no dia de hoje.
   await page.getByTestId("manual-help").click();
   await expect(page.getByTestId("active-alert")).toBeVisible();
-  await expect(page.getByTestId("active-alert")).toContainText(lang === "en" ? "Help request (test) · awaiting someone to acknowledge" : "Pedido de ajuda (teste) · aguardando alguém reconhecer");
+  await expect(page.getByTestId("active-alert")).toContainText(L.helpTitle);
   await expect(page.getByTestId("diary-entry").first()).toBeVisible();
-  await expect(page.getByTestId("ack-button")).toBeVisible({ timeout: 10_000 });
-  await page.getByTestId("ack-button").click();
-  await expect(page.getByTestId("active-alert")).toContainText(lang === "en" ? "Acknowledged · awaiting resolution" : "Reconhecido · aguardando resolução");
-  await page.getByTestId("resolve-reason").fill("teste e2e");
+  const ack = page.getByTestId("ack-button");
+  await expect(ack).toBeVisible({ timeout: 10_000 });
+  await expect(ack).toHaveText(L.ack);
+  await ack.click();
+  await expect(page.getByTestId("active-alert")).toContainText(L.acked);
+  // "Resolvido" abre o campo de motivo em linha própria; o envio é o botão de confirmar.
+  await expect(page.getByTestId("resolve-reason")).toHaveCount(0);
   await page.getByTestId("resolve-button").click();
+  await expect(page.getByTestId("resolve-button")).toHaveText(L.resolveOpen);
+  await page.getByTestId("resolve-reason").fill("teste e2e");
+  await page.getByTestId("resolve-confirm").click();
   await expect(page.getByTestId("active-alert")).toHaveCount(0);
   const today = await page.getByTestId("diary-entry").first();
   await expect(today).toContainText(L.resolved);
   await expect(page.getByTestId("diary-empty")).toHaveCount(0);
-  // Filtros e contagem real.
-  // Pedido de ajuda conta como alerta no filtro e no cartão do dia (mesma fonte).
+  // Filtros como chips: Todos · Quedas (vermelho) · Pedido de ajuda (âmbar) · Sem cobertura (cinza).
+  await expect(page.getByTestId("diary-filter-all")).toContainText("1");
   await expect(page.getByTestId("diary-filter-help")).toContainText("1");
-  await expect(page.getByTestId("diary-filter-alerts")).toContainText("1");
+  await expect(page.getByTestId("diary-filter-alerts")).toContainText("0");
+  await expect(page.getByTestId("diary-filter-nocov")).toBeVisible();
   await expect(page.getByTestId(`diary-day-${new Date().toLocaleDateString("sv-SE")}`)).toContainText("1");
   await page.getByTestId("diary-filter-alerts").click();
-  await expect(page.getByTestId("diary-entry").first()).toBeVisible();
+  await expect(page.getByTestId("diary-entry")).toHaveCount(0);
   await page.getByTestId("diary-filter-help").click();
+  await expect(page.getByTestId("diary-entry").first()).toBeVisible();
+  await page.getByTestId("diary-filter-all").click();
   await expect(page.getByTestId("diary-entry").first()).toBeVisible();
   await page.getByTestId("diary-view-timeline").click();
   await expect(page.getByTestId("diary-entries")).toBeVisible();
@@ -50,7 +61,7 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   await expect(page).toHaveURL(/\/incidents\//);
   await expect(page.getByTestId("incident-cycle")).toBeVisible();
   await expect(page.getByTestId("cycle-resolved")).toHaveAttribute("data-reached", "true");
-  await expect(page.getByTestId("platform-footer")).toContainText(lang === "en" ? "Test data. Does not replace 192." : "Dados de teste. Não substitui o 192.");
+  await expect(page.getByTestId("platform-footer")).toContainText(L.footer);
 }
 
 test("plataforma pt-BR: Entrar → Diário → alerta de teste → Reconhecer → Resolver → aparece no dia de hoje", async ({ page, request }) => {

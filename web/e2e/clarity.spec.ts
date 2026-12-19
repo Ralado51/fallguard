@@ -56,7 +56,7 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   const platform = (await page.getByTestId("platform-header").count()) > 0;
   if (platform) {
     await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
-    await expect(page.getByTestId("active-alert")).toContainText("Possível queda (teste) · aguardando alguém reconhecer");
+    await expect(page.getByTestId("active-alert")).toContainText("Possível queda com Dona Lúcia (teste)");
     await page.getByTestId("incident-page-link").click();
     await expect(page).toHaveURL(new RegExp(`/incidents/${incidentId}`));
   } else {
@@ -122,7 +122,7 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   await expect(page.getByTestId("spike-steps")).toContainText("Escolha um vídeo");
   await page.goto("/capture.html");
   await expect(page.getByTestId("capture-intro")).toContainText("sensores de movimento do celular");
-  await expect(page.getByTestId("capture-steps")).toContainText("mantenha a tela aberta");
+  await expect(page.getByTestId("capture-steps")).toContainText("Deixe a tela ligada");
 });
 
 test("clareza en: frases e instruções em inglês nas rotas principais", async ({ page, request }) => {

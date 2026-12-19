@@ -20,11 +20,11 @@ test("rc16: pedido de ajuda enfileira aviso SIMULADO e o Diário/incidente mostr
   await expect(alert).toBeVisible();
   const status = alert.getByTestId("notification-status");
   await expect(status).toBeVisible();
-  await expect(status).toContainText("Aviso fora da tela:");
-  await expect(status).toContainText("Simulado (nenhum envio real)");
-  await expect(status).toContainText("simulado");
-  // O worker assíncrono processa o aviso: na fila → enviado (nunca recebido/reconhecido).
-  await expect(status).toContainText("enviado", { timeout: 10_000 });
+  await expect(status).toContainText("Aviso por e-mail:");
+  await expect(status).toContainText("simulado (nenhum envio real)");
+  // O worker assíncrono processa o aviso: na fila → enviado (simulado); nunca recebido/reconhecido.
+  await expect(status.getByTestId("notification-item")).toHaveAttribute("data-status", "SENT", { timeout: 10_000 });
+  await expect(status).toContainText("simulado (nenhum envio real)");
   await expect(status).toContainText("Enviado não significa recebido nem reconhecido.");
   await expect(status).not.toContainText(s.token);
   await expect(status).not.toContainText(s.caregiver_token);
@@ -40,7 +40,7 @@ test("rc16: pedido de ajuda enfileira aviso SIMULADO e o Diário/incidente mostr
   await expect(page).toHaveURL(/\/incidents\//);
   const incStatus = page.getByTestId("notification-status");
   await expect(incStatus).toBeVisible();
-  await expect(incStatus).toContainText("Simulado (nenhum envio real)");
-  await expect(incStatus).toContainText("enviado");
+  await expect(incStatus).toContainText("Aviso por e-mail:");
+  await expect(incStatus).toContainText("simulado (nenhum envio real)");
   await expect(incStatus).toContainText("Enviado não significa recebido nem reconhecido.");
 });

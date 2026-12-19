@@ -154,10 +154,16 @@ test("/care: teclado, foco visível, alertas aria-live e contraste", async ({ pa
   await page.getByTestId("ack-button").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    // "Resolvido" abre o campo de motivo em linha própria; confirmar envia.
+    await page.getByTestId("resolve-button").focus();
+    await page.keyboard.press("Enter");
+  }
   const reason = page.getByTestId("resolve-reason");
   await reason.focus();
   await page.keyboard.type("teste por teclado");
-  await page.getByTestId("resolve-button").focus();
+  await page.getByTestId(platform ? "resolve-confirm" : "resolve-button").focus();
   await page.keyboard.press("Enter");
   if ((await page.getByTestId("platform-header").count()) > 0) {
     await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");

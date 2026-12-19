@@ -32,7 +32,7 @@ export function filterCounts(incidents: Incident[], days: string[]): Record<Diar
   const incs = incidents.filter((i) => days.includes(dayKey(i.created_at)));
   return {
     all: incs.length,
-    alerts: incs.length,
+    alerts: incs.filter((i) => !isHelpIncident(i)).length,
     nocov: incs.filter(isNoCoverageIncident).length,
     help: incs.filter(isHelpIncident).length,
   };
@@ -40,7 +40,9 @@ export function filterCounts(incidents: Incident[], days: string[]): Record<Diar
 export function dayEntries(incidents: Incident[], day: string, filter: DiaryFilter): Incident[] {
   return incidents
     .filter((i) => dayKey(i.created_at) === day)
-    .filter((i) => (filter === "nocov" ? isNoCoverageIncident(i) : filter === "help" ? isHelpIncident(i) : true));
+    .filter((i) =>
+      filter === "nocov" ? isNoCoverageIncident(i) : filter === "help" ? isHelpIncident(i) : filter === "alerts" ? !isHelpIncident(i) : true,
+    );
 }
 export function alertTitleKey(inc: Incident): string {
   if (inc.status === "ACKNOWLEDGED") return "platform.alert.acknowledged";
