@@ -21,7 +21,7 @@ Arquivos:
 
 ## O que sobe
 
-- `db` — PostgreSQL 16 (dados efêmeros; sessões expiram e são apagadas em ≤ 24 h).
+- `db` — PostgreSQL 16 (dados efêmeros; sessões expiram conforme `FG_SESSION_TTL_HOURS`, padrão 24 h, e são apagadas).
 - `backend` — FastAPI (`deploy/Dockerfile.backend`), migrações aplicadas na subida.
 - `web` — build estático Vite + Caddy com HTTPS automático (`deploy/Dockerfile.web`),
   proxy same-origin `/v1/*` com SSE sem buffer, fallback SPA para `/demo`, `/monitor`,

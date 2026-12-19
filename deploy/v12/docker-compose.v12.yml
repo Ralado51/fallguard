@@ -1,0 +1,11 @@
+# FallGuard v1.2 — override exclusivo do projeto fallguard-v12 (rc14).
+# Uso (junto com o compose base e o override do Traefik):
+#   docker compose -p fallguard-v12 -f deploy/docker-compose.yml \
+#     -f deploy/docker-compose.traefik.yml -f deploy/v12/docker-compose.v12.yml \
+#     --env-file /etc/fallguard-v12/deploy.env ...
+# A v1.1 NÃO usa este arquivo: o compose da v1.1 continua sem FG_SESSION_TTL_HOURS.
+services:
+  backend:
+    environment:
+      # Validade da sessão demo em horas (padrão do backend: 24; v1.2 usa 720 no deploy.env).
+      FG_SESSION_TTL_HOURS: "${FG_SESSION_TTL_HOURS:-24}"

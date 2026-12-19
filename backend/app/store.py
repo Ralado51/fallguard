@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import os
 import secrets
 import uuid
 from dataclasses import dataclass, field
@@ -28,8 +30,45 @@ from .coverage import CoveragePolicy, LastHeartbeat, coverage_report
 from .models import EvidenceIn, EvidenceRecord, HeartbeatIn, Incident, TimelineEntry
 from .validation import VALIDATION_VERSION
 
-SESSION_TTL = timedelta(hours=24)  # limpeza em até 24 h (PRD §10)
+DEFAULT_SESSION_TTL_HOURS = 24
+MIN_SESSION_TTL_HOURS = 1
+MAX_SESSION_TTL_HOURS = 720
+SESSION_TTL = timedelta(hours=DEFAULT_SESSION_TTL_HOURS)  # padrão; create_session usa FG_SESSION_TTL_HOURS
 CANDIDATE_KINDS = fusion.CANDIDATE_KINDS
+
+logger = logging.getLogger(__name__)
+
+
+def session_ttl_hours() -> int:
+    """Validade da sessão demo: FG_SESSION_TTL_HOURS (padrão 24; 1..720).
+
+    Valor inválido ou fora dos limites cai no padrão 24 h com aviso no log. Variável
+    ausente ou vazia mantém o padrão silenciosamente (v1.1 inalterada).
+    """
+    raw = os.environ.get("FG_SESSION_TTL_HOURS")
+    if raw is None or not raw.strip():
+        return DEFAULT_SESSION_TTL_HOURS
+    try:
+        hours = int(raw.strip())
+    except ValueError:
+        logger.warning(
+            "FG_SESSION_TTL_HOURS inválido (%r); usando padrão de %s h", raw, DEFAULT_SESSION_TTL_HOURS
+        )
+        return DEFAULT_SESSION_TTL_HOURS
+    if not (MIN_SESSION_TTL_HOURS <= hours <= MAX_SESSION_TTL_HOURS):
+        logger.warning(
+            "FG_SESSION_TTL_HOURS fora dos limites (%r; %s..%s); usando padrão de %s h",
+            raw,
+            MIN_SESSION_TTL_HOURS,
+            MAX_SESSION_TTL_HOURS,
+            DEFAULT_SESSION_TTL_HOURS,
+        )
+        return DEFAULT_SESSION_TTL_HOURS
+    return hours
+
+
+def session_ttl() -> timedelta:
+    return timedelta(hours=session_ttl_hours())
 
 
 def _sha256(s: str) -> str:
@@ -73,7 +112,7 @@ class Store(AlertsMixin, IncidentsMixin, FusionMixin):
             subject_ref=f"subject-demo-{secrets.token_hex(4)}",
             token_hash=_sha256(token),
             created_at=now,
-            expires_at=now + SESSION_TTL,
+            expires_at=now + session_ttl(),
             caregiver_token_hash=_sha256(caregiver_token),
         )
         with self.pool.connection() as conn:
@@ -168,7 +207,7 @@ class Store(AlertsMixin, IncidentsMixin, FusionMixin):
             return conn.execute("DELETE FROM sessions WHERE session_id = %s", (session_id,)).rowcount == 1
 
     def purge_expired(self) -> int:
-        """Apaga sessões expiradas e todos os seus dados (PRD §10: limpeza em até 24 h)."""
+        """Apaga sessões expiradas e todos os seus dados (PRD §10: limpeza periódica)."""
         with self.pool.connection() as conn:
             return conn.execute("DELETE FROM sessions WHERE expires_at <= now()").rowcount
 

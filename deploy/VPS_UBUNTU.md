@@ -161,7 +161,7 @@ sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fa
 sudo docker compose -p fallguard -f deploy/docker-compose.yml --env-file /etc/fallguard/deploy.env down -v
 ```
 
-- Sem backup: o banco é descartável por desenho (sessões expiram e são apagadas em ≤ 24 h).
+- Sem backup: o banco é descartável por desenho (sessões expiram conforme `FG_SESSION_TTL_HOURS`, padrão 24 h, e são apagadas).
 - Os volumes `caddy_data`/`caddy_config` guardam certificados e configuração do Caddy.
 - Atualize o Docker regularmente (`apt-get upgrade`) e restrinja o acesso SSH.
 - Rate limiting é por IP e em memória (instância única); ver `docs/LIMITATIONS.md`.
