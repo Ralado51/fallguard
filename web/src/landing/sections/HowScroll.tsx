@@ -142,7 +142,7 @@ export function HowScroll() {
   }
 
   return (
-    <section ref={ref} id="como-funciona" className="relative bg-white" style={{ height: `${N * 90 + 40}vh` }}>
+    <section ref={ref} id="como-funciona" className="relative bg-white" style={{ height: "200vh" }}>
       <div className="sticky top-0 flex min-h-screen flex-col justify-center gap-10 overflow-hidden px-4 py-16 md:px-10 lg:px-16">
         <div className="mx-auto flex w-full max-w-[1312px] flex-col gap-3">
           <span className="text-[13px] leading-4 font-semibold tracking-[0.1em] text-primary-strong uppercase">{t("landing.how.eyebrow")}</span>

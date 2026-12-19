@@ -1,3 +1,4 @@
+/** rc23: cabeçalho largo (fundo branco) no padrão do painel de referência, com dados do FallGuard. */
 import { useEffect, useState } from "react";
 import { createIsolatedSession, loadSession, type DemoSession, type V2Coverage } from "../api";
 import { useI18n } from "../i18n/useI18n";
@@ -6,7 +7,19 @@ import { SensorModal } from "../ui/SensorModal";
 import { formatValidUntil } from "../ui/sessionValidity";
 import { aggregateDot, humanDevice, humanSensor, stateLabel } from "./human";
 
-export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { session: DemoSession | null; v2Coverage: V2Coverage | null; onHelp?: () => void; onReset?: () => void }) {
+export function PlatformHeader({
+  session,
+  v2Coverage,
+  onHelp,
+  onReset,
+  active = "care",
+}: {
+  session: DemoSession | null;
+  v2Coverage: V2Coverage | null;
+  onHelp?: () => void;
+  onReset?: () => void;
+  active?: "care" | "insights";
+}) {
   const { t, lang } = useI18n();
   const [cur, setCur] = useState<DemoSession | null>(session ?? loadSession());
   const [menu, setMenu] = useState(false);
@@ -26,29 +39,35 @@ export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { sessi
       const s = await createIsolatedSession();
       setCur(s);
       setMenu(false);
-      window.location.assign("/care");
+      window.location.assign(active === "insights" ? "/insights" : "/care");
     } finally {
       setBusy(false);
     }
   };
+  const tabClass = (on: boolean) =>
+    `rounded-full px-3.5 py-2 text-[15px] leading-5 font-medium transition-colors ${on ? "bg-ink text-white" : "text-ink-muted hover:text-ink"}`;
   return (
-    <header className="sticky top-0 z-30 border-b border-rule bg-[rgba(255,255,255,0.95)] backdrop-blur" data-testid="platform-header">
+    <header className="sticky top-0 z-30 border-b border-rule bg-white" data-testid="platform-header">
       <div className="border-b border-rule bg-paper px-3 py-1 text-center text-[11px] leading-4 font-semibold tracking-[0.04em] text-ink-muted" data-testid="platform-test-banner">
         {t("banner.test.short")}
       </div>
-      <div className="mx-auto flex max-w-[1280px] flex-nowrap items-center gap-2 px-3 py-2.5 md:gap-4 md:px-8">
-        <a href="/" className="flex shrink-0 items-center gap-2 text-[18px] leading-6 font-bold tracking-[-0.02em] text-ink">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:px-8 md:py-[14px] lg:flex-nowrap lg:gap-x-8 lg:px-16">
+        <a href="/" className="flex shrink-0 items-center gap-2 text-[19px] leading-6 font-bold tracking-[-0.02em] text-ink" aria-label="FallGuard">
           <img src="/logo.svg" alt="" width={26} height={26} />
-          <span className="hidden flex-col leading-tight md:flex">
+          <span className="flex flex-col leading-tight">
             <span>FallGuard</span>
-            <span className="fg-brand-sub font-normal" style={{ fontSize: 11 }}>{t("brand.subtitle")}</span>
+            <span className="fg-brand-sub hidden font-normal md:block" style={{ fontSize: 11 }}>{t("brand.subtitle")}</span>
           </span>
         </a>
-        <nav aria-label={t("nav.aria")} className="hidden items-center gap-1 md:flex">
-          <a href="/care" className="rounded-full bg-primary-soft px-3 py-1.5 text-[14px] font-semibold text-primary-strong" data-testid="platform-tab-panel">{t("platform.tab.panel")}</a>
-          <a href="/care#mobilidade" className="hidden rounded-full px-3 py-1.5 text-[14px] font-medium text-ink-muted hover:text-ink md:inline-block" data-testid="platform-tab-mobility">{t("platform.tab.mobility")}</a>
+        <nav aria-label={t("nav.aria")} className="flex flex-1 items-center gap-1.5">
+          <a href="/care" className={tabClass(active === "care")} aria-current={active === "care" ? "page" : undefined} data-testid="platform-tab-panel">
+            {t("platform.tab.diary")}
+          </a>
+          <a href="/insights" className={tabClass(active === "insights")} aria-current={active === "insights" ? "page" : undefined} data-testid="platform-tab-insights">
+            {t("platform.tab.insights")}
+          </a>
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
           {cur && (
             <SensorModal
               session={cur}
@@ -63,31 +82,38 @@ export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { sessi
               <span className="sr-only">{t("nav.session.current", { name: shortName })}</span>
               <button
                 type="button"
-                className="flex shrink-0 items-center gap-1 rounded-full border border-rule bg-paper px-2.5 py-1.5 text-[12px] font-semibold whitespace-nowrap text-ink md:px-3 md:text-[14px]"
+                className="flex shrink-0 items-center gap-2 rounded-full border border-rule bg-white py-1 pr-3 pl-1 text-left transition-colors hover:bg-paper"
                 data-testid="switch-session"
                 aria-expanded={menu}
+                aria-haspopup="menu"
                 onClick={() => setMenu((v) => !v)}
               >
-                {t("platform.chip.caregiver")}
+                <span aria-hidden="true" className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-[14px] leading-[18px] font-semibold text-ink">C</span>
+                <span className="hidden flex-col leading-tight sm:flex">
+                  <span className="text-[14px] leading-[18px] font-medium text-ink">{t("platform.chip.caregiver_name")}</span>
+                  <span className="text-[12px] leading-4 text-ink-muted">{t("platform.chip.caregiver_relation")}</span>
+                </span>
               </button>
               {menu && (
-                <div className="absolute right-0 z-40 mt-2 flex w-[min(360px,calc(100vw-32px))] flex-col gap-2 rounded-xl border border-rule bg-white p-3 shadow-lg" data-testid="switch-session-panel">
+                <div className="absolute right-0 z-40 mt-2 flex w-[min(360px,calc(100vw-32px))] flex-col gap-2 rounded-xl border border-rule bg-white p-3 shadow-lg" data-testid="switch-session-panel" role="menu">
                   <button type="button" className="rounded-lg border border-rule px-3 py-2 text-left text-[14px]" data-testid="switch-continue" onClick={() => setMenu(false)}>
                     {t("nav.session.continue")}
                   </button>
                   <button type="button" className="rounded-lg bg-primary-strong px-3 py-2 text-left text-[14px] font-semibold text-white" data-testid="switch-new" onClick={() => void createNew()} disabled={busy}>
-                    {t("nav.session.new")}
+                    {t("platform.menu.switch")}
                   </button>
                   <button type="button" className="rounded-lg border border-rule px-3 py-2 text-left text-[14px]" data-testid="menu-manual-help" onClick={() => { setMenu(false); onHelp?.(); }}>
                     {t("platform.menu.help")}
                   </button>
-                  <button type="button" className="rounded-lg border border-rule px-3 py-2 text-left text-[14px]" data-testid="care-reset" onClick={() => { setMenu(false); onReset?.(); }}>
-                    {t("platform.menu.reset")}
-                  </button>
-                  <p className="text-[12px] text-ink-muted" data-testid="session-valid-until">
+                  {onReset && (
+                    <button type="button" className="rounded-lg border border-rule px-3 py-2 text-left text-[14px]" data-testid="care-reset" onClick={() => { setMenu(false); onReset?.(); }}>
+                      {t("platform.menu.reset")}
+                    </button>
+                  )}
+                  <p className="text-[12px] text-ink-muted" style={{ color: "var(--color-ink-muted)" }} data-testid="session-valid-until">
                     {t("platform.session.valid_until", { when: formatValidUntil(cur.expires_at, lang) })}
                   </p>
-                  <p className="text-[12px] text-ink-muted">{t("nav.session.current", { name: shortName })}</p>
+                  <p className="text-[12px]" style={{ color: "var(--color-ink-muted)" }}>{t("nav.session.current", { name: shortName })}</p>
                 </div>
               )}
             </div>

@@ -12,11 +12,13 @@ export function SensorModal({
   label,
   dotColor,
   devices,
+  testId = "sensor-modal-open",
 }: {
   session: DemoSession;
   label?: string;
   dotColor?: string;
   devices?: Array<{ name: string; state: string }>;
+  testId?: string;
 }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
@@ -111,7 +113,7 @@ export function SensorModal({
         ref={openerRef}
         type="button"
         className="fg-btn fg-btn-secondary"
-        data-testid="sensor-modal-open"
+        data-testid={testId}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >

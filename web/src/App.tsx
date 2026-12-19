@@ -7,6 +7,7 @@ import { IncidentPage } from "./incidents/IncidentPage";
 import { MonitorPage } from "./monitor/MonitorPage";
 import { PlatformCarePage } from "./platform/PlatformCarePage";
 import { PlatformIncidentPage } from "./platform/PlatformIncidentPage";
+import { InsightsPage } from "./platform/InsightsPage";
 import { SensorsPage } from "./platform/SensorsPage";
 import { useI18n } from "./i18n/useI18n";
 import { applyRouteMeta } from "./ui/routeMeta";
@@ -22,6 +23,7 @@ export default function App() {
   }, [rawPath, lang]);
   const path = rawPath;
   if (path === "/care") return V12_UX ? <PlatformCarePage /> : <CarePage />;
+  if (path === "/insights") return V12_UX ? <InsightsPage /> : <HomePage />;
   if (path === "/sensors") return <SensorsPage />;
   if (path === "/demo") return <DemoPage />;
   if (path === "/monitor") return <MonitorPage />;

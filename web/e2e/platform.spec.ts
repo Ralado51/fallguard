@@ -139,7 +139,7 @@ test("rc21 /care: detalhes do aviso abaixo dos botões, plural PT/EN e regra de 
   const dayCard = page.getByTestId(`diary-day-${today}`);
   await expect(dayCard).toContainText("alerta");
   await expect(dayCard).not.toContainText("alertas");
-  await expect(page.getByTestId("diary")).toContainText("1 alerta e 0 períodos sem cobertura na semana");
+  await expect(page.getByTestId("diary-week-caption")).toContainText("1 alerta e 0 períodos sem cobertura na semana");
 
   // "Ver detalhes técnicos" do aviso fica abaixo dos botões "Vi o alerta"/"Resolvido".
   const ack = page.getByTestId("ack-button");
@@ -162,9 +162,9 @@ test("rc21 /care: detalhes do aviso abaixo dos botões, plural PT/EN e regra de 
   // (o segundo pedido cria outro incidente; o cartão do dia passa a 2)
   await expect(page.getByTestId("diary-entry")).toHaveCount(2);
   await expect(dayCard).toContainText("alertas");
-  await expect(page.getByTestId("diary")).toContainText("2 alertas e 0 períodos sem cobertura na semana");
+  await expect(page.getByTestId("diary-week-caption")).toContainText("2 alertas e 0 períodos sem cobertura na semana");
   await page.getByTestId("language-switcher").selectOption("en");
-  await expect(page.getByTestId("diary")).toContainText("2 alerts and 0 no-coverage periods this week");
+  await expect(page.getByTestId("diary-week-caption")).toContainText("2 alerts and 0 no-coverage periods this week");
   await expect(page.getByTestId(`diary-day-${today}`)).toContainText("alerts");
 
   // Regra de mobilidade só em Ver detalhes técnicos do cartão.

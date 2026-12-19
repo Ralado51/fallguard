@@ -213,6 +213,12 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   await expect(page.getByTestId("incident-page-status")).toBeVisible({ timeout: 10_000 });
   await checkRoute(page, testInfo, "incident", "Timeline (append-only)");
 
+  if (platformCare) {
+    await page.goto("/insights");
+    await expect(page.getByTestId("insights-page")).toBeVisible({ timeout: 10_000 });
+    await checkRoute(page, testInfo, "insights", "Insights da Dona Lúcia");
+  }
+
   // 6) /benchmark
   await page.goto("/benchmark");
   await expect(page.getByTestId("benchmark-table")).toBeVisible({ timeout: 10_000 });

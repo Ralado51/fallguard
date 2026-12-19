@@ -180,3 +180,19 @@ Capturas da landing em 1920 px e 2560 px (imagens ilustrativas geradas por IA pe
 ![Landing em 1920 px com seções visíveis e "Como funciona" sincronizado.](screenshots/rc21-landing-1920.png)
 
 ![Landing em 2560 px com seções visíveis e "Como funciona" sincronizado.](screenshots/rc21-landing-2560.png)
+
+## v1.2 rc23 — plataforma portada (Diário + Insights)
+
+Capturas do FallGuard em 1920 px e 390 px (dados de teste; sem pessoa real):
+
+![Diário da Dona Lúcia em 1920 px.](screenshots/rc23-care-1920.png)
+
+![Diário da Dona Lúcia em 390 px.](screenshots/rc23-care-390.png)
+
+![Insights da Dona Lúcia em 1920 px.](screenshots/rc23-insights-1920.png)
+
+![Insights da Dona Lúcia em 390 px.](screenshots/rc23-insights-390.png)
+
+![Captura de movimento em 1920 px.](screenshots/rc23-capture-1920.png)
+
+![Captura de movimento em 390 px.](screenshots/rc23-capture-390.png)

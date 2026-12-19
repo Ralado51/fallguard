@@ -291,13 +291,16 @@ test("captura SYNTHETIC caminhando envia janela de mobilidade e o Diário atuali
   expect(trends.windows[0].features.steps_candidate).toBeGreaterThanOrEqual(1);
   expect(trends.windows[0].features.cadence_spm).toBeGreaterThan(0);
 
-  // O cartão no Diário mostra GAIT_WINDOW_SUMMARY e ACTIVITY_SEGMENT com selo SYNTHETIC, sem F5.
+  // O cartão no Diário mostra a mobilidade em linguagem humana (sem F5); IDs/regras só nos detalhes técnicos.
   const card = care.getByTestId("mobility-card");
-  await expect(card).toContainText("GAIT_WINDOW_SUMMARY", { timeout: 15_000 });
-  await expect(card).toContainText("ACTIVITY_SEGMENT", { timeout: 15_000 });
-  await expect(card).toContainText("SYNTHETIC");
+  await expect(card).toContainText("SYNTHETIC", { timeout: 15_000 });
   await expect(card).toContainText("Passos (candidato)");
+  await expect(card).toContainText("Janela de marcha (candidato)");
   await expect(card.getByTestId("mobility-card-event").first()).toBeVisible();
+  await expect(card.getByTestId("mobility-card-tech-body")).toBeHidden();
+  await card.getByTestId("mobility-card-tech-toggle").click();
+  await expect(card.getByTestId("mobility-card-tech-body")).toContainText("GAIT_WINDOW_SUMMARY");
+  await expect(card.getByTestId("mobility-card-tech-body")).toContainText("mobility-rules-v1");
   await expect(care).toHaveURL(/\/care$/);
 
   // Parar envia a janela restante e mantém a perda de cobertura (heartbeat inativo).
