@@ -212,7 +212,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   await page.goto(`/incidents/${incId}`);
   if (platformCare) await expect(page.getByTestId("incident-human-title")).toBeVisible({ timeout: 10_000 });
   else await expect(page.getByTestId("incident-page-status")).toBeVisible({ timeout: 10_000 });
-  await checkRoute(page, testInfo, "incident", "Timeline (append-only)");
+  await checkRoute(page, testInfo, "incident", platformCare ? "Linha do tempo" : "Timeline (append-only)");
 
   if (platformCare) {
     await page.goto("/insights");

@@ -140,7 +140,7 @@ test("clareza en: frases e instruções em inglês nas rotas principais", async 
 
   await page.goto("/");
   if ((await page.getByTestId("landing-header").count()) > 0) {
-    await expect(page.getByTestId("landing-enter")).toHaveText("Enter the platform");
+    await expect(page.getByTestId("landing-enter")).toHaveText("Try the demo");
     await expect(page.getByTestId("landing-anchor-faq")).toBeVisible();
   } else {
     await expect(page.getByTestId("home-plain")).toContainText("What it is:");

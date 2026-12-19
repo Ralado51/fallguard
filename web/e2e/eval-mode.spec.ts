@@ -10,7 +10,7 @@ const SESSION_KEY = "fallguard.demoSession";
 test("um toque entra como cuidador com sessão isolada (Home e /demo) e não expõe token na URL", async ({ page }) => {
   await page.goto("/");
   const btn = page.getByTestId("landing-enter");
-  await expect(btn).toHaveText("Entrar na plataforma");
+  await expect(btn).toHaveText("Experimentar a demonstração");
   await btn.click();
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
@@ -90,7 +90,7 @@ test("modo avaliação em en e mobile sem rolagem horizontal", async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await page.goto("/");
-  await expect(page.getByTestId("landing-enter")).toHaveText("Enter the platform");
+  await expect(page.getByTestId("landing-enter")).toHaveText("Try the demo");
   const overHome = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overHome).toBeLessThanOrEqual(1);
   await page.getByTestId("landing-enter").click();
