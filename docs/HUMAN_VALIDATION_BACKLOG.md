@@ -83,3 +83,6 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc23 — operacional:** revisão visual do PO em 1920 e 390 px de `/care`, `/insights` e `/capture.html` (layout portado, contraste, semana rolável no mobile); leitor de tela/teclado em `/insights`; revisão EN (HV-10). Os Insights são agregações determinísticas no front (não há endpoint de insights no backend).
 
 - **rc24 — operacional:** revisão visual do PO em 1920 e 390 px de `/incidents/{id}`, `/spike.html`, `/insights` e `/care`; conferir em aparelho real a câmera ambiente ligada/parada e a leitura do QR; revisão EN (HV-10).
+
+
+- **rc25 — operacional:** validar no deploy v1.2 que `FG_NOTIFY_WHATSAPP_D360=1` e `FG_D360_RECIPIENTS` chegam só ao backend v1.2 (v1.1 sem elas); o envio real pelo sandbox 360dialog tem evidência do PO para o número do próprio PO; produção exige número próprio e conta empresarial (sem garantia de entrega/SLA no sandbox).

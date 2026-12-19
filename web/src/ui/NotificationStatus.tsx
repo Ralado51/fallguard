@@ -9,7 +9,7 @@ import { getIncidentNotifications, loadSession, type NotificationDelivery } from
 import { useI18n } from "../i18n/useI18n";
 import { TechnicalDetails } from "./TechnicalDetails";
 
-const CHANNEL_ORDER: NotificationDelivery["channel"][] = ["EMAIL_SMTP", "WHATSAPP_META", "SIMULATED"];
+const CHANNEL_ORDER: NotificationDelivery["channel"][] = ["EMAIL_SMTP", "WHATSAPP_D360_SANDBOX", "WHATSAPP_META", "SIMULATED"];
 
 function useIncidentNotifications(incidentId: string) {
   const [items, setItems] = useState<NotificationDelivery[] | null>(null);

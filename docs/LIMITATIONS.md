@@ -934,3 +934,17 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   fake verifica “Fonte: LIVE · webcam”, inferências > 0 e proporção do canvas.
 - **Sem verificar:** webcam real em Chrome desktop e no Galaxy neste ambiente (só câmera fake do
   Playwright); o caminho real foi endurecido conforme os sintomas relatados pelo PO.
+
+
+## rc25 — WhatsApp 360dialog sandbox (19/12/2026, `feat/v12-notify-whatsapp-d360`)
+
+- **Sandbox da 360dialog é de teste:** o adaptador `WHATSAPP_D360_SANDBOX` usa
+  `https://waba-sandbox.360dialog.io/v1/messages` com header `D360-API-KEY` por destinatário
+  (`FG_D360_RECIPIENTS="numero:chave,..."`, cada chave só envia para o próprio número). Só
+  envia para o número que registrou a chave; **sem garantia de entrega ou SLA**. Produção
+  exige número próprio e conta empresarial verificada. Evidência do PO: envio real comprovado
+  pelo sandbox para o número do próprio PO (16:03); nos testes automatizados o HTTP é mockado
+  (nenhum envio real). Chaves ficam só no ambiente do servidor e nunca aparecem em logs,
+  repositório, front, API ou `repr`; números só mascarados. `WHATSAPP_META` (Meta, erro 130497)
+  continua desligado e documentado. O texto do aviso passou a usar “Painel: <link>” no corpo
+  (mesmo conteúdo do e-mail).

@@ -185,7 +185,7 @@ export interface V2EventInfo {
 
 /** v1.2 (rc16): aviso ao cuidador fora da tela (status separado do ciclo do incidente). */
 export interface NotificationDelivery {
-  channel: "SIMULATED" | "EMAIL_SMTP" | "WHATSAPP_META";
+  channel: "SIMULATED" | "EMAIL_SMTP" | "WHATSAPP_META" | "WHATSAPP_D360_SANDBOX";
   adapter: string;
   homologation: boolean;
   recipient_masked: string;

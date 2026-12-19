@@ -11,7 +11,8 @@ separado do ciclo do incidente e **“enviado” nunca vira “recebido” nem �
 |---|---|---|---|
 | `SIMULATED` | — (padrão quando nenhum canal real está completo) | ativo | Nada sai do servidor; status `SENT` com motivo “simulado — nenhum envio real”. |
 | `EMAIL_SMTP` | `FG_NOTIFY_EMAIL=1` | desligado | Canal ativo da demo; porta 465 = SSL implícito (`SMTP_SSL`), 587 = STARTTLS (ou `FG_SMTP_TLS=ssl\|starttls`). |
-| `WHATSAPP_META` | `FG_NOTIFY_WHATSAPP=1` | desligado | **Em homologação**; Cloud API da Meta (`graph.facebook.com`). |
+| `WHATSAPP_META` | `FG_NOTIFY_WHATSAPP=1` | desligado | **Em homologação**; Cloud API da Meta (`graph.facebook.com`); erro 130497 tratado como falha. |
+| `WHATSAPP_D360_SANDBOX` | `FG_NOTIFY_WHATSAPP_D360=1` | desligado | **Sandbox oficial da 360dialog (teste)**; `FG_D360_RECIPIENTS="numero:chave,..."`. |
 
 Se a flag do canal estiver ligada mas faltar segredo, host, `phone_number_id` ou
 destinatários, o canal é ignorado com aviso no log; sem nenhum canal real completo o padrão é
@@ -35,6 +36,8 @@ FG_SMTP_TLS=                # opcional: ssl | starttls (vazio/auto escolhe pela 
 FG_NOTIFY_EMAIL_FROM=       # opcional: remetente; vazio usa FG_SMTP_USER
 FG_NOTIFY_EMAIL_TO=cuidador1@exemplo.org,cuidador2@exemplo.org
 FG_NOTIFY_WHATSAPP=0|1
+FG_NOTIFY_WHATSAPP_D360=0|1
+FG_D360_RECIPIENTS=55DDDNNNNNNNN:<chave-360dialog>,55DDDNNNNNNNN:<outra-chave>
 FG_WA_TOKEN=<segredo>
 FG_WA_PHONE_NUMBER_ID=<id do número no app da Meta>
 FG_NOTIFY_WHATSAPP_TO=+55...
@@ -118,3 +121,22 @@ padrão) — a criação do incidente não espera o envio.
 `backend/tests/test_notify_v12.py` usa adaptadores falsos (SMTP e HTTP mockados) — nenhum
 envio real: sucesso, falha SMTP, 130497, não duplicação, segredo ausente → `SIMULATED`,
 mascaramento, segredo fora de API/`repr`, v1.1 inalterada.
+
+
+## WhatsApp — sandbox oficial da 360dialog (rc25)
+
+- Ativação: `FG_NOTIFY_WHATSAPP_D360=1` e `FG_D360_RECIPIENTS="numero:chave,numero:chave"`.
+  Cada chave só envia para o próprio número (pares número↔chave); chaves são segredo e nunca
+  aparecem em repositório, logs, front, respostas da API ou `repr`; números só mascarados.
+- Requisição: `POST https://waba-sandbox.360dialog.io/v1/messages`, header `D360-API-KEY`
+  (a chave do destinatário), corpo
+  `{"messaging_product":"whatsapp","recipient_type":"individual","to":"55DDDNNNNNNNN","type":"text","text":{"body":"..."}}`.
+- Texto: mesmo do e-mail — `FallGuard (TESTE): <tipo> às <hh:mm>` (FG_NOTIFY_TZ), `Sensores:
+  <fontes>`, `Painel: <link /incidents/{id} sem token>`, `Protótipo, não aciona emergência.`
+- Envio assíncrono com timeout curto; idempotente por incidente/canal/destinatário; status
+  próprio (`QUEUED`/`SENT`/`FAILED` + motivo humano) e exibição junto do e-mail na UI
+  (“Aviso por WhatsApp: enviado”).
+- Evidência do PO: envio real comprovado pelo sandbox oficial da 360dialog para o número do
+  próprio PO (16:03). **O sandbox é de teste:** só envia para o número que registrou a chave,
+  sem garantia de entrega/SLA; produção exige número próprio e conta empresarial. O canal
+  `WHATSAPP_META` (Meta) continua desligado por padrão e documentado (erro 130497).
