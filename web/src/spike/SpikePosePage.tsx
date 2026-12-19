@@ -16,6 +16,8 @@ import { POSE_MODEL_URL, POSE_MODEL_VERSION, WASM_BASE_URL, WASM_VERSION } from 
 import { assessPoseQuality, QUALITY_RULES_VERSION, type QualityResult } from "../pose/quality";
 import { buildVisionEvidence, VisualFallDetector, type EvidenceV1, type InputMode } from "../pose/detector";
 import { ensureSession, postEvidence, sendHeartbeat, type DemoSession } from "../api";
+import { postEvidenceV2, postHeartbeatV2 } from "../capture/captureApi";
+import { consumePairingFromLocation } from "../ui/pairing";
 import { visionHeartbeatQuality } from "../pose/heartbeat";
 import { cameraErrorMessage } from "./cameraError";
 import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentity } from "../samples";
@@ -34,6 +36,8 @@ const HEARTBEAT_MS = 2000;
 /** Sem sessão (backend fora): a evidência é gerada localmente e marcada como não enviada. */
 const NO_SESSION = "no-session";
 const NO_SUBJECT = "no-subject";
+/** v1.2 rc17: câmera ambiente emite heartbeat/envelope v2 só com VITE_V12_UX=1. */
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
 
 
 type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
@@ -85,6 +89,19 @@ export function SpikePosePage() {
   const hbSeqRef = useRef(0);
   const sourceActiveRef = useRef(false);
   const [hbStatus, setHbStatus] = useState("não iniciada (nenhuma fonte ativa)");
+  // v1.2 rc17: câmera ambiente (cômodo = nome humano; pareamento pelo mesmo QR/link).
+  const [room, setRoom] = useState("");
+  const roomRef = useRef("");
+  const [paired, setPaired] = useState(false);
+  const [pairError, setPairError] = useState(false);
+  const pairingHandledRef = useRef(false);
+  const v2SeqRef = useRef(0);
+  const [v2HbStatus, setV2HbStatus] = useState("não iniciada");
+  const [v2EvStatus, setV2EvStatus] = useState("nenhuma evidência v2 enviada");
+  const deviceId = useCallback(
+    () => (roomRef.current.trim() ? `camera:${roomRef.current.trim().slice(0, 40)}` : "camera-ambiente"),
+    [],
+  );
 
   const sendBeat = useCallback((active: boolean) => {
     const s = sessionRef.current;
@@ -109,7 +126,29 @@ export function SpikePosePage() {
         setHbStatus(active ? `reportada às ${new Date().toLocaleTimeString("pt-BR")}` : "fonte parada reportada ao servidor"),
       )
       .catch((e) => setHbStatus(`FALHA ao reportar cobertura: ${String((e as Error).message)}`));
-  }, []);
+    if (V12_UX) {
+      const seq = v2SeqRef.current++;
+      const q = active ? visionHeartbeatQuality(qualityRef.current) : { state: "DEGRADED" as const, reasons: ["source_stopped"] };
+      postHeartbeatV2("", s.token, {
+        schema_version: "2.0",
+        session_id: s.session_id,
+        device_id: deviceId(),
+        device_kind: "WEBCAM",
+        body_position: "FULL_BODY",
+        sensors: [
+          { sensor: "POSE", available: true, sampling_effective_hz: null },
+          { sensor: "CAMERA", available: true, sampling_effective_hz: null },
+        ],
+        clock_state: "UNSYNCED",
+        sent_at: new Date().toISOString(),
+        sequence: seq,
+        active,
+        quality: q,
+      })
+        .then(() => setV2HbStatus(active ? "v2 reportada" : "v2 parada reportada"))
+        .catch((e) => setV2HbStatus(`FALHA v2: ${String((e as Error).message)}`));
+    }
+  }, [deviceId]);
 
   useEffect(() => {
     // Manifesto de amostras autorizadas (RF02). Sem manifesto, todo arquivo é "não verificado".
@@ -119,6 +158,26 @@ export function SpikePosePage() {
   }, []);
 
   useEffect(() => {
+    // StrictMode reexecuta efeitos no dev: o fragmento #pair= só pode ser consumido uma vez.
+    if (pairingHandledRef.current) return;
+    pairingHandledRef.current = true;
+    const pair = consumePairingFromLocation();
+    if (pair) {
+      // Pareamento pelo mesmo QR/link do SensorModal: token só em memória, sem localStorage.
+      sessionRef.current = {
+        session_id: pair.session_id,
+        subject_ref: pair.subject_ref,
+        token: pair.token,
+        caregiver_token: "",
+        expires_at: "",
+        mode: "TEST",
+      };
+      setSessionId(pair.session_id);
+      setPaired(true);
+      setSessionInfo(`${pair.session_id} (sujeito fictício ${pair.subject_ref})`);
+      return;
+    }
+    if (location.hash.startsWith("#pair=")) setPairError(true);
     ensureSession()
       .then((s) => {
         sessionRef.current = s;
@@ -128,7 +187,49 @@ export function SpikePosePage() {
       .catch((e) => setSessionInfo(`indisponível: ${String((e as Error).message)}. Evidências ficarão só locais.`));
   }, []);
 
+  /** v1.2 rc17: envelope v2 VISION (WEBCAM/FULL_BODY) junto do caminho v1. */
+  const sendV2 = useCallback((ev: EvidenceV1) => {
+    if (!V12_UX) return;
+    const s = sessionRef.current;
+    if (!s || s.session_id === NO_SESSION) return;
+    const envelope = {
+      schema_version: "2.0",
+      event_id: ev.event_id,
+      session_id: s.session_id,
+      subject_ref: s.subject_ref,
+      device_id: deviceId(),
+      device_kind: "WEBCAM",
+      body_position: "FULL_BODY",
+      source: "VISION",
+      input_mode: ev.input_mode,
+      source_id: ev.source_id || "webcam",
+      observed_at: ev.observed_at,
+      sequence: ev.sequence,
+      clock_state: "UNSYNCED",
+      clock_sync: { state: "UNSYNCED", source: "NONE" },
+      capabilities: [
+        { sensor: "POSE", available: true },
+        { sensor: "CAMERA", available: true },
+      ],
+      sampling_effective_hz: null,
+      quality: ev.quality,
+      kind: ev.kind,
+      features: ev.features as Record<string, string | number | boolean | null>,
+      refs: [],
+      detector_version: ev.detector_version,
+      provenance: { mode: ev.input_mode, ref: ev.provenance_ref, hardware_verified: false },
+    };
+    postEvidenceV2("", s.token, envelope)
+      .then((ack) =>
+        setV2EvStatus(
+          `${ack.status === "accepted" ? "aceita" : "duplicata"}${ack.incident_id ? ` → ${ack.incident_id}` : ""}`,
+        ),
+      )
+      .catch((e) => setV2EvStatus(`FALHA v2: ${String((e as Error).message)}`));
+  }, [deviceId]);
+
   const send = useCallback((ev: EvidenceV1) => {
+    sendV2(ev);
     const s = sessionRef.current;
     if (!s) {
       setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: "sem sessão (backend indisponível)" } }));
@@ -144,7 +245,7 @@ export function SpikePosePage() {
         // RF28 (experimental): guarda na fila local; confirmação só após resposta do servidor.
         enqueue(s.session_id, ev as unknown as Record<string, unknown>);
       });
-  }, [enqueue]);
+  }, [enqueue, sendV2]);
 
   /** Evidência SINTÉTICA explícita para testar o estado de entrega sem depender de detecção. */
   const sendSyntheticTest = useCallback(() => {
@@ -416,11 +517,37 @@ export function SpikePosePage() {
         <div role="status" className="fg-banner">
           MODO TESTE · protótipo experimental · sem validação clínica · nenhum incidente/alerta real
         </div>
-        <h1>FallGuard — Spike: Pose Landmarker local</h1>
-        <p className="fg-state-hero neutral" data-testid="spike-intro" style={{ fontSize: 17 }}>
+        <h1>FallGuard — {t("spike.ambient.title")}</h1>
+        <p className="fg-state-hero neutral" data-testid="ambient-instruction" style={{ fontSize: 17 }}>
+          {t("spike.ambient.instruction")}
+        </p>
+        <p className="fg-state-hero neutral" data-testid="spike-intro" style={{ fontSize: 15 }}>
           {t("spike.intro")}
         </p>
         <p data-testid="spike-steps"><strong>{t("spike.steps")}</strong></p>
+        {pairError && <p className="fg-alert" role="alert" data-testid="ambient-pair-error">{t("spike.ambient.invalid_pair")}</p>}
+        {paired && <p className="fg-muted" data-testid="ambient-paired" style={{ fontSize: 13 }}>{t("spike.ambient.paired", { session: sessionId ?? "" })}</p>}
+        <p style={{ margin: "8px 0" }}>
+          <label htmlFor="ambient-room" style={{ fontWeight: 600, marginRight: 8 }}>{t("spike.ambient.room_label")}</label>
+          <input
+            id="ambient-room"
+            data-testid="ambient-room"
+            type="text"
+            list="ambient-room-list"
+            maxLength={40}
+            placeholder={t("spike.ambient.room_placeholder")}
+            value={room}
+            onChange={(e) => {
+              setRoom(e.target.value);
+              roomRef.current = e.target.value;
+            }}
+          />
+          <datalist id="ambient-room-list">
+            {t("spike.ambient.room_suggestions").split(", ").map((r) => (
+              <option key={r} value={r} />
+            ))}
+          </datalist>
+        </p>
         <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
         <p>
           Vídeo processado apenas no navegador — zero upload de frames (verifique no DevTools &gt; aba Network).
@@ -473,6 +600,11 @@ export function SpikePosePage() {
           <video ref={videoRef} playsInline muted aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
           <canvas ref={canvasRef} data-testid="pose-canvas" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "#000" }} />
         </div>
+        {mode === "webcam" && (
+          <p data-testid="ambient-camera-indicator" role="status" style={{ fontWeight: 700, color: "var(--fg-ok, #1b6b4a)" }}>
+            {t("spike.ambient.indicator")}
+          </p>
+        )}
         <p data-testid="spike-points-only" style={{ fontWeight: 600 }}>{t("spike.points_only")}</p>
 
         {identity && (
@@ -531,6 +663,16 @@ export function SpikePosePage() {
             <dt data-testid="heartbeat-status">
               <strong>Cobertura (heartbeat VISÃO):</strong> {hbStatus}
             </dt>
+            {V12_UX && (
+              <>
+                <dt data-testid="v2-heartbeat-status">
+                  <strong>Cobertura v2 (WEBCAM, cômodo):</strong> {v2HbStatus}
+                </dt>
+                <dt data-testid="v2-evidence-status">
+                  <strong>Evidência v2 (VISION):</strong> {v2EvStatus}
+                </dt>
+              </>
+            )}
             <dt data-testid="status">
               <strong>Status:</strong> {status}
             </dt>

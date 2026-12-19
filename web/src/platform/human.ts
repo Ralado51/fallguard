@@ -4,8 +4,17 @@ export function humanDevice(kind: string, t: T): string {
   const key = kind === "ESP32_C3_MPU6050" ? "esp32" : kind === "PHONE_ANDROID" ? "phone" : kind === "WEAR_OS" ? "wear" : kind === "WEBCAM" ? "webcam" : "other";
   return t(`human.device.${key}`);
 }
+/** Nome humano do dispositivo; para a câmera ambiente inclui o cômodo ("Câmera — Sala"). */
+export function humanDeviceName(kind: string, deviceId: string, t: T): string {
+  const base = humanDevice(kind, t);
+  if (kind === "WEBCAM" && deviceId.startsWith("camera:")) {
+    const room = deviceId.slice("camera:".length).trim();
+    if (room) return `${base} — ${room}`;
+  }
+  return base;
+}
 export function humanSensor(sensor: string, t: T): string {
-  const known = ["ACCEL", "GYRO", "BARO", "VISION", "IMU"];
+  const known = ["ACCEL", "GYRO", "BARO", "VISION", "IMU", "POSE", "CAMERA"];
   return t(`human.sensor.${known.includes(sensor) ? sensor : "other"}`);
 }
 export function stateLabel(state: string, t: T): string {

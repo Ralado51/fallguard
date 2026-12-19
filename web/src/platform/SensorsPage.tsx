@@ -3,7 +3,7 @@ import { getV2Coverage, loadSession, type DemoSession, type V2Coverage } from ".
 import { useI18n } from "../i18n/useI18n";
 import { SensorModal } from "../ui/SensorModal";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
-import { humanDevice, humanSensor, relativeSeconds, stateLabel } from "./human";
+import { humanDeviceName, humanSensor, relativeSeconds, stateLabel } from "./human";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
 import "./platform.css";
@@ -68,7 +68,7 @@ export function SensorsPage() {
             const age = supported.reduce<number | null>((min, i) => (i.age_s === null ? min : min === null ? i.age_s : Math.min(min, i.age_s)), null);
             return (
               <article key={key} className="rounded-2xl border border-rule bg-white p-5" data-testid={`sensor-card-${first.device_kind}`}>
-                <h2 className="text-[20px] font-bold text-ink">{humanDevice(first.device_kind, t)}</h2>
+                <h2 className="text-[20px] font-bold text-ink">{humanDeviceName(first.device_kind, first.device_id, t)}</h2>
                 <p className="mt-1 text-[15px]">
                   <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${state === "AVAILABLE" ? "bg-resolved-soft text-resolved" : state === "DEGRADED" || state === "UNKNOWN" ? "bg-pending-soft text-pending" : "bg-urgent-soft text-urgent"}`}>
                     {stateLabel(state, t)}

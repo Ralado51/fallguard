@@ -22,7 +22,7 @@ export interface EvidenceV2Ack {
 }
 
 export interface HeartbeatV2Sensor {
-  sensor: "ACCEL" | "GYRO" | "BARO";
+  sensor: "ACCEL" | "GYRO" | "BARO" | "CAMERA" | "POSE";
   available: boolean;
   sampling_effective_hz?: number | null;
 }
@@ -31,7 +31,7 @@ export interface HeartbeatV2Body {
   schema_version: "2.0";
   session_id: string;
   device_id: string;
-  device_kind: "PHONE_ANDROID";
+  device_kind: "PHONE_ANDROID" | "WEBCAM";
   body_position: string;
   sensors: HeartbeatV2Sensor[];
   clock_state: "SYNCED" | "UNSYNCED" | "UNKNOWN";
@@ -101,7 +101,7 @@ export interface MobilityCapability {
 export interface MobilityRequest {
   session_id: string;
   device_id: string;
-  device_kind: "PHONE_ANDROID";
+  device_kind: "PHONE_ANDROID" | "WEBCAM";
   body_position: string;
   input_mode: "LIVE" | "SYNTHETIC";
   source_id: string;

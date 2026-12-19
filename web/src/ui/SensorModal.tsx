@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import type { DemoSession } from "../api";
 import { useI18n } from "../i18n/useI18n";
-import { buildPairingLink } from "./pairing";
+import { buildCameraPairingLink, buildPairingLink } from "./pairing";
 import { normalizePublicOrigin } from "./publicOrigin";
 import { formatValidUntil } from "./sessionValidity";
 
@@ -21,6 +21,7 @@ export function SensorModal({
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedCamera, setCopiedCamera] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -34,6 +35,17 @@ export function SensorModal({
       token: session.token,
       device_id: "web-capture-phone",
       body_position: "POCKET",
+    });
+  }, [session]);
+  const cameraLink = useMemo(() => {
+    const configured = normalizePublicOrigin(import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined);
+    const origin = configured || (typeof location !== "undefined" ? location.origin : "");
+    return buildCameraPairingLink(origin, {
+      session_id: session.session_id,
+      subject_ref: session.subject_ref,
+      token: session.token,
+      device_id: "camera-ambiente",
+      body_position: "FULL_BODY",
     });
   }, [session]);
   const qrSvg = useMemo(() => {
@@ -82,6 +94,14 @@ export function SensorModal({
       setCopied(true);
     } catch {
       setCopied(false);
+    }
+  };
+  const copyCamera = async () => {
+    try {
+      await navigator.clipboard.writeText(cameraLink);
+      setCopiedCamera(true);
+    } catch {
+      setCopiedCamera(false);
     }
   };
 
@@ -142,6 +162,16 @@ export function SensorModal({
               <button ref={closeRef} type="button" className="fg-btn fg-btn-secondary" data-testid="sensor-modal-close" onClick={close}>
                 {t("sensor.modal.close")}
               </button>
+            </div>
+            <div data-testid="sensor-modal-camera" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--fg-rule)" }}>
+              <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{t("sensor.modal.camera_title")}</p>
+              <p className="fg-muted" style={{ fontSize: 12, margin: "0 0 6px" }}>{t("sensor.modal.camera_hint")}</p>
+              <button type="button" className="fg-btn fg-btn-secondary" data-testid="sensor-modal-camera-copy" onClick={() => void copyCamera()}>
+                {copiedCamera ? t("sensor.modal.copied") : t("sensor.modal.camera_copy")}
+              </button>
+              <code data-testid="sensor-modal-camera-link" style={{ display: "block", marginTop: 6, fontSize: 11, wordBreak: "break-all" }}>
+                {cameraLink}
+              </code>
             </div>
             <p className="fg-muted" data-testid="sensor-modal-valid-until" style={{ fontSize: 12 }}>
               {t("sensor.modal.valid_until", { when: formatValidUntil(session.expires_at, lang) })}

@@ -1,7 +1,8 @@
 /**
  * Pareamento celular ↔ painel (modo avaliação, v1.2).
  *
- * Segurança: a sessão vai no FRAGMENTO da URL (`/capture.html#pair=...`). O fragmento não é
+ * Segurança: a sessão vai no FRAGMENTO da URL (`/capture.html#pair=...` ou
+ * `/spike.html#pair=...` para a câmera ambiente). O fragmento não é
  * enviado ao servidor, não entra em Referer e é lido e apagado pelo front com
  * history.replaceState antes de qualquer envio. O token fica só em memória na página de
  * captura (não vai para localStorage/sessionStorage). Limites: o QR/link fica visível na
@@ -70,9 +71,14 @@ export function decodePairing(encoded: string): PairingPayload | null {
 }
 
 /** Monta o link de pareamento (fragmento com a sessão; nunca query string). */
-export function buildPairingLink(origin: string, p: Omit<PairingPayload, "v">): string {
+export function buildPairingLink(origin: string, p: Omit<PairingPayload, "v">, path = "/capture.html"): string {
   const base = origin.replace(/\/+$/, "");
-  return `${base}/capture.html#pair=${encodePairing(p)}`;
+  return `${base}${path}#pair=${encodePairing(p)}`;
+}
+
+/** v1.2 rc17: mesmo QR/link do SensorModal, apontando para a câmera ambiente (/spike.html). */
+export function buildCameraPairingLink(origin: string, p: Omit<PairingPayload, "v">): string {
+  return buildPairingLink(origin, p, "/spike.html");
 }
 
 /** Lê `#pair=` da URL e apaga o fragmento imediatamente (history.replaceState). */
