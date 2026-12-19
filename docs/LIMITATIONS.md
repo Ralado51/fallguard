@@ -863,3 +863,35 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Testes:** Vitest `sensors.test.ts` (status detalhado do sensor: negado/ausente/ok) e
   Playwright `capture.spec.ts` (desktop com QR e sem token em texto; ~3 s sem amostras;
   permissão negada + botão pedindo de novo). O QR é local; nenhuma requisição externa.
+
+## rc23 — plataforma portada (Diário + Insights) e landing mais curta (19/12/2026, `feat/v12-platform-port`)
+
+- **Port visual do painel de referência (MIT):** estrutura/layout de `painel.tsx`/`insights.tsx`
+  e helpers de `features/painel/*` e `features/diario/*` portados para Tailwind escopado
+  `.fg-app` com tokens FallGuard; crédito permanece só em `licenses/nolie-MIT.txt` e no banner
+  `/*! */` do build — nenhum nome, texto, marca ou imagem da referência foi usado. Reaproveitados
+  `PlatformCarePage`, `PlatformHeader`, `MobilityTrendCard`, `diary.ts`/analytics, APIs e SSE,
+  `InputModeBadge`, `TechnicalDetails`, `PlatformIncidentPage` e `PlatformFooter`.
+- **Diário (`/care` v1.2):** cabeçalho largo branco com abas Diário/Insights, chip Sensores com
+  cor de estado (abre `SensorModal`) e chip “Cuidadora (fictícia) · filha da Dona Lúcia” (Trocar
+  sessão, Pedir ajuda (teste), idioma e validade); sem botão de conversa com agente. Chips
+  Todos · Quedas e alertas · Pedido de ajuda · Sem cobertura · Mobilidade (experimental) com
+  contagem real; semana “‹ 13 a 19 de dezembro ›” com 7 cartões, barra de categorias, “Sem
+  alerta” e Hoje escuro; “Hoje, sábado 19 de dezembro” com Lista/Linha do tempo (horário, tipo,
+  fonte humana, estado e link do incidente); alerta ativo no topo de Hoje com “Vi o alerta”/
+  “Resolvido” e resumo do aviso; faixa discreta de cobertura mantendo “sem sinal não significa
+  que a pessoa está segura”; mobilidade em linguagem humana (experimental · sem uso clínico),
+  com IDs/regras/JSON só em Ver detalhes técnicos.
+- **Insights (`/insights`):** categorias Mobilidade, Quedas e alertas, Pedidos de ajuda,
+  Cobertura e Dispositivos com contagem dos últimos 7 dias; resumo por frases determinísticas;
+  gráfico por dia separado por LIVE/SYNTHETIC/REPLAY; “O que se repete” só com ≥2 ocorrências;
+  “O que merece atenção” (dispositivo indisponível, cobertura degradada, incidente pendente,
+  evidência experimental); “O que foi registrado” cronológico com fonte e proveniência. Sem
+  LLM, sem provedor externo, sem afirmação de risco/piora/melhora/previsão/segurança.
+- **Landing:** o trilho do “Como funciona” foi encurtado de 400vh para 200vh (≈2 alturas de
+  tela), mantendo a sincronia passo↔imagem.
+- **Captura sem sensor/permissão:** comportamento do rc22 mantido (mensagem humana + QR local;
+  botão de permissão no celular).
+- **Sem backend:** não há API de recorrência/insights; as agregações são calculadas no front a
+  partir de incidentes, cobertura v2 e janelas de mobilidade da sessão (últimos 7 dias); não há
+  histórico além do que a sessão expõe (ex.: cobertura atual, não série histórica de cobertura).
