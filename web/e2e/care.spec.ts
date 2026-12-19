@@ -95,7 +95,12 @@ test("evidência candidata → incidente CHECK_IN com timeline no /care", async 
     await expect(page.getByTestId("incident")).toContainText("nenhum alerta enviado");
     await page.getByRole("button", { name: /Ver timeline/ }).click();
   }
-  const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
+  if (platform) {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Sinal de Câmera recebido");
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  }
+  const tl = page.getByTestId(platform ? "incident-timeline-tech-body" : "timeline");
   await expect(tl).toContainText("POSSIBLE_POSTURE_TRANSITION");
   await expect(tl).toContainText("vision-rules-v1");
   await expect(tl).toContainText("→ CANDIDATE");
@@ -385,7 +390,12 @@ test("RF08/RF10: evidências de visão e IMU na mesma janela fundem em um incide
   } else {
     await page.getByRole("button", { name: /Ver timeline/ }).click();
   }
-  const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
+  if (platform) {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Sinais combinados:");
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  }
+  const tl = page.getByTestId(platform ? "incident-timeline-tech-body" : "timeline");
   await expect(tl).toContainText(platform ? "Sinais combinados:" : "fusão (regra");
   await expect(tl).toContainText("fusion:candidate_pair");
   await expect(tl).toContainText("imu-rules-v1");

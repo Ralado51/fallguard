@@ -77,7 +77,13 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
     await page.goto(`/incidents/${incidentId}`);
   }
   await expect(page.getByTestId("incident-state-sentence")).toContainText("Possível queda: a pessoa precisa confirmar se está bem.");
-  await expect(page.getByTestId("incident-page-timeline")).toContainText("O sistema detectou uma possível queda e pediu confirmação.");
+  if (platform) {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Sistema pediu confirmação à pessoa");
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Sinal de Câmera recebido");
+    await page.getByTestId("incident-tech-toggle").click();
+  } else {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("O sistema detectou uma possível queda e pediu confirmação.");
+  }
   const itoggle = page.getByTestId("incident-timeline-tech-toggle");
   await expect(itoggle).toHaveAttribute("aria-expanded", "false");
   await itoggle.click();
@@ -148,8 +154,8 @@ test("clareza en: frases e instruções em inglês nas rotas principais", async 
     await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
     await page.getByTestId("incident-page-link").click();
     await expect(page).toHaveURL(new RegExp(`/incidents/${incidentId}`));
-    await expect(page.getByTestId("incident-page-timeline")).toContainText("What happened, in order");
-    await expect(page.getByTestId("incident-page-timeline")).toContainText("The system received a signal from camera.");
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Signal from Camera received");
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("System asked the person for confirmation");
   } else {
     const card = page.getByTestId("incident").first();
     await card.getByRole("button", { name: /Show timeline/ }).click();
@@ -193,6 +199,7 @@ test("mobile: sem rolagem horizontal nas telas com clareza e detalhes abertos", 
     await noOverflow();
     await page.goto(`/incidents/${incidentId}`);
   }
+  if ((await page.getByTestId("platform-header").count()) > 0) await page.getByTestId("incident-tech-toggle").click();
   await page.getByTestId("incident-timeline-tech-toggle").click();
   await noOverflow();
   await page.goto("/monitor");

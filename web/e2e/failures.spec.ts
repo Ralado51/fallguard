@@ -86,14 +86,23 @@ test("evidência tardia/fora de ordem: estado visível na timeline do incidente"
 
   await useSession(page, s);
   await page.goto(`/incidents/${incId}`);
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  }
   await expect(page.getByTestId("evidence-out-of-order")).toHaveText("fora de ordem");
-  await expect(page.getByTestId("incident-page-timeline")).toContainText("atraso");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("incident-timeline-tech-body")).toContainText("atraso");
+  } else {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("atraso");
+  }
 });
 
 test("spike: falha de entrega visível quando /v1/evidence está indisponível", async ({ page }) => {
   await page.route("**/v1/evidence", (r) => r.abort());
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("session-info")).toContainText("session-", { timeout: 30_000 });
+  await page.getByTestId("spike-tech-toggle").click();
   const btn = page.getByTestId("spike-test-evidence");
   await expect(btn).toContainText("SINTÉTICA");
   await btn.click();
@@ -106,6 +115,7 @@ test("spike: falha de entrega visível quando /v1/evidence está indisponível",
 test("spike: evidência SINTÉTICA de teste é aceita quando o backend responde", async ({ page }) => {
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("session-info")).toContainText("session-", { timeout: 30_000 });
+  await page.getByTestId("spike-tech-toggle").click();
   await page.getByTestId("spike-test-evidence").click();
   const delivery = page.getByTestId("delivery").first();
   await expect(delivery).toContainText("recebida pelo servidor", { timeout: 10_000 });

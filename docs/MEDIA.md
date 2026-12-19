@@ -196,3 +196,23 @@ Capturas do FallGuard em 1920 px e 390 px (dados de teste; sem pessoa real):
 ![Captura de movimento em 1920 px.](screenshots/rc23-capture-1920.png)
 
 ![Captura de movimento em 390 px.](screenshots/rc23-capture-390.png)
+
+## v1.2 rc24 — polimento final
+
+Capturas do FallGuard em 1920 px e 390 px (dados de teste; sem pessoa real):
+
+![Incidente com título humano e linha do tempo humana em 1920 px.](screenshots/rc24-incident-1920.png)
+
+![Incidente em 390 px.](screenshots/rc24-incident-390.png)
+
+![Câmera ambiente simples em 1920 px.](screenshots/rc24-spike-1920.png)
+
+![Câmera ambiente simples em 390 px.](screenshots/rc24-spike-390.png)
+
+![Insights em 1920 px.](screenshots/rc24-insights-1920.png)
+
+![Insights em 390 px.](screenshots/rc24-insights-390.png)
+
+![Diário em 1920 px.](screenshots/rc24-care-1920.png)
+
+![Diário em 390 px.](screenshots/rc24-care-390.png)

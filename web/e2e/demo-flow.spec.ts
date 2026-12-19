@@ -31,12 +31,17 @@ test("fluxo SYNTHETIC de um clique percorre captura, fusão e /care com rótulo 
   }
   const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
   await expect(tl).toContainText(platform ? "Sinais combinados:" : "fusão (regra");
-  await expect(tl).toContainText("fusion:candidate_pair");
-  await expect(tl).toContainText("fusion-rules-v1");
-  // Evidências vis e IMU com selo SYNTHETIC visível na timeline.
+  if (platform) {
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  }
+  const techTl = page.getByTestId(platform ? "incident-timeline-tech-body" : "timeline");
+  await expect(techTl).toContainText("fusion:candidate_pair");
+  await expect(techTl).toContainText("fusion-rules-v1");
+  // Evidências vis e IMU com selo SYNTHETIC visível na timeline humana.
   await expect(tl.locator('[data-testid="input-mode-badge"]').filter({ hasText: "SYNTHETIC" })).toHaveCount(2);
-  await expect(tl).toContainText("POSSIBLE_POSTURE_TRANSITION");
-  await expect(tl).toContainText("POSSIBLE_IMPACT_TRANSITION");
+  await expect(techTl).toContainText("POSSIBLE_POSTURE_TRANSITION");
+  await expect(techTl).toContainText("POSSIBLE_IMPACT_TRANSITION");
 });
 
 test("reiniciar o estado da demo limpa o incidente e permite rodar o fluxo de novo", async ({ page }) => {

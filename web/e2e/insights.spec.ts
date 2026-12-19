@@ -47,7 +47,8 @@ test("rc23 navegação Diário/Insights, cabeçalho largo e chip da cuidadora se
   await expect(header.getByTestId("platform-tab-insights")).toHaveText("Insights");
   await expect(header.getByTestId("platform-tab-panel")).toHaveAttribute("aria-current", "page");
   await expect(header.getByTestId("sensor-modal-open")).toContainText("Sensores");
-  await expect(header.getByTestId("switch-session")).toContainText("Cuidadora (fictícia) · filha da Dona Lúcia");
+  await expect(header.getByTestId("switch-session")).toContainText("Cuidadora (fictícia)");
+  await expect(header.getByTestId("switch-session")).toContainText("filha da Dona Lúcia");
   await expect(header).not.toContainText(/conversar|agente/i);
   await header.getByTestId("switch-session").click();
   await expect(page.getByTestId("switch-session-panel")).toContainText("Trocar sessão");
@@ -113,10 +114,12 @@ test("rc23 Insights: separação LIVE/SYNTHETIC/REPLAY, recorrência, atenção,
   await expect(bar).toHaveAttribute("data-synthetic", "1");
   await expect(bar).toHaveAttribute("data-replay", "1");
   await expect(page.getByTestId("insights-summary")).toContainText("3");
-  await expect(page.getByTestId("insights-summary")).toContainText("1 LIVE, 1 SYNTHETIC e 1 REPLAY");
+  await expect(page.getByTestId("insights-summary-modes")).toContainText("1 LIVE · 1 SYNTHETIC · 1 REPLAY");
   // Recorrência só com dados suficientes: 3 quedas da mesma fonte/modo? mesma fonte câmera → repete.
   await expect(page.getByTestId("insights-repeats")).toContainText("3×");
-  await expect(page.getByTestId("insights-attention")).toContainText("Incidente pendente");
+  await expect(page.getByTestId("insights-attention")).toContainText("Possível queda às");
+  await expect(page.getByTestId("insights-attention")).toContainText("Abrir incidente");
+  await expect(page.getByTestId("insights-attention")).not.toContainText(/inc-[a-f0-9]/);
   const records = page.getByTestId("insights-record");
   await expect(records).toHaveCount(3);
   await expect(page.getByTestId("insights-records")).toContainText("LIVE");
@@ -137,7 +140,7 @@ test("rc23 Insights sem dados: mensagens honestas, sem afirmações de risco", a
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto("/insights");
   await expect(page.getByTestId("insights-cat-mobility")).toContainText("0");
-  await expect(page.getByTestId("insights-summary")).toContainText("Sem dados de Mobilidade");
+  await expect(page.getByTestId("insights-summary-text")).toContainText("Nenhuma janela de mobilidade candidata");
   await expect(page.getByTestId("insights-repeats")).toContainText("Ainda não há dados suficientes");
   await expect(page.getByTestId("insights-records")).toContainText("Nenhum registro");
   await expect(page.getByTestId("insights-attention")).toContainText("Nada merece atenção");

@@ -105,6 +105,7 @@ test("v1.2 UX: cobertura por dispositivo, evento v1.2 na linha do tempo e fallba
   if (platform) {
     await page.getByTestId("incident-page-link").click();
     await expect(page).toHaveURL(/\/incidents\//);
+    await page.getByTestId("incident-tech-toggle").click();
     const card = page.getByTestId("incident-summary");
     await expect(card.getByTestId("incident-summary-label")).toHaveText("Resumo determinístico (não é IA)");
     await expect(card.getByTestId("incident-summary-fallback")).toBeVisible();

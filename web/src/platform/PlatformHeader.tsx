@@ -13,12 +13,14 @@ export function PlatformHeader({
   onHelp,
   onReset,
   active = "care",
+  showSessionInfo = true,
 }: {
   session: DemoSession | null;
   v2Coverage: V2Coverage | null;
   onHelp?: () => void;
   onReset?: () => void;
   active?: "care" | "insights";
+  showSessionInfo?: boolean;
 }) {
   const { t, lang } = useI18n();
   const [cur, setCur] = useState<DemoSession | null>(session ?? loadSession());
@@ -79,7 +81,7 @@ export function PlatformHeader({
           <div className="shrink-0"><LanguageSwitcher /></div>
           {cur && (
             <div className="relative" data-testid="header-session">
-              <span className="sr-only">{t("nav.session.current", { name: shortName })}</span>
+              {showSessionInfo && <span className="sr-only">{t("nav.session.current", { name: shortName })}</span>}
               <button
                 type="button"
                 className="flex shrink-0 items-center gap-2 rounded-full border border-rule bg-white py-1 pr-3 pl-1 text-left transition-colors hover:bg-paper"
@@ -110,10 +112,12 @@ export function PlatformHeader({
                       {t("platform.menu.reset")}
                     </button>
                   )}
-                  <p className="text-[12px] text-ink-muted" style={{ color: "var(--color-ink-muted)" }} data-testid="session-valid-until">
-                    {t("platform.session.valid_until", { when: formatValidUntil(cur.expires_at, lang) })}
-                  </p>
-                  <p className="text-[12px]" style={{ color: "var(--color-ink-muted)" }}>{t("nav.session.current", { name: shortName })}</p>
+                  {showSessionInfo && cur.expires_at ? (
+                    <p className="text-[12px]" style={{ color: "var(--color-ink-muted)" }} data-testid="session-valid-until">
+                      {t("platform.session.valid_until", { when: formatValidUntil(cur.expires_at, lang) })}
+                    </p>
+                  ) : null}
+                  {showSessionInfo && <p className="text-[12px]" style={{ color: "var(--color-ink-muted)" }}>{t("nav.session.current", { name: shortName })}</p>}
                 </div>
               )}
             </div>
