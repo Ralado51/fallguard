@@ -115,6 +115,12 @@ class SimulatedAdapter:
 
 
 class EmailSmtpAdapter:
+    """SMTP: porta 465 = SSL implícito (SMTP_SSL); 587 (ou outra) = STARTTLS.
+
+    `tls="ssl"`/`"starttls"` (FG_SMTP_TLS) força o modo; vazio/auto escolhe pela porta.
+    Remetente = `sender` (FG_NOTIFY_EMAIL_FROM) ou, se ausente, o próprio FG_SMTP_USER.
+    """
+
     channel = EMAIL_CHANNEL
     label = "E-mail (teste)"
     homologation = False
@@ -128,6 +134,9 @@ class EmailSmtpAdapter:
         to: list[str],
         timeout_s: float = 5.0,
         smtp_factory: Callable[[str, int, float], object] | None = None,
+        smtp_ssl_factory: Callable[[str, int, float], object] | None = None,
+        tls: str | None = None,
+        sender: str | None = None,
     ) -> None:
         self.host = host
         self.port = port
@@ -135,13 +144,27 @@ class EmailSmtpAdapter:
         self._password = password
         self._to = list(to)
         self.timeout_s = timeout_s
+        tls_norm = (tls or "").strip().lower()
+        if tls_norm == "ssl":
+            self.tls_mode = "ssl"
+        elif tls_norm == "starttls":
+            self.tls_mode = "starttls"
+        else:
+            self.tls_mode = "ssl" if port == 465 else "starttls"
+        self.sender = (sender or user).strip()
         self._smtp_factory = smtp_factory or (
             lambda h, p, t: smtplib.SMTP(h, p, timeout=t)
+        )
+        self._smtp_ssl_factory = smtp_ssl_factory or (
+            lambda h, p, t: smtplib.SMTP_SSL(h, p, timeout=t, context=ssl.create_default_context())
         )
 
     def __repr__(self) -> str:
         masked = [mask_email(a) for a in self._to]
-        return f"EmailSmtpAdapter(host={self.host!r}, port={self.port}, to={masked!r})"
+        return (
+            f"EmailSmtpAdapter(host={self.host!r}, port={self.port}, tls={self.tls_mode!r}, "
+            f"to={masked!r})"
+        )
 
     def recipients(self) -> list[tuple[str, str]]:
         return [(a, mask_email(a)) for a in self._to]
@@ -149,18 +172,23 @@ class EmailSmtpAdapter:
     def send(self, recipient: str, message: DeliveryMessage) -> SendResult:
         msg = EmailMessage()
         msg["Subject"] = message.subject()
-        msg["From"] = self.user
+        msg["From"] = self.sender
         msg["To"] = recipient
         msg.set_content(message.body())
         try:
-            smtp = self._smtp_factory(self.host, self.port, self.timeout_s)
+            if self.tls_mode == "ssl":
+                # Porta 465: SSL implícito na conexão (sem STARTTLS).
+                smtp = self._smtp_ssl_factory(self.host, self.port, self.timeout_s)
+            else:
+                smtp = self._smtp_factory(self.host, self.port, self.timeout_s)
             try:
-                starttls = getattr(smtp, "starttls", None)
-                if callable(starttls):
-                    starttls(context=ssl.create_default_context())
+                if self.tls_mode == "starttls":
+                    starttls = getattr(smtp, "starttls", None)
+                    if callable(starttls):
+                        starttls(context=ssl.create_default_context())
                 if self.user and hasattr(smtp, "login"):
                     smtp.login(self.user, self._password)
-                smtp.sendmail(self.user, [recipient], msg.as_string())
+                smtp.sendmail(self.sender, [recipient], msg.as_string())
             finally:
                 quit_fn = getattr(smtp, "quit", None)
                 if callable(quit_fn):

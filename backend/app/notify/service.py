@@ -59,6 +59,8 @@ class NotifyConfig:
     smtp_port: int = DEFAULT_SMTP_PORT
     smtp_user: str = ""
     smtp_password: str = field(default="", repr=False)
+    email_from: str = ""
+    smtp_tls: str = ""
     email_to: tuple[str, ...] = ()
     whatsapp_enabled: bool = False
     wa_token: str = field(default="", repr=False)
@@ -86,6 +88,8 @@ def load_config(env: dict[str, str] | None = None) -> NotifyConfig:
         smtp_port=port,
         smtp_user=(e.get("FG_SMTP_USER") or "").strip(),
         smtp_password=e.get("FG_SMTP_PASSWORD") or "",
+        email_from=(e.get("FG_NOTIFY_EMAIL_FROM") or "").strip(),
+        smtp_tls=(e.get("FG_SMTP_TLS") or "").strip().lower(),
         email_to=tuple(_csv(e.get("FG_NOTIFY_EMAIL_TO"))),
         whatsapp_enabled=_truthy(e.get("FG_NOTIFY_WHATSAPP")),
         wa_token=e.get("FG_WA_TOKEN") or "",
@@ -102,6 +106,10 @@ def build_adapters(cfg: NotifyConfig) -> list[Adapter]:
     adapters: list[Adapter] = []
     if cfg.email_enabled:
         if cfg.smtp_host and cfg.smtp_user and cfg.smtp_password and cfg.email_to:
+            tls = cfg.smtp_tls
+            if tls not in ("", "auto", "ssl", "starttls"):
+                log.warning("FG_SMTP_TLS inválido (%r); escolhendo pelo número da porta", tls)
+                tls = ""
             adapters.append(
                 EmailSmtpAdapter(
                     host=cfg.smtp_host,
@@ -110,6 +118,8 @@ def build_adapters(cfg: NotifyConfig) -> list[Adapter]:
                     password=cfg.smtp_password,
                     to=list(cfg.email_to),
                     timeout_s=cfg.timeout_s,
+                    tls=tls,
+                    sender=cfg.email_from or cfg.smtp_user,
                 )
             )
         else:

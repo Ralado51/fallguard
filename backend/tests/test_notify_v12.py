@@ -334,3 +334,106 @@ def test_v11_endpoints_unchanged_and_notifications_isolated_by_session(client, s
     # Payload do incidente v1.1 continua sem campos de notificação.
     assert "notifications" not in inc and "notification_status" not in inc
     assert client.get(f"/v1/incidents/{inc['incident_id']}/timeline", headers=_auth(s1)).status_code == 200
+
+
+def _email_adapter_custom(
+    factory=None,
+    ssl_factory=None,
+    *,
+    port=587,
+    tls=None,
+    sender=None,
+    to=("cuidador@example.org",),
+    password="segredo-app-123",
+):
+    return EmailSmtpAdapter(
+        host="smtp.example.org",
+        port=port,
+        user="bot@example.org",
+        password=password,
+        to=list(to),
+        timeout_s=3.0,
+        smtp_factory=factory,
+        smtp_ssl_factory=ssl_factory,
+        tls=tls,
+        sender=sender,
+    )
+
+
+def test_email_smtp_port_465_uses_implicit_ssl_without_starttls(client, set_notifier):
+    """Configuração validada pelo PO: Hostinger smtp.hostinger.com:465 com SSL implícito."""
+    ssl_factory = SMTPFactory()
+    plain_factory = SMTPFactory()
+    adapter = _email_adapter_custom(ssl_factory=ssl_factory, factory=plain_factory, port=465)
+    assert adapter.tls_mode == "ssl"
+    svc = set_notifier(NotifyService(client.app.state.store.pool, [adapter]))
+    s = _session(client)
+    inc = client.post("/v1/incidents/manual", headers=_auth(s), json={"reason": "teste"}).json()
+    assert svc.process_pending() == 1
+
+    assert len(plain_factory.instances) == 0, "porta 465 não pode abrir SMTP simples"
+    assert len(ssl_factory.instances) == 1
+    inst = ssl_factory.instances[0]
+    assert (inst.host, inst.port, inst.timeout) == ("smtp.example.org", 465, 3.0)
+    assert not any(c[0] == "starttls" for c in inst.calls), "SSL implícito não chama STARTTLS"
+    assert ("login", "bot@example.org") in inst.calls
+    sent = [c for c in inst.calls if c[0] == "sendmail"]
+    assert len(sent) == 1
+    assert sent[0][1] == "bot@example.org"  # remetente padrão = FG_SMTP_USER
+    assert "From: bot@example.org" in sent[0][3]
+    item = client.get(f"/v1/incidents/{inc['incident_id']}/notifications", headers=_auth(s)).json()["notifications"][0]
+    assert item["status"] == "SENT"
+
+
+def test_email_smtp_tls_override_and_sender_from(client, set_notifier):
+    # FG_SMTP_TLS=ssl força SSL implícito mesmo em 587.
+    ssl_factory = SMTPFactory()
+    plain_factory = SMTPFactory()
+    adapter_ssl = _email_adapter_custom(
+        ssl_factory=ssl_factory, factory=plain_factory, port=587, tls="ssl", sender="fallguard@example.org"
+    )
+    assert adapter_ssl.tls_mode == "ssl" and adapter_ssl.sender == "fallguard@example.org"
+    svc = set_notifier(NotifyService(client.app.state.store.pool, [adapter_ssl]))
+    s = _session(client)
+    client.post("/v1/incidents/manual", headers=_auth(s), json={"reason": "teste"})
+    assert svc.process_pending() == 1
+    assert len(plain_factory.instances) == 0 and len(ssl_factory.instances) == 1
+    inst = ssl_factory.instances[0]
+    assert not any(c[0] == "starttls" for c in inst.calls)
+    sent = [c for c in inst.calls if c[0] == "sendmail"][0]
+    assert sent[1] == "fallguard@example.org"
+    assert "From: fallguard@example.org" in sent[3]
+
+    # FG_SMTP_TLS=starttls força STARTTLS mesmo em 465.
+    ssl_factory2 = SMTPFactory()
+    plain_factory2 = SMTPFactory()
+    adapter_tls = _email_adapter_custom(ssl_factory=ssl_factory2, factory=plain_factory2, port=465, tls="starttls")
+    assert adapter_tls.tls_mode == "starttls"
+    svc2 = set_notifier(NotifyService(client.app.state.store.pool, [adapter_tls]))
+    s2 = _session(client)
+    client.post("/v1/incidents/manual", headers=_auth(s2), json={"reason": "teste"})
+    assert svc2.process_pending() == 1
+    assert len(ssl_factory2.instances) == 0 and len(plain_factory2.instances) == 1
+    assert ("starttls", True) in plain_factory2.instances[0].calls
+
+
+def test_build_adapters_reads_tls_and_from_from_env():
+    base = {
+        "FG_NOTIFY_EMAIL": "1",
+        "FG_SMTP_HOST": "smtp.hostinger.com",
+        "FG_SMTP_PORT": "465",
+        "FG_SMTP_USER": "contato@jjnetwork.com.br",
+        "FG_SMTP_PASSWORD": "segredo-hostinger",
+        "FG_NOTIFY_EMAIL_TO": "cuidador@example.org",
+    }
+    cfg = load_config(base)
+    adapter = build_adapters(cfg)[0]
+    assert isinstance(adapter, EmailSmtpAdapter)
+    assert adapter.port == 465 and adapter.tls_mode == "ssl"
+    assert adapter.sender == "contato@jjnetwork.com.br"
+    assert "segredo-hostinger" not in repr(adapter)
+
+    cfg2 = load_config({**base, "FG_NOTIFY_EMAIL_FROM": "FallGuard <nao-responda@jjnetwork.com.br>", "FG_SMTP_TLS": "starttls"})
+    adapter2 = build_adapters(cfg2)[0]
+    assert adapter2.tls_mode == "starttls"
+    assert adapter2.sender == "FallGuard <nao-responda@jjnetwork.com.br>"
