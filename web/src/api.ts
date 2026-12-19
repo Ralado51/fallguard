@@ -34,9 +34,23 @@ export interface Incident {
   mode: "TEST";
 }
 
+export interface V2TimelineEvidence {
+  event_id: string;
+  device_id: string;
+  device_kind: string;
+  body_position: string;
+  kind: string;
+  input_mode: "LIVE" | "REPLAY" | "SYNTHETIC";
+  source: string;
+  source_id: string;
+  provenance_mode: string;
+  provenance_ref: string;
+  quality_state: string;
+}
+
 export interface TimelineEntry {
   at: string;
-  type: "EVIDENCE" | "TRANSITION" | "FUSION";
+  type: "EVIDENCE" | "TRANSITION" | "FUSION" | "V2_EVIDENCE";
   actor_type: string;
   evidence: (Record<string, unknown> & {
     event_id: string;
@@ -45,6 +59,7 @@ export interface TimelineEntry {
     delay_s?: number;
     ordering?: string;
   }) | null;
+  v2_evidence?: V2TimelineEvidence | null;
   from_status: string | null;
   to_status: string | null;
   rule_version: string | null;
