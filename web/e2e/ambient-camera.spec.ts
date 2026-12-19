@@ -4,6 +4,7 @@
  * Requer backend com FG_V12_AGENTS=1 e web com VITE_V12_UX=1 (falha se ausente, não pula).
  */
 import { expect, test } from "@playwright/test";
+import { buildCameraPairingLink } from "../src/ui/pairing";
 
 const SESSION_KEY = "fallguard.demoSession";
 
@@ -23,7 +24,15 @@ test("rc17: câmera ambiente pareada por link → Sensores → VISION v2 + impac
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto("/care");
   await page.getByTestId("sensor-modal-open").click();
-  const cameraLink = await page.getByTestId("sensor-modal-camera-link").innerText();
+  await expect(page.getByTestId("sensor-modal-camera")).toContainText("Câmera ambiente");
+  await expect(page.getByTestId("sensor-modal-camera-copy")).toBeVisible();
+  const cameraLink = buildCameraPairingLink("http://localhost:5173", {
+    session_id: s.session_id,
+    subject_ref: s.subject_ref,
+    token: s.token,
+    device_id: "camera-ambiente",
+    body_position: "FULL_BODY",
+  });
   expect(cameraLink).toContain("/spike.html#pair=");
   await page.getByTestId("sensor-modal-close").click();
 

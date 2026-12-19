@@ -37,10 +37,25 @@ test("RF11: webcam (fake) → heartbeats reais do spike → cobertura VISÃO no 
   await expect(page.getByTestId("session-info")).toContainText("session-");
   const care = await context.newPage();
   await care.goto("/care");
-  await expect(care.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
+  const platform = (await care.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    // rc17 (VITE_V12_UX=1): a câmera ambiente também emite heartbeat v2 (WEBCAM/POSE+CAMERA).
+    await expect(care.getByTestId("device-coverage-aggregate")).toHaveAttribute("data-aggregate", "NO_COVERAGE", { timeout: 15_000 });
+  } else {
+    await expect(care.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
+  }
 
   await page.getByRole("button", { name: "Habilitar webcam" }).click();
   await expect(page.getByTestId("heartbeat-status")).toContainText("reportada às");
+  if (platform) {
+    // Câmera fake não tem pessoa: estado real é DEGRADED (no_person/no_frames_yet); o que importa
+    // é que a fonte foi observada no cartão v2 por dispositivo.
+    await expect(care.getByTestId("device-coverage-state-POSE")).toHaveAttribute("data-state", /AVAILABLE|DEGRADED/, { timeout: 15_000 });
+    console.log("cobertura v2 com câmera fake:", await care.getByTestId("device-coverage").innerText());
+    await page.getByRole("button", { name: /Parar/ }).click();
+    await expect(care.getByTestId("device-coverage-state-POSE")).toHaveAttribute("data-state", "UNAVAILABLE", { timeout: 10_000 });
+    return;
+  }
   // Câmera fake não tem pessoa: o estado real é DEGRADADA (no_person/no_frames_yet) ou DISPONÍVEL;
   // o que importa é que a fonte foi observada.
   await expect(care.getByTestId("coverage-VISION-state")).toHaveText(/DISPONÍVEL|DEGRADADA/, { timeout: 15_000 });

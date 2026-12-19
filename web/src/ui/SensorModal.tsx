@@ -169,9 +169,6 @@ export function SensorModal({
               <button type="button" className="fg-btn fg-btn-secondary" data-testid="sensor-modal-camera-copy" onClick={() => void copyCamera()}>
                 {copiedCamera ? t("sensor.modal.copied") : t("sensor.modal.camera_copy")}
               </button>
-              <code data-testid="sensor-modal-camera-link" style={{ display: "block", marginTop: 6, fontSize: 11, wordBreak: "break-all" }}>
-                {cameraLink}
-              </code>
             </div>
             <p className="fg-muted" data-testid="sensor-modal-valid-until" style={{ fontSize: 12 }}>
               {t("sensor.modal.valid_until", { when: formatValidUntil(session.expires_at, lang) })}
