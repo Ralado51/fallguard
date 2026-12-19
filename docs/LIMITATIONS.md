@@ -822,3 +822,28 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   (“Pronto” / “Monitorando …” / “Atenção: possível queda! (teste)”) e os botões Começar/Parar
   ficam à vista; aba Ao vivo, fila, Hz, envelopes, mobilidade e opções avançadas ficam
   recolhidos em “Ver detalhes técnicos”. Traduções EN sem revisão humana (HV-10).
+
+
+## rc21 — landing visível por padrão, âncoras e sincronia do "Como funciona" (19/12/2026, `fix/v12-landing-scroll`)
+
+- **Reveals opcionais:** a landing não usa mais `opacity: 0` inicial dependente de
+  `IntersectionObserver`/`whileInView` em seções, casos, família, nav, cartões ou hero; todo o
+  conteúdo é renderizado visível por padrão e as animações restantes são apenas realce
+  (parallax/rotação/float). Com `prefers-reduced-motion`, o "Como funciona" vira grade estática
+  com as 4 imagens e os 4 passos visíveis. A landing continua sendo uma SPA React: com
+  JavaScript totalmente desabilitado no navegador a aplicação não monta (não há SSR/SSG); o que
+  foi garantido é que nenhum observer/animação esconde conteúdo (teste com
+  `IntersectionObserver` desligado e reduced motion).
+- **Âncoras:** `section[id]` tem `scroll-margin-top: 120px`; o menu fixo não cobre o topo da
+  seção ao navegar pelas âncoras. A seção "As 4 camadas" fica abaixo do hero e deixa de ser
+  cortada pelo menu ao rolar.
+- **"Como funciona" sincronizado:** passo ativo e imagem usam a mesma fonte
+  (`scrollYProgress` bruto, sem spring) e o mesmo estado React; a opacidade da imagem vem do
+  mesmo `active` do passo, então rolagem rápida e larguras ≥1920 px não dessincronizam.
+  Clicar no passo também ativa o passo e rola para a posição correspondente. Todos os passos
+  ficam legíveis (sem opacidade 0.32); em telas pequenas o corpo dos passos inativos fica
+  oculto para caber, mas títulos/indicadores permanecem visíveis.
+- **Ajustes no `/care` (mesma branch):** "Ver detalhes técnicos" do aviso fica abaixo dos
+  botões "Vi o alerta"/"Resolvido"; plural PT/EN correto de alertas/períodos no cartão do dia e
+  no resumo da semana ("1 alerta"/"2 alertas", "1 alert"/"2 alerts"); a regra
+  `mobility-rules-v1` do cartão de mobilidade fica dentro de Ver detalhes técnicos do cartão.
