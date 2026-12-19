@@ -6,7 +6,8 @@
  * history.replaceState antes de qualquer envio. O token fica só em memória na página de
  * captura (não vai para localStorage/sessionStorage). Limites: o QR/link fica visível na
  * tela do cuidador (quem fotografar pode parear enquanto a sessão valer) e o token existiu
- * na barra de endereço até o replaceState; por isso a sessão continua efêmera (24 h).
+ * na barra de endereço até o replaceState; por isso a sessão continua efêmera (validade definida
+ * pelo servidor em `expires_at`, exibida no chip do cuidador e no modal Sensor).
  */
 export interface PairingPayload {
   v: 1;

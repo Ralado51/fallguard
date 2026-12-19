@@ -73,11 +73,11 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(mock).toContainText("Recebido");
   await expect(mock).toContainText("Reconhecido");
   await expect(mock).toContainText("Resolvido");
-  // FAQ: 9 perguntas em acordeão, incluindo 192, 24 h, sem cadastro e "Por que este?" com DOIs.
+  // FAQ: 9 perguntas em acordeão, incluindo 192, validade da sessão, sem cadastro e "Por que este?" com DOIs.
   await expect(page.getByTestId("landing-faq").locator("h3 button")).toHaveCount(9);
   const faq = page.getByTestId("landing-faq");
   await expect(faq).toContainText("não substitui o 192");
-  await expect(faq).toContainText("24 h");
+  await expect(faq).toContainText("validade limitada");
   await expect(faq).toContainText("sem nome, telefone ou conta");
   await expect(faq).toContainText("não promete detectar tudo");
   const whyFaq = page.getByTestId("landing-faq-why");
@@ -129,7 +129,7 @@ test("modal Sensor: abre com foco, QR/link, Esc fecha e devolve o foco", async (
   await expect(page.getByTestId("sensor-modal-steps").locator("li")).toHaveCount(3);
   await expect(dialog).toContainText("Aponte a câmera do celular para o QR.");
   await expect(dialog).toContainText("Toque em Iniciar e deixe a tela ligada");
-  await expect(dialog).toContainText("até 24 h");
+  await expect(dialog.getByTestId("sensor-modal-valid-until")).toContainText("Válida até");
   await expect(page.getByTestId("sensor-modal-qr").locator("svg")).toBeVisible();
   // A URL de pareamento não aparece em texto; só via botão "Copiar link".
   await expect(dialog).not.toContainText("#pair=");
@@ -161,6 +161,7 @@ test("landing en + mobile 390px sem overflow", async ({ page }) => {
   await expect(page).toHaveURL(/\/care$/);
   await page.getByTestId("sensor-modal-open").click();
   await expect(page.getByTestId("sensor-modal-dialog")).toContainText("No sensor nearby? Simulate on your phone");
+  await expect(page.getByTestId("sensor-modal-valid-until")).toContainText("Valid until");
   await expect(page.getByTestId("sensor-modal-copy")).toHaveText("Copy link");
   const overModal = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overModal).toBeLessThanOrEqual(1);
