@@ -124,3 +124,6 @@
 .fg-landing .fg-lang-switch { color: #052b2e; }
 .fg-landing .fg-lang-label { color: #052b2e; }
 .fg-landing .fg-lang-switch select { color: #052b2e; background-color: #ffffff; border-color: #c2d3d6; }
+
+/* rc21: âncoras não podem ficar sob o menu fixo (sticky). */
+:where(.fg-landing) section[id] { scroll-margin-top: 120px; }

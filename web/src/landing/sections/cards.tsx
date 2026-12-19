@@ -1,5 +1,3 @@
-import { motion, useReducedMotion } from "motion/react";
-
 /** Cartões flutuantes próprios do FallGuard (sem nomes, marcas ou textos de terceiros). */
 export function VoiceChip({ text, className = "" }: { text: string; className?: string }) {
   return (
@@ -15,17 +13,11 @@ export function VoiceChip({ text, className = "" }: { text: string; className?: 
   );
 }
 
-export function NotificationCard({ sender, children, time = "agora", play = true, className = "" }: {
+export function NotificationCard({ sender, children, time = "agora", className = "" }: {
   sender: string; children: React.ReactNode; time?: string; play?: boolean; className?: string;
 }) {
-  const reduce = useReducedMotion();
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: -24, scale: 0.96 }}
-      animate={play ? { opacity: 1, y: 0, scale: 1 } : undefined}
-      transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      className={`flex items-start gap-3 rounded-[22px] bg-[rgba(246,246,248,0.9)] p-3 pr-3.5 shadow-[0_14px_40px_rgba(0,0,0,0.22)] ring-1 ring-[rgba(0,0,0,0.05)] backdrop-blur-xl ${className}`}
-    >
+    <div className={`flex items-start gap-3 rounded-[22px] bg-[rgba(246,246,248,0.9)] p-3 pr-3.5 shadow-[0_14px_40px_rgba(0,0,0,0.22)] ring-1 ring-[rgba(0,0,0,0.05)] backdrop-blur-xl ${className}`}>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-strong text-[14px] font-bold text-white">FG</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">
@@ -34,7 +26,7 @@ export function NotificationCard({ sender, children, time = "agora", play = true
         </span>
         <span className="text-[15px] leading-5 text-[rgba(0,0,0,0.9)]">{children}</span>
       </span>
-    </motion.div>
+    </div>
   );
 }
 

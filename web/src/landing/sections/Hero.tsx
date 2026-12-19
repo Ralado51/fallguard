@@ -5,8 +5,8 @@ import { CycleCard, NotificationCard, VoiceChip } from "./cards";
 import { LandingImage } from "../LandingImage";
 import { onAnchorClick } from "./scroll-to";
 
-function FloatingCard({ delay, from, depth, px, py, float = 8, className, children }: {
-  delay: number; from: { x?: number; y?: number }; depth: number;
+function FloatingCard({ delay, depth, px, py, float = 8, className, children }: {
+  delay: number; from?: { x?: number; y?: number }; depth: number;
   px: ReturnType<typeof useSpring>; py: ReturnType<typeof useSpring>; float?: number;
   className: string; children: React.ReactNode;
 }) {
@@ -15,7 +15,7 @@ function FloatingCard({ delay, from, depth, px, py, float = 8, className, childr
   const y = useTransform(py, (v) => v * depth);
   return (
     <motion.div className={`absolute ${className}`} style={reduce ? undefined : { x, y }}>
-      <motion.div initial={reduce ? false : { opacity: 0, scale: 0.92, ...from }} animate={{ opacity: 1, scale: 1, x: 0, y: 0 }} transition={{ type: "spring", stiffness: 140, damping: 18, delay }}>
+      <motion.div initial={false} animate={{ opacity: 1, scale: 1, x: 0, y: 0 }} transition={{ type: "spring", stiffness: 140, damping: 18, delay }}>
         <motion.div animate={reduce ? undefined : { y: [0, -float, 0] }} transition={{ duration: 5 + depth * 4, repeat: Infinity, ease: "easeInOut", delay: delay + 0.6 }}>
           {children}
         </motion.div>
@@ -83,9 +83,7 @@ export function Hero({ onEnter, busy }: { onEnter: () => void; busy: boolean }) 
         <div className="relative h-[520px] shrink-0 md:h-[640px] lg:h-[760px] lg:flex-1" onPointerMove={onMove} onPointerLeave={() => (mx.set(0), my.set(0))}>
           <motion.div
             className="absolute inset-0 overflow-hidden rounded-[32px] mx-4 md:mx-10 lg:mx-0 lg:rounded-none lg:rounded-l-[40px]"
-            initial={reduce ? false : { clipPath: "inset(8% 0 8% 12% round 40px)" }}
-            animate={{ clipPath: "inset(0% 0 0% 0% round 40px)" }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+            initial={false}
           >
             <motion.div style={reduce ? undefined : { y: imgY, scale: imgScale }} className="size-full">
               <LandingImage slot="hero" eager className="rounded-[40px]" />

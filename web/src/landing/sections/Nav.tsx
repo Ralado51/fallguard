@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useI18n } from "../../i18n/useI18n";
 import { LanguageSwitcher } from "../../ui/LanguageSwitcher";
 import { onAnchorClick } from "./scroll-to";
@@ -13,16 +13,13 @@ const LINKS = [
 
 export function Nav({ onEnter, busy }: { onEnter: () => void; busy: boolean }) {
   const { t } = useI18n();
-  const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 24));
   return (
     <header className="pointer-events-none sticky top-0 z-40 flex justify-center px-4 pt-4 md:pt-6" data-testid="landing-header">
       <motion.nav
-        initial={reduce ? false : { opacity: 0, y: -16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        initial={false}
         className={`pointer-events-auto flex max-w-full flex-nowrap items-center gap-3 rounded-full border border-rule bg-[rgba(255,255,255,0.9)] py-2 pr-2 pl-4 backdrop-blur-md transition-shadow duration-300 md:gap-8 md:pl-6 ${
           scrolled ? "shadow-[0_12px_40px_rgba(29,23,41,0.12)]" : "shadow-[0_8px_30px_rgba(29,23,41,0.06)]"
         }`}
