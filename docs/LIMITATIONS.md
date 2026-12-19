@@ -788,3 +788,18 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   (`/care` v1 e plataforma), os botões ficam desabilitados durante a requisição, o envio é
   bloqueado por guard síncrono contra clique duplo e não se envia transição para o estado
   atual; se ainda falhar, a mensagem é humana (“Este alerta já está nesse estado…”).
+
+
+## rc19 — fuso dos avisos e tela humana sem sessão (19/12/2026, `fix/v12-notify-tz-link`)
+
+- **Fuso dos avisos (`FG_NOTIFY_TZ`):** o assunto e o corpo do aviso (e-mail, WhatsApp e
+  qualquer canal que use a mesma mensagem) usam `FG_NOTIFY_TZ`, padrão `America/Sao_Paulo`
+  (ex.: incidente às 15:38Z aparece “às 12:38”; corpo “Horário: 12:38 (America/Sao_Paulo)”).
+  Valor vazio usa o padrão; valor inválido cai no padrão com aviso no log. Não depende do fuso
+  do servidor nem de UTC. Variável repassada só ao backend v1.2 pelo override.
+- **Link `/incidents/{id}` sem sessão:** o link do aviso continua sem token/sessão (só
+  `/incidents/{id}`, sem query). Aberto num navegador sem a sessão de demonstração (ex.:
+  celular a partir do e-mail), a página mostra uma tela humana (“Abra este alerta no aparelho
+  do cuidador ou entre na sessão de demonstração”) com caminhos para `/care` e `/demo`, em vez
+  de erro ou página vazia; o token nunca aparece no HTML/URL. Com a sessão no navegador, o
+  incidente abre normalmente.

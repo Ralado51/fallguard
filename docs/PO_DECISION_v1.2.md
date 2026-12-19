@@ -170,3 +170,13 @@ aparecer em Sensores como “Câmera — <cômodo>”. Timeline (`PlatformIncide
 combinados: <fontes>”; E2E com câmera fake pareada por link, VISION v2 + impacto SYNTHETIC do
 celular e FUSION na timeline. RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente
 ficam como trabalho futuro documentado. Sem tocar em `backend/app/notify*`.
+
+
+### Adendo rc19 — fuso dos avisos e link sem sessão (19/12/2026)
+
+Exceção de backend autorizada no rc19: o horário dos avisos (assunto e corpo do e-mail e de
+qualquer canal) deve usar o fuso `FG_NOTIFY_TZ` (padrão `America/Sao_Paulo`), não UTC — ex.:
+incidente às 15:38Z aparece “12:38”. O link `/incidents/{id}` aberto fora do navegador que tem
+a sessão (ex.: celular a partir do e-mail) deve mostrar uma tela humana (“Abra este alerta no
+aparelho do cuidador ou entre na sessão de demonstração”) em vez de erro ou página vazia; não
+expor token no link.
