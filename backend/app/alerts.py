@@ -36,7 +36,18 @@ class AlertsMixin:
         resolution_reason: str | None = None,
         delivery_status: str | None = None,
     ) -> Incident:
-        """Aplica UMA transição validada e grava a entrada append-only na timeline."""
+        """Aplica UMA transição validada e grava a entrada append-only na timeline.
+
+        rc18: pedir a transição para o estado ATUAL é idempotente — devolve o incidente sem
+        UPDATE, sem nova linha na timeline e sem novo aviso SSE (clique duplo/duas abas).
+        As demais regras do ciclo continuam valendo (transições inválidas → InvalidTransition).
+        """
+        if inc.status == to_status:
+            # RESOLVED é terminal: repetir com o MESMO motivo é idempotente; tentar trocar
+            # o motivo de resolução continua inválido (409).
+            if to_status == "RESOLVED" and resolution_reason is not None and resolution_reason != inc.resolution_reason:
+                raise life.InvalidTransition(inc.status, to_status)
+            return inc
         if not life.can_transition(inc.status, to_status):
             raise life.InvalidTransition(inc.status, to_status)
         new = inc.model_copy(
@@ -139,6 +150,11 @@ class AlertsMixin:
             if inc is None:
                 return None
             if inc.status != "CHECK_IN":
+                # rc18: repetir a mesma resposta já efetivada é idempotente (200, sem timeline).
+                if response == "ok" and inc.status == "RESOLVED" and inc.resolution_reason == "user_reported_ok":
+                    return inc
+                if response == "need_help" and inc.status == "ALERT_SENT":
+                    return inc
                 raise life.InvalidTransition(inc.status, "RESOLVED" if response == "ok" else "ALERT_PENDING")
             if response == "ok":
                 # "Estou bem" registra relato; não prova ausência de lesão (F05).
