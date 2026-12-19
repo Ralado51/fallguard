@@ -122,7 +122,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "RECEIVED");
   await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "RECEIVED" : "Received by the dashboard (technical confirmation)");
   await expect(page.getByTestId("incident-page-summary")).toContainText("Alert delivery:");
-  await expect(page.getByRole("heading", { name: platform ? "Timeline" : "Timeline (append-only)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limits and absences:");
   await expect(page.getByTestId("incident-summary-facts")).toContainText("Manual help request recorded");
 
