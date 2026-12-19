@@ -16,6 +16,7 @@ import {
 import { useI18n } from "../i18n/useI18n";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { NotificationStatus } from "../ui/NotificationStatus";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
@@ -91,6 +92,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
             <span>{t(heroKey)}</span>
           </p>
         )}
+        <NotificationStatus incidentId={incidentId} />
         <p>
           <a className="fg-back-link" href="/care">
             {t("incident.back_care")}

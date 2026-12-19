@@ -168,6 +168,18 @@ export interface V2EventInfo {
   incident_id: string | null;
 }
 
+/** v1.2 (rc16): aviso ao cuidador fora da tela (status separado do ciclo do incidente). */
+export interface NotificationDelivery {
+  channel: "SIMULATED" | "EMAIL_SMTP" | "WHATSAPP_META";
+  adapter: string;
+  homologation: boolean;
+  recipient_masked: string;
+  status: "QUEUED" | "SENT" | "FAILED";
+  reason: string | null;
+  attempts: number;
+  updated_at: string;
+}
+
 export interface EvidenceAck {
   status: "accepted" | "duplicate";
   event_id: string;
@@ -265,6 +277,18 @@ export async function getTimeline(
 ): Promise<{ incident: Incident; timeline: TimelineEntry[] }> {
   return (await call<{ incident: Incident; timeline: TimelineEntry[] }>(
     `/v1/incidents/${encodeURIComponent(incidentId)}/timeline`,
+    {},
+    session,
+  )).body;
+}
+
+/** v1.2 (rc16): status dos avisos fora da tela de um incidente (destinatários mascarados). */
+export async function getIncidentNotifications(
+  session: DemoSession,
+  incidentId: string,
+): Promise<{ incident_id: string; notifications: NotificationDelivery[] }> {
+  return (await call<{ incident_id: string; notifications: NotificationDelivery[] }>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/notifications`,
     {},
     session,
   )).body;

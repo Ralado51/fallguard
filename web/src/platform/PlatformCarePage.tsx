@@ -22,6 +22,7 @@ import { useI18n } from "../i18n/useI18n";
 import { DeviceCoverageCard } from "../ui/DeviceCoverageCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { MobilityTrendCard } from "../ui/MobilityTrendCard";
+import { NotificationStatus } from "../ui/NotificationStatus";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
@@ -325,6 +326,7 @@ export function PlatformCarePage() {
               <section className="mt-4 rounded-2xl border border-urgent bg-urgent-soft p-4" data-testid="active-alert" aria-live="polite">
                 <p className="text-[12px] font-semibold tracking-[0.08em] text-urgent uppercase">{t("platform.alert.active")}</p>
                 <p className="mt-1 text-[20px] font-bold text-ink" data-testid="incident-status" data-status={activeInc.status}>{t(alertTitleKey(activeInc))}</p>
+                <NotificationStatus incidentId={activeInc.incident_id} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {activeInc.status === "CHECK_IN" && (
                     <>

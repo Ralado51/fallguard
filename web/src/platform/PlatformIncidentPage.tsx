@@ -16,6 +16,7 @@ import {
 import { useI18n } from "../i18n/useI18n";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { NotificationStatus } from "../ui/NotificationStatus";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
 import "./platform.css";
@@ -99,6 +100,8 @@ export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
             <span>{t(heroKey)}</span>
           </p>
         )}
+
+        <NotificationStatus incidentId={incidentId} />
 
         {incident && (
           <section className="mt-4" aria-label={t("platform.incident.cycle")} data-testid="incident-cycle">
