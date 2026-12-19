@@ -895,3 +895,24 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Sem backend:** não há API de recorrência/insights; as agregações são calculadas no front a
   partir de incidentes, cobertura v2 e janelas de mobilidade da sessão (últimos 7 dias); não há
   histórico além do que a sessão expõe (ex.: cobertura atual, não série histórica de cobertura).
+
+## rc24 — polimento final: incidente humano, câmera ambiente simples, Insights e chip (19/12/2026, `fix/v12-polish-final`)
+
+- **`/incidents/{id}` humano:** título humano (“Dona Lúcia pediu ajuda (teste)” / “Possível queda
+  (teste)”), hora, fonte em nome humano, ciclo Recebido → Reconhecido → Resolvido, botões “Vi o
+  alerta”/“Resolvido”, resumo do aviso e linha do tempo humana (“15:36 · Cuidadora viu o
+  alerta”). ID do incidente, regra, política, auditoria, motivos crus, entrega crua (`SENT`),
+  resumo determinístico com refs e timeline técnica ficam em “Ver detalhes técnicos” no fim;
+  faixa MODO TESTE única (a fina do cabeçalho). Ações exigem a sessão/cuidador como antes.
+- **`/spike.html` (Câmera ambiente):** usa `PlatformHeader`/`PlatformFooter` da plataforma, sem
+  “Sessão atual” nem session_id visíveis (ficam só em Ver detalhes técnicos). Tela simples com
+  título, instrução, campo Cômodo, botões grandes “Ligar câmera”/“Parar” e estado grande
+  (“Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho” / “Câmera parada”); o
+  quadro preto só aparece depois de ligar (antes, cartão com a instrução). Replay local,
+  simulação SYNTHETIC, versão do MediaPipe, DevTools e IDs em “Ver detalhes técnicos”.
+  O texto “[BUG DO PO: …]” veio vazio na solicitação; nada além dos itens descritos foi alterado.
+- **Chip da cuidadora:** “Cuidadora (fictícia)” + “filha da Dona Lúcia”, sem repetição.
+- **Insights:** “O que merece atenção” sem IDs crus (ex.: “Pedido de ajuda às 15:08 · ainda não
+  reconhecido”, com link; dispositivos em nome humano); resumo natural com concordância
+  (“1 possível queda nesta semana (dado de teste)”) e linha secundária LIVE/SYNTHETIC/REPLAY;
+  gráfico com cores distintas + hachura por origem e legenda.

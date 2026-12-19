@@ -81,3 +81,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc22 — operacional:** validar em celular real (iOS/Android, HTTPS) o pedido de permissão de movimento, a negativa e o novo toque em “Permitir sensores de movimento”; abrir um link pareado em desktop real e conferir o QR (sem token em texto) apontando para a captura no celular.
 
 - **rc23 — operacional:** revisão visual do PO em 1920 e 390 px de `/care`, `/insights` e `/capture.html` (layout portado, contraste, semana rolável no mobile); leitor de tela/teclado em `/insights`; revisão EN (HV-10). Os Insights são agregações determinísticas no front (não há endpoint de insights no backend).
+
+- **rc24 — operacional:** revisão visual do PO em 1920 e 390 px de `/incidents/{id}`, `/spike.html`, `/insights` e `/care`; conferir em aparelho real a câmera ambiente ligada/parada e a leitura do QR; revisão EN (HV-10).
