@@ -105,6 +105,8 @@ export function CarePage() {
   const [v2Mobility, setV2Mobility] = useState<V2MobilityTrends | null>(null);
   const [mobilityRefresh, setMobilityRefresh] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState(false);
+  const pendingActionRef = useRef(false);
   const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
   const receiptSent = useRef<Set<string>>(new Set());
   const lastEventAt = useRef(0);
@@ -127,19 +129,29 @@ export function CarePage() {
         .then((updated) => upsertIncident(updated))
         .catch((e) => {
           receiptSent.current.delete(inc.incident_id);
-          setActionError(t("care.error.receipt", { error: String((e as Error).message) }));
+          const raw = String((e as Error).message ?? e);
+          setActionError(/transição inválida/i.test(raw) ? t("care.error.transition") : t("care.error.receipt", { error: raw }));
         });
     },
     [session, upsertIncident, t],
   );
 
-  const runAction = async (fn: () => Promise<Incident>) => {
+  const runAction = async (fn: () => Promise<Incident>, guard?: { status: string; target: string }) => {
+    // rc18: nunca dispara duas vezes (clique duplo) nem envia transição para o estado atual.
+    if (pendingActionRef.current) return;
+    if (guard && guard.status === guard.target) return;
+    pendingActionRef.current = true;
+    setPendingAction(true);
     setActionError(null);
     try {
       const updated = await fn();
       upsertIncident(updated);
     } catch (e) {
-      setActionError(String((e as Error).message || e));
+      const raw = String((e as Error).message || e);
+      setActionError(/transição inválida/i.test(raw) ? t("care.error.transition") : raw);
+    } finally {
+      pendingActionRef.current = false;
+      setPendingAction(false);
     }
   };
 
@@ -362,6 +374,7 @@ export function CarePage() {
                   type="button"
                   data-testid="manual-help"
                   className="fg-btn fg-btn-danger"
+                  disabled={pendingAction}
                   onClick={() => runAction(() => requestManualHelp(session, "pedido manual de teste"))}
                 >
                   <span aria-hidden="true">⚠</span> {t("care.manual")}
@@ -642,7 +655,8 @@ export function CarePage() {
                             type="button"
                             className="fg-btn fg-btn-secondary"
                             data-testid="checkin-ok"
-                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"))}
+                            disabled={pendingAction}
+                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "ok"), { status: inc.status, target: "RESOLVED" })}
                           >
                             {t("care.checkin.ok")}
                           </button>
@@ -650,7 +664,8 @@ export function CarePage() {
                             type="button"
                             className="fg-btn fg-btn-primary"
                             data-testid="checkin-help"
-                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"))}
+                            disabled={pendingAction}
+                            onClick={() => runAction(() => sendCheckIn(session, inc.incident_id, "need_help"), { status: inc.status, target: "ALERT_SENT" })}
                           >
                             {t("care.checkin.help")}
                           </button>
@@ -661,7 +676,8 @@ export function CarePage() {
                           type="button"
                           className="fg-btn fg-btn-primary"
                           data-testid="ack-button"
-                          onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id))}
+                          disabled={pendingAction}
+                          onClick={() => runAction(() => acknowledgeIncident(session, inc.incident_id), { status: inc.status, target: "ACKNOWLEDGED" })}
                         >
                           {t("care.ack")}
                         </button>
@@ -679,10 +695,12 @@ export function CarePage() {
                             type="button"
                             className="fg-btn fg-btn-primary"
                             data-testid="resolve-button"
-                            disabled={!(resolveReasons[inc.incident_id] ?? "").trim()}
+                            disabled={pendingAction || !(resolveReasons[inc.incident_id] ?? "").trim()}
                             onClick={() =>
-                              runAction(() =>
-                                resolveIncident(session, inc.incident_id, (resolveReasons[inc.incident_id] ?? "").trim()),
+                              runAction(
+                                () =>
+                                  resolveIncident(session, inc.incident_id, (resolveReasons[inc.incident_id] ?? "").trim()),
+                                { status: inc.status, target: "RESOLVED" },
                               )
                             }
                           >

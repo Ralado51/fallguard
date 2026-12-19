@@ -60,6 +60,8 @@ export function PlatformCarePage() {
   const [v2Events, setV2Events] = useState<V2EventInfo[]>([]);
   const [v2Mobility, setV2Mobility] = useState<V2MobilityTrends | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState(false);
+  const pendingActionRef = useRef(false);
   const [coverageStale, setCoverageStale] = useState(false);
   const [resolveReasons, setResolveReasons] = useState<Record<string, string>>({});
   const [diaryFilter, setDiaryFilter] = useState<DiaryFilter>("all");
@@ -92,14 +94,24 @@ export function PlatformCarePage() {
   const humanError = (e: unknown) => {
     const status = (e as { status?: number } | null)?.status;
     if (status === 429) return t("platform.error.transient");
-    return String((e as Error)?.message ?? e);
+    const raw = String((e as Error)?.message ?? e);
+    if (/transição inválida/i.test(raw)) return t("care.error.transition");
+    return raw;
   };
-  const runAction = async (fn: () => Promise<Incident>) => {
+  const runAction = async (fn: () => Promise<Incident>, guard?: { status: string; target: string }) => {
+    // rc18: nunca dispara duas vezes (clique duplo) nem envia transição para o estado atual.
+    if (pendingActionRef.current) return;
+    if (guard && guard.status === guard.target) return;
+    pendingActionRef.current = true;
+    setPendingAction(true);
     setActionError(null);
     try {
       upsertIncident(await fn());
     } catch (e) {
       setActionError(humanError(e));
+    } finally {
+      pendingActionRef.current = false;
+      setPendingAction(false);
     }
   };
   const restart = async () => {
@@ -330,12 +342,12 @@ export function PlatformCarePage() {
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {activeInc.status === "CHECK_IN" && (
                     <>
-                      <button type="button" className="fg-btn fg-btn-secondary" data-testid="checkin-ok" onClick={() => runAction(() => sendCheckIn(session, activeInc.incident_id, "ok"))}>{t("care.checkin.ok")}</button>
-                      <button type="button" className="fg-btn fg-btn-primary" data-testid="checkin-help" onClick={() => runAction(() => sendCheckIn(session, activeInc.incident_id, "need_help"))}>{t("care.checkin.help")}</button>
+                      <button type="button" className="fg-btn fg-btn-secondary" data-testid="checkin-ok" disabled={pendingAction} onClick={() => runAction(() => sendCheckIn(session, activeInc.incident_id, "ok"), { status: activeInc.status, target: "RESOLVED" })}>{t("care.checkin.ok")}</button>
+                      <button type="button" className="fg-btn fg-btn-primary" data-testid="checkin-help" disabled={pendingAction} onClick={() => runAction(() => sendCheckIn(session, activeInc.incident_id, "need_help"), { status: activeInc.status, target: "ALERT_SENT" })}>{t("care.checkin.help")}</button>
                     </>
                   )}
                   {activeInc.status === "RECEIVED" && (
-                    <button type="button" className="fg-btn fg-btn-primary" data-testid="ack-button" onClick={() => runAction(() => acknowledgeIncident(session, activeInc.incident_id))}>{t("care.ack")}</button>
+                    <button type="button" className="fg-btn fg-btn-primary" data-testid="ack-button" disabled={pendingAction} onClick={() => runAction(() => acknowledgeIncident(session, activeInc.incident_id), { status: activeInc.status, target: "ACKNOWLEDGED" })}>{t("care.ack")}</button>
                   )}
                   {activeInc.status !== "ACKNOWLEDGED" && activeInc.status !== "RESOLVED" && (
                     <>
@@ -350,8 +362,8 @@ export function PlatformCarePage() {
                         type="button"
                         className="fg-btn fg-btn-primary"
                         data-testid="resolve-button"
-                        disabled={!(resolveReasons[activeInc.incident_id] ?? "").trim()}
-                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()))}
+                        disabled={pendingAction || !(resolveReasons[activeInc.incident_id] ?? "").trim()}
+                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()), { status: activeInc.status, target: "RESOLVED" })}
                       >
                         {t("care.resolve.button")}
                       </button>
@@ -370,8 +382,8 @@ export function PlatformCarePage() {
                         type="button"
                         className="fg-btn fg-btn-primary"
                         data-testid="resolve-button"
-                        disabled={!(resolveReasons[activeInc.incident_id] ?? "").trim()}
-                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()))}
+                        disabled={pendingAction || !(resolveReasons[activeInc.incident_id] ?? "").trim()}
+                        onClick={() => runAction(() => resolveIncident(session, activeInc.incident_id, (resolveReasons[activeInc.incident_id] ?? "").trim()), { status: activeInc.status, target: "RESOLVED" })}
                       >
                         {t("care.resolve.button")}
                       </button>
@@ -449,7 +461,7 @@ export function PlatformCarePage() {
                   <div className="mt-3 flex flex-col gap-3" data-testid="diary-empty-card">
                     <p className="text-[15px] text-ink-muted" data-testid="diary-empty">{t("platform.today.empty")}</p>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" className="fg-btn fg-btn-primary" data-testid="manual-help" onClick={() => void askHelp()}>{t("platform.menu.help")}</button>
+                      <button type="button" className="fg-btn fg-btn-primary" data-testid="manual-help" disabled={pendingAction} onClick={() => void askHelp()}>{t("platform.menu.help")}</button>
                       <button type="button" className="fg-btn fg-btn-secondary" data-testid="care-reset-empty" onClick={() => void restart()}>{t("platform.menu.reset")}</button>
                     </div>
                   </div>
