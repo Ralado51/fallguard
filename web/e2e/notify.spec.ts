@@ -29,8 +29,11 @@ test("rc16: pedido de ajuda enfileira aviso SIMULADO e o Diário/incidente mostr
   await expect(status).not.toContainText(s.token);
   await expect(status).not.toContainText(s.caregiver_token);
 
-  // Status do aviso é separado: o incidente segue em ALERT_SENT, sem virar reconhecido.
-  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ALERT_SENT");
+  // Status do aviso é separado: o incidente segue seu ciclo (ALERT_SENT/RECEIVED pelo painel),
+  // nunca vira reconhecido por causa do aviso; o aviso continua "enviado".
+  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", /ALERT_SENT|RECEIVED/);
+  await expect(page.getByTestId("incident-status")).not.toHaveAttribute("data-status", "ACKNOWLEDGED");
+  await expect(status.getByTestId("notification-item")).toHaveAttribute("data-status", "SENT");
 
   // Página do incidente mostra o mesmo componente no topo.
   await page.getByTestId("incident-page-link").click();
