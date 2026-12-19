@@ -9,3 +9,16 @@ services:
     environment:
       # Validade da sessão demo em horas (padrão do backend: 24; v1.2 usa 720 no deploy.env).
       FG_SESSION_TTL_HOURS: "${FG_SESSION_TTL_HOURS:-24}"
+      # v1.2 rc16: avisos ao cuidador fora da tela (padrão SIMULATED; nenhum segredo no Git).
+      FG_NOTIFY_EMAIL: "${FG_NOTIFY_EMAIL:-0}"
+      FG_SMTP_HOST: "${FG_SMTP_HOST:-}"
+      FG_SMTP_PORT: "${FG_SMTP_PORT:-587}"
+      FG_SMTP_USER: "${FG_SMTP_USER:-}"
+      FG_SMTP_PASSWORD: "${FG_SMTP_PASSWORD:-}"
+      FG_NOTIFY_EMAIL_TO: "${FG_NOTIFY_EMAIL_TO:-}"
+      FG_NOTIFY_WHATSAPP: "${FG_NOTIFY_WHATSAPP:-0}"
+      FG_WA_TOKEN: "${FG_WA_TOKEN:-}"
+      FG_WA_PHONE_NUMBER_ID: "${FG_WA_PHONE_NUMBER_ID:-}"
+      FG_NOTIFY_WHATSAPP_TO: "${FG_NOTIFY_WHATSAPP_TO:-}"
+      FG_WA_API_VERSION: "${FG_WA_API_VERSION:-v21.0}"
+      FG_NOTIFY_PUBLIC_BASE_URL: "${FG_NOTIFY_PUBLIC_BASE_URL:-}"

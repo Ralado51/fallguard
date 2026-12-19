@@ -719,3 +719,29 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Captura web → `/v1/v2/mobility/analyze`:** `/capture.html` mantém um buffer rolante de ~10 s das amostras de acelerômetro já lidas (separado da janela de impacto de 1,5 s) e envia `{t_s relativo, ax, ay, az}` a cada ~10 s e ao parar, com `device_kind=PHONE_ANDROID`, `body_position` escolhida (padrão `POCKET` do pareamento), `input_mode` LIVE/SYNTHETIC coerente, `provenance` `{mode, ref:"web-capture-browser-sensors-v1", hardware_verified:false}`, capabilities iguais às do heartbeat, `clock_state=UNSYNCED` e `refs` = event_ids dos envelopes da janela (máx. 16). Backend/contrato/limiares/detector não foram alterados.
 - **Simulador SYNTHETIC:** o repouso do simulador agora tem oscilação de caminhada (~2 Hz, 0,3 g) para exercitar a janela de mobilidade sem inventar dado real; o impacto a cada 6 s continua. Tudo continua rotulado SYNTHETIC e `hardware_verified=false`.
 - **Diário:** cartão “Atividade e mobilidade (experimental)” entre “Esta semana” e “Hoje”, com selo LIVE/REPLAY/SYNTHETIC e “candidato · sem uso clínico”; atualiza por SSE em `GAIT_WINDOW_SUMMARY`/`ACTIVITY_SEGMENT` sem recarregar. `ACTIVITY_SEGMENT` é exibido como evento/dispositivo/modo (features não vêm no SSE nem em `/v1/v2/mobility/trends`). **Não verificado:** captura LIVE em aparelho físico (HV-15), marcha real (HV-12), calibração/uso clínico; sem alteração da v1.1.
+
+
+## rc16 — avisos ao cuidador fora da tela (19/12/2026, `feat/v12-notify`)
+
+- **Modo TESTE, sem emergência:** o aviso é de um protótipo e não aciona emergência real.
+  “Enviado” nunca vira “recebido” nem “reconhecido”; o status do aviso fica em
+  `notification_deliveries` e é exibido por `NotificationStatus`, separado do ciclo do
+  incidente.
+- **Padrão SIMULATED:** sem `FG_NOTIFY_EMAIL=1`/`FG_NOTIFY_WHATSAPP=1` e configuração completa
+  (incluindo segredo), nada sai do servidor; o status aparece como “simulado — nenhum envio
+  real”. Segredo ausente/incompleto cai em SIMULATED com aviso no log.
+- **E-mail SMTP (Gmail):** implementado com SMTP 587 + STARTTLS e senha de app (passo a passo
+  em `docs/NOTIFICATIONS.md`). O envio real ao Gmail/SMTP de produção **não foi verificado**
+  neste ambiente (só testes com SMTP falso); sem garantia de entrega, spam ou latência.
+- **WhatsApp Meta (em homologação):** atrás de `FG_NOTIFY_WHATSAPP=0`. Evidência do PO: envio
+  aceito pela API, mas status `failed` com erro **130497** (“Business account is restricted
+  from messaging users in this country”) para destinatário no Brasil com número de teste da
+  Meta. O FallGuard trata 130497 como `FAILED` com motivo humano; **entrega ao Brasil exige
+  número próprio e conta empresarial verificada**. Nenhum envio real foi feito nos testes.
+- **Assíncrono e idempotente:** o enfileiramento acontece na transação do incidente e o envio
+  em thread própria com timeout curto (padrão 5 s). Um aviso por incidente/canal/destinatário;
+  duplicata de evidência não duplica aviso. Sem retentativa automática de falhas (fica
+  `FAILED` com motivo).
+- **Destinatários:** mascarados na UI, API e logs; o destinatário bruto não é gravado no banco
+  (só hash SHA-256 para idempotência). Variáveis de notificação só são repassadas ao backend
+  v1.2 via `deploy/v12/docker-compose.v12.yml`; a v1.1 não as define.

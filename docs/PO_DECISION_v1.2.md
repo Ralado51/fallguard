@@ -90,3 +90,61 @@ técnicos mantêm ESP32-C3 + GY-521).
 Etapa 3 da landing (mesmo branch): tokens de cor trocados para a identidade FallGuard — verde-petróleo como
 cor principal (mesma família do cabeçalho do /care), fundo claro neutro, âmbar só para estados de atenção e
 vermelho só para sem cobertura/alerta; nenhum roxo da referência; fontes atuais mantidas; placeholders cinza.
+
+
+## Decisão do PO — 19/12/2026: avisos ao cuidador fora da tela (rc16) e câmera ambiente (rc17)
+
+Aprovadas duas frentes em paralelo, em branches separadas a partir da `main`, sem merge e sem
+deploy, sem alterar limites de requisição, segurança de token, limiares do detector,
+contratos de evidência nem a v1.1. Nada sintético pode ser apresentado como real.
+
+### Frente 1 — `feat/v12-notify` (tag `v1.2-rc16`)
+
+Avisar o cuidador fora da tela quando um incidente abrir (pedido de ajuda — inclusive botão da
+FallGuard Edge —, possível queda, check-in). Camada de notificação no backend com adaptadores
+`SIMULATED` (padrão), `EMAIL_SMTP` (canal ativo da demo: `FG_NOTIFY_EMAIL=0/1`,
+`FG_SMTP_HOST`, `FG_SMTP_PORT` 587 STARTTLS, `FG_SMTP_USER`, `FG_SMTP_PASSWORD` segredo,
+`FG_NOTIFY_EMAIL_TO`) e `WHATSAPP_META` (atrás de `FG_NOTIFY_WHATSAPP=0`, rotulado “em
+homologação”: `FG_WA_TOKEN`, `FG_WA_PHONE_NUMBER_ID`, `FG_NOTIFY_WHATSAPP_TO`,
+`FG_WA_API_VERSION` padrão `v21.0`). Assunto de e-mail `FallGuard (TESTE): <tipo> às <hh:mm>`,
+corpo PT com sensores em nome humano, link para `/incidents/{id}` sem token de sessão e
+“Protótipo, não aciona emergência”; sem localização nem dados pessoais.
+
+Evidência do PO sobre WhatsApp: envio aceito pela API, mas status `failed` com erro 130497
+“Business account is restricted from messaging users in this country” para destinatário no
+Brasil com número de teste da Meta. Tratar 130497 como falha com motivo humano e documentar
+que entrega ao Brasil exige número próprio e conta empresarial verificada.
+
+Segredos só no ambiente do servidor; nunca em repositório, logs, front, respostas da API ou
+`repr`. Destinatários mascarados na UI e nos logs. Variáveis repassadas só ao backend v1.2 via
+`deploy/v12/docker-compose.v12.yml` (v1.1 sem nada, conferido com `docker compose config`).
+Envio assíncrono, timeout curto, sem bloquear a criação do incidente. Idempotência: um aviso por
+incidente por destinatário por canal; reenvio de evidência não duplica. Status do aviso separado
+do ciclo do incidente (na fila / enviado / falhou + motivo humano), por canal e destinatário;
+componente próprio `NotificationStatus` inserido com uma linha no alerta ativo do Diário e no
+topo do incidente. “Enviado” nunca vira “recebido” nem “reconhecido”. Testes com adaptadores
+falsos e SMTP/HTTP mockados, sem envio real.
+
+### Frente 2 — `feat/v12-ambient-camera` (tag `v1.2-rc17`)
+
+Sem RTSP/ONVIF, sem gateway novo, sem contrato novo; não tocar em `backend/app/notify*` nem
+nos arquivos de notificação da Frente 1. `/spike.html` vira “Câmera ambiente”: instrução para
+apoiar o celular/notebook num ponto fixo voltado à área de circulação (a pessoa não opera
+nada), campo opcional “Cômodo” (Sala, Quarto…) usado como nome humano, pareamento pelo mesmo
+QR/link do `SensorModal`. Mantendo o caminho v1 (v1.1), emitir também heartbeat v2
+(`WEBCAM`, `FULL_BODY`, capability `POSE`/`CAMERA`) e envelope v2 `VISION`
+(`POSSIBLE_POSTURE_TRANSITION`, qualidade, proveniência LIVE/REPLAY) em `/v1/v2/evidence`,
+gateado por `VITE_V12_UX=1`, para a câmera aparecer em Sensores como “Câmera — <cômodo>”.
+Indicador visível “Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho”.
+Timeline do incidente (`PlatformIncidentPage` e `IncidentPage`): ramo `V2_EVIDENCE` com fonte
+humana, kind, `InputModeBadge` e qualidade (nunca “Transição ∅ →”); linha “Sensores deste
+incidente”; `FUSION` v1/v2 como “Sinais combinados: <fontes>”. E2E com câmera fake pareada por
+link → aparece em Sensores → evidência VISION v2 + impacto SYNTHETIC do celular na mesma sessão
+→ incidente com as duas fontes e FUSION na timeline. RTSP/ONVIF, múltiplas câmeras e política de
+câmera ambiente ficam como trabalho futuro documentado.
+
+### Entrega
+
+Regressão completa (backend flags 0/1, tsc, oxlint, Vitest, Playwright flags 0/1), prints só do
+FallGuard, `TRACEABILITY.md` e `HUMAN_VALIDATION_BACKLOG.md` atualizados, relatório com
+evidências e o que ficou sem verificar. Ao terminar, parar e aguardar o PO.
