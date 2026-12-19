@@ -437,7 +437,7 @@ export function PlatformCarePage() {
                       >
                         <span className="flex items-center justify-between gap-2 text-[12px] font-semibold tracking-[0.06em]">
                           <span>{weekday} {dayNum}</span>
-                          {isToday && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">{t("platform.day.today")}</span>}
+                          {isToday && <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-ink">{t("platform.day.today")}</span>}
                         </span>
                         <span className="mt-1 block text-[32px] leading-9 font-bold">{s.alerts}</span>
                         <span className="block text-[13px] font-medium">{s.alerts === 0 ? t("platform.day.no_alert") : t("platform.day.alerts")}</span>

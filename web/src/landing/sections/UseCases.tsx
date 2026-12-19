@@ -31,7 +31,7 @@ function CaseCard({ index }: { index: number }) {
         {index === 2 && (
           <span
             data-testid="case3-watch-test"
-            className="absolute top-4 left-4 rounded-full bg-white/95 px-3 py-1 text-[13px] leading-4 font-semibold text-primary-strong shadow-[0_8px_20px_rgba(5,43,46,0.18)]"
+            className="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-[13px] leading-4 font-semibold text-primary-strong shadow-[0_8px_20px_rgba(5,43,46,0.18)]"
           >
             {t("landing.cases.3.badge")}
           </span>

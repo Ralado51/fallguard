@@ -256,5 +256,5 @@ test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
   const platformCareEn = (await page.getByTestId("platform-header").count()) > 0;
-  await checkRoute(page, testInfo, "care-en", platformCareEn ? "Diary of the accompanied person" : "Sensor coverage");
+  await checkRoute(page, testInfo, "care-en", platformCareEn ? "Dona Lúcia's Diary" : "Sensor coverage");
 });
