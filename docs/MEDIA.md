@@ -102,3 +102,12 @@ Prints do FallGuard (dados de teste, nenhuma imagem de referência):
 ![Página de sensores com cartões por aparelho.](screenshots/platform-sensors-desktop.png)
 
 ![Página de incidente com ciclo recebido → reconhecido → resolvido.](screenshots/platform-incident-desktop.png)
+
+
+## v1.2 rc14 — validade da sessão a partir de `expires_at`
+
+Capturas do FallGuard (dados de teste, sem pessoa real): chip do cuidador e modal Sensor mostrando “Válida até <data/hora>”.
+
+![Chip do cuidador com a validade da sessão.](screenshots/rc14-validade-chip.png)
+
+![Modal Sensor com a validade da sessão.](screenshots/rc14-validade-modal.png)
