@@ -16,7 +16,15 @@ import { consumePairingFromLocation } from "../ui/pairing";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { LiveChart, type MagPoint } from "./LiveChart";
-import { CaptureApiError, getCoverageV2, postEvidenceV2, postHeartbeatV2, type CoverageV2Response, type HeartbeatV2Body } from "./captureApi";
+import {
+  CaptureApiError,
+  getCoverageV2,
+  postEvidenceV2,
+  postHeartbeatV2,
+  postMobilityAnalyze,
+  type CoverageV2Response,
+  type HeartbeatV2Body,
+} from "./captureApi";
 import {
   BODY_POSITIONS,
   buildEnvelopeV2,
@@ -24,7 +32,21 @@ import {
   type BodyPosition,
   type MotionSample,
 } from "./envelope";
-import { CaptureQueue, type CaptureQueueItem } from "./queue";
+import {
+  CAPTURE_QUEUE_BACKOFF_BASE_MS,
+  CAPTURE_QUEUE_BACKOFF_MAX_MS,
+  CaptureQueue,
+  type CaptureQueueItem,
+} from "./queue";
+import {
+  MOBILITY_MAX_REFS,
+  MOBILITY_WINDOW_MS,
+  buildMobilityRequest,
+  buildMobilitySamples,
+  pickMobilityRefs,
+  trimMobilitySamples,
+  type MobilityRef,
+} from "./mobility";
 import {
   createSyntheticSource,
   detectLiveSensorKind,
@@ -73,6 +95,9 @@ export function CapturePage() {
   const [impactCount, setImpactCount] = useState(0);
   const [lastImpactAt, setLastImpactAt] = useState<number | null>(null);
   const [showImpactAlert, setShowImpactAlert] = useState(false);
+  const [mobilitySent, setMobilitySent] = useState(0);
+  const [mobilityLast, setMobilityLast] = useState<string | null>(null);
+  const [mobilityError, setMobilityError] = useState<string | null>(null);
   const [tab, setTab] = useState<"main" | "live">("main");
   const [nowTick, setNowTick] = useState(() => Date.now());
   const magRef = useRef<MagPoint[]>([]);
@@ -95,6 +120,11 @@ export function CapturePage() {
   const sensorStopRef = useRef<(() => void) | null>(null);
   const timersRef = useRef<number[]>([]);
   const queueRef = useRef<CaptureQueue | null>(null);
+  const mobilitySamplesRef = useRef<MotionSample[]>([]);
+  const mobilityRefsRef = useRef<MobilityRef[]>([]);
+  const mobilityInFlightRef = useRef<Promise<void> | null>(null);
+  const mobilityFailuresRef = useRef(0);
+  const mobilityNextAtRef = useRef(0);
 
   useEffect(() => {
     const payload = consumePairingFromLocation();
@@ -124,6 +154,12 @@ export function CapturePage() {
     timersRef.current = [];
   };
 
+  const heartbeatSensors = (): HeartbeatV2Body["sensors"] => [
+    { sensor: "ACCEL", available: true, sampling_effective_hz: hzRef.current > 0 ? hzRef.current : null },
+    { sensor: "GYRO", available: false },
+    { sensor: "BARO", available: false },
+  ];
+
   const sendHeartbeat = async (active: boolean) => {
     if (!tokenRef.current || !sessionRef.current) return;
     const seq = hbSeqRef.current++;
@@ -133,11 +169,7 @@ export function CapturePage() {
       device_id: deviceRef.current,
       device_kind: "PHONE_ANDROID",
       body_position: positionRef.current,
-      sensors: [
-        { sensor: "ACCEL", available: true, sampling_effective_hz: hzRef.current > 0 ? hzRef.current : null },
-        { sensor: "GYRO", available: false },
-        { sensor: "BARO", available: false },
-      ],
+      sensors: heartbeatSensors(),
       clock_state: "UNSYNCED",
       sent_at: new Date().toISOString(),
       sequence: seq,
@@ -170,6 +202,65 @@ export function CapturePage() {
     }
   };
 
+  const sendMobilityWindow = async (inputModeOverride?: "LIVE" | "SYNTHETIC") => {
+    if (mobilityInFlightRef.current) {
+      if (!inputModeOverride) return;
+      await mobilityInFlightRef.current;
+    }
+    const mode = inputModeOverride ?? modeRef.current;
+    if (!mode || !tokenRef.current || !sessionRef.current) return;
+    const nowMs = Date.now();
+    if (nowMs < mobilityNextAtRef.current) return;
+    const sampleSnapshot = [...mobilitySamplesRef.current];
+    const refsSnapshot = [...mobilityRefsRef.current];
+    const samples = buildMobilitySamples(sampleSnapshot);
+    const refs = pickMobilityRefs(refsSnapshot, nowMs);
+    const body = buildMobilityRequest({
+      sessionId: sessionRef.current,
+      deviceId: deviceRef.current,
+      bodyPosition: positionRef.current,
+      inputMode: mode === "SYNTHETIC" ? "SYNTHETIC" : "LIVE",
+      capabilities: heartbeatSensors(),
+      samples,
+      refs,
+      observedAt: new Date(nowMs).toISOString(),
+    });
+    if (!body) return;
+    const sentLastT = sampleSnapshot.length > 0 ? Math.max(...sampleSnapshot.map((x) => x.t_ms)) : -Infinity;
+    const sentRefs = new Set(refs);
+    const run = (async () => {
+      try {
+        const res = await postMobilityAnalyze(baseRef.current, tokenRef.current, body);
+        setMobilityError(null);
+        setMobilitySent((n) => n + 1);
+        setMobilityLast(`${res.rule_version} · ${res.events.length} evento(s)`);
+        mobilitySamplesRef.current = mobilitySamplesRef.current.filter((x) => x.t_ms > sentLastT);
+        mobilityRefsRef.current = mobilityRefsRef.current.filter((r) => !sentRefs.has(r.event_id));
+        mobilityFailuresRef.current = 0;
+        mobilityNextAtRef.current = 0;
+      } catch (e) {
+        const status = (e as { status?: number } | null)?.status;
+        const retryable = typeof status !== "number" || status === 0 || status === 429 || status >= 500;
+        if (retryable) {
+          const failures = mobilityFailuresRef.current + 1;
+          mobilityFailuresRef.current = failures;
+          mobilityNextAtRef.current =
+            Date.now() + Math.min(CAPTURE_QUEUE_BACKOFF_MAX_MS, CAPTURE_QUEUE_BACKOFF_BASE_MS * 2 ** (failures - 1));
+        } else {
+          mobilitySamplesRef.current = [];
+          mobilityRefsRef.current = [];
+          mobilityFailuresRef.current = 0;
+          mobilityNextAtRef.current = 0;
+        }
+        setMobilityError(e instanceof CaptureApiError ? `mobilidade ${e.status}: ${e.message}` : String(e));
+      } finally {
+        mobilityInFlightRef.current = null;
+      }
+    })();
+    mobilityInFlightRef.current = run;
+    await run;
+  };
+
   const closeWindow = () => {
     const samples = samplesRef.current;
     samplesRef.current = [];
@@ -188,6 +279,10 @@ export function CapturePage() {
       boot_id: bootIdRef.current,
     });
     setSentCount(seq + 1);
+    mobilityRefsRef.current = [
+      ...mobilityRefsRef.current,
+      { event_id: env.event_id, at: Date.now() },
+    ].slice(-MOBILITY_MAX_REFS * 2);
     if (env.kind === "POSSIBLE_IMPACT") {
       setImpactCount((n) => n + 1);
       setLastImpactAt(Date.now());
@@ -208,6 +303,7 @@ export function CapturePage() {
 
   const onSample = (s: MotionSample) => {
     samplesRef.current.push(s);
+    mobilitySamplesRef.current = trimMobilitySamples([...mobilitySamplesRef.current, s], s.t_ms);
     const mag = Math.sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az);
     magRef.current.push({ t: s.t_ms, mag });
     const cut = s.t_ms - 8000;
@@ -228,13 +324,22 @@ export function CapturePage() {
     sensorStopRef.current?.();
     sensorStopRef.current = null;
     const wasRunning = modeRef.current !== null;
+    const lastMode = modeRef.current;
     modeRef.current = null;
     setRunning(false);
-    if (wasRunning) void sendHeartbeat(false);
+    if (wasRunning) {
+      // A análise de mobilidade também atualiza a cobertura (capabilities do envelope
+      // derivado); por isso o heartbeat inativo é enviado depois que ela termina.
+      void (async () => {
+        await sendMobilityWindow(lastMode ?? undefined);
+        await sendHeartbeat(false);
+      })();
+    }
   };
 
   const beginTimers = () => {
     const windowTimer = window.setInterval(closeWindow, WINDOW_MS);
+    const mobilityTimer = window.setInterval(() => void sendMobilityWindow(), MOBILITY_WINDOW_MS);
     const hbTimer = window.setInterval(() => void sendHeartbeat(true), HEARTBEAT_MS);
     const covTimer = window.setInterval(() => void pollCoverage(), COVERAGE_POLL_MS);
     const flushTimer = window.setInterval(() => void queueRef.current?.flush(), FLUSH_MS);
@@ -247,7 +352,7 @@ export function CapturePage() {
         setHz(liveHz);
       }
     }, DISPLAY_MS);
-    timersRef.current = [windowTimer, hbTimer, covTimer, flushTimer, displayTimer];
+    timersRef.current = [windowTimer, mobilityTimer, hbTimer, covTimer, flushTimer, displayTimer];
     void sendHeartbeat(true);
     void pollCoverage();
   };
@@ -280,6 +385,13 @@ export function CapturePage() {
     setImpactCount(0);
     setLastImpactAt(null);
     setShowImpactAlert(false);
+    mobilitySamplesRef.current = [];
+    mobilityRefsRef.current = [];
+    mobilityFailuresRef.current = 0;
+    mobilityNextAtRef.current = 0;
+    setMobilitySent(0);
+    setMobilityLast(null);
+    setMobilityError(null);
   };
 
   const startLive = async () => {
@@ -620,8 +732,17 @@ export function CapturePage() {
               <dt>Último incident_id (ack)</dt>
               <dd data-testid="capture-incident-id">{lastIncidentId ?? "—"}</dd>
             </div>
+            <div>
+              <dt>Mobilidade (janelas enviadas)</dt>
+              <dd data-testid="capture-mobility-sent">{mobilitySent}</dd>
+            </div>
+            <div>
+              <dt>Última resposta de mobilidade</dt>
+              <dd data-testid="capture-mobility-last">{mobilityLast ?? "—"}</dd>
+            </div>
           </dl>
           {heartbeatError ? <p className="fg-alert" data-testid="capture-heartbeat-error">{heartbeatError}</p> : null}
+          {mobilityError ? <p className="fg-alert" role="alert" data-testid="capture-mobility-error">{mobilityError}</p> : null}
         </section>
 
         <section className="fg-section-card fg-capture-section" aria-labelledby="capture-queue-title">

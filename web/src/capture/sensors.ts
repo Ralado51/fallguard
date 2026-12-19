@@ -102,11 +102,14 @@ export async function startLiveSensor(
 /**
  * Simulador SYNTHETIC determinístico (autoral, sem pessoa real): a cada ciclo de 6 s
  * há 200 ms de queda livre (~0 g), um impacto (~4.6 g) e repouso com inclinação de ~58°.
- * Os 3 ciclos seguintes ficam em repouso (NO_IMPACT_OBSERVED).
+ * No repouso há oscilação de caminhada (~2 Hz, 0,3 g) para exercitar a janela de
+ * mobilidade sem inventar dado real; os ciclos seguintes ficam em repouso/impacto.
  */
 export const SYNTHETIC_PERIOD_MS = 6000;
 export const SYNTHETIC_FALL_MS = 200;
 export const SYNTHETIC_IMPACT_MS = 100;
+export const SYNTHETIC_WALK_HZ = 2;
+export const SYNTHETIC_WALK_AMP_G = 0.3;
 
 export function syntheticSample(elapsedMs: number): MotionSample {
   const phase = ((elapsedMs % SYNTHETIC_PERIOD_MS) + SYNTHETIC_PERIOD_MS) % SYNTHETIC_PERIOD_MS;
@@ -121,7 +124,8 @@ export function syntheticSample(elapsedMs: number): MotionSample {
     const spike = 3.6 * decay;
     return { t_ms: elapsedMs, ax: 0.8 * decay + jitter, ay: 0.3 * decay, az: 1.0 + spike };
   }
-  return { t_ms: elapsedMs, ax: 0.85 + jitter, ay: 0.1 * Math.sin(elapsedMs * 0.013), az: 0.53 + jitter };
+  const walk = SYNTHETIC_WALK_AMP_G * Math.sin(2 * Math.PI * SYNTHETIC_WALK_HZ * (elapsedMs / 1000));
+  return { t_ms: elapsedMs, ax: 0.85 + jitter, ay: 0.1 * Math.sin(elapsedMs * 0.013), az: 0.53 + walk + jitter };
 }
 
 /** Gerador de amostras em intervalo fixo (usado no modo simulado). */
