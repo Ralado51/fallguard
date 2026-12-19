@@ -34,3 +34,34 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc15 — mobilidade LIVE:** HV-15/HV-12 continuam pendentes; a captura web só foi provada com dados SINTÉTICOS (caminhada simulada) em teste automatizado. Nenhuma alegação clínica ou de marcha real.
 - **rc15 — mobilidade na captura web:** o fluxo foi provado só com dados SINTÉTICOS (simulador de caminhada do `/capture.html`) em Vitest/Playwright; HV-15 (captura LIVE no Galaxy) e HV-12 (marcha real/dataset aprovado) continuam pendentes. A janela de mobilidade usa a mesma sessão/pareamento do celular e o cartão fica na área principal do Diário; nenhuma alegação clínica ou de marcha real.
 - **Observação técnica:** o envelope derivado de mobilidade também atualiza a cobertura no backend (capabilities); ao parar a captura o front aguarda a janela final e envia o heartbeat inativo em seguida para manter a perda de cobertura visível.
+
+
+## Pendências rc16 — avisos ao cuidador fora da tela (19/12/2026)
+
+| HV | Requisito | Status | O que validar | Como testar | Critério de aceite | Evidência |
+|---|---|---|---|---|---|---|
+| HV-18 | rc16 (aviso e-mail) | pendente | Entrega real de e-mail SMTP ao cuidador fora da tela quando um incidente abre, com assunto/corpo/link corretos e sem dados pessoais | Configurar `/etc/fallguard-v12/deploy.env` conforme `docs/NOTIFICATIONS.md` (Hostinger: `smtp.hostinger.com:465` SSL implícito; Gmail: senha de app em 587), abrir pedido de ajuda de teste e conferir caixa de entrada e status na UI | E-mail recebido em até 1 min; status “enviado” na UI; link abre o incidente sem token; nenhum segredo em log/print | Data/hora, remetente, print só do FallGuard |
+| HV-19 | rc16 (aviso WhatsApp) | pendente | Entrega real via WhatsApp Cloud API (Meta) com número próprio e conta empresarial verificada para o Brasil; confirmar que 130497 não ocorre e que falha aparece como “falhou” com motivo | Após obter número/conta verificada, ligar `FG_NOTIFY_WHATSAPP=1` com segredos na VPS e repetir pedido de ajuda de teste | Mensagem recebida no WhatsApp; status “enviado” só após aceite; 130497 tratado como falha | Print só do FallGuard + id da mensagem |
+
+- **rc16 — operacional:** validar no deploy v1.2 (após aprovação do PO) que as variáveis
+  `FG_NOTIFY_*`, `FG_SMTP_*` e `FG_WA_*` chegam ao backend somente pelo override v1.2 e que a
+  v1.1 permanece sem elas (`docker compose config`); enviar um e-mail real de teste (HV-18).
+- **rc16 — limite conhecido:** envio real ao Brasil via WhatsApp depende de número próprio e
+  conta empresarial verificada na Meta; até lá o canal fica desligado e “em homologação”.
+
+
+- **rc16 — evidência do PO (19/12/2026):** configuração de e-mail validada no servidor com
+  Hostinger (`smtp.hostinger.com:465`, SSL implícito/`SMTP_SSL`, usuário do domínio
+  `jjnetwork.com.br`); envio real comprovado pelo PO. O adaptador passou a suportar 465 (SSL
+  implícito) e 587 (STARTTLS), com `FG_SMTP_TLS=ssl|starttls` opcional e remetente
+  `FG_SMTP_USER`/`FG_NOTIFY_EMAIL_FROM`. Falta apenas anexar o print/registro da evidência ao
+  backlog; testes automatizados continuam com SMTP falso (nenhum envio real).
+## Pendências rc17 — câmera ambiente (19/12/2026)
+
+| HV | Requisito | Status | O que validar | Como testar | Critério de aceite | Evidência |
+|---|---|---|---|---|---|---|
+| HV-20 | rc17 (câmera ambiente) | pendente | Câmera ambiente em celular/notebook físico num ponto fixo do cômodo: campo “Cômodo”, pareamento pelo link do SensorModal, indicador visível, heartbeat v2 e envelope VISION reais, aparição em Sensores como “Câmera — <cômodo>” e fusão com o celular na timeline | Apoiar o aparelho conforme a instrução, abrir o link da câmera ambiente, preencher o cômodo, habilitar a câmera e simular/observar um incidente de teste; conferir `/sensors` e `/incidents/{id}` | Câmera aparece como “Câmera — <cômodo>”; nenhum frame/vídeo sai do aparelho (DevTools Network); VISION e IMU no mesmo incidente com “Sinais combinados”; pessoa real não é obrigatória para o teste técnico | Print só do FallGuard + captura de rede |
+
+- **rc17 — operacional:** validar com câmera física (HV-20); o E2E usa câmera fake + evidência
+  VISION SINTÉTICA. RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente continuam
+  como trabalho futuro (`docs/V12_PLAN.md`), sem decisão do PO.

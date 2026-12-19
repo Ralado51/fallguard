@@ -719,3 +719,54 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Captura web → `/v1/v2/mobility/analyze`:** `/capture.html` mantém um buffer rolante de ~10 s das amostras de acelerômetro já lidas (separado da janela de impacto de 1,5 s) e envia `{t_s relativo, ax, ay, az}` a cada ~10 s e ao parar, com `device_kind=PHONE_ANDROID`, `body_position` escolhida (padrão `POCKET` do pareamento), `input_mode` LIVE/SYNTHETIC coerente, `provenance` `{mode, ref:"web-capture-browser-sensors-v1", hardware_verified:false}`, capabilities iguais às do heartbeat, `clock_state=UNSYNCED` e `refs` = event_ids dos envelopes da janela (máx. 16). Backend/contrato/limiares/detector não foram alterados.
 - **Simulador SYNTHETIC:** o repouso do simulador agora tem oscilação de caminhada (~2 Hz, 0,3 g) para exercitar a janela de mobilidade sem inventar dado real; o impacto a cada 6 s continua. Tudo continua rotulado SYNTHETIC e `hardware_verified=false`.
 - **Diário:** cartão “Atividade e mobilidade (experimental)” entre “Esta semana” e “Hoje”, com selo LIVE/REPLAY/SYNTHETIC e “candidato · sem uso clínico”; atualiza por SSE em `GAIT_WINDOW_SUMMARY`/`ACTIVITY_SEGMENT` sem recarregar. `ACTIVITY_SEGMENT` é exibido como evento/dispositivo/modo (features não vêm no SSE nem em `/v1/v2/mobility/trends`). **Não verificado:** captura LIVE em aparelho físico (HV-15), marcha real (HV-12), calibração/uso clínico; sem alteração da v1.1.
+
+
+## rc16 — avisos ao cuidador fora da tela (19/12/2026, `feat/v12-notify`)
+
+- **Modo TESTE, sem emergência:** o aviso é de um protótipo e não aciona emergência real.
+  “Enviado” nunca vira “recebido” nem “reconhecido”; o status do aviso fica em
+  `notification_deliveries` e é exibido por `NotificationStatus`, separado do ciclo do
+  incidente.
+- **Padrão SIMULATED:** sem `FG_NOTIFY_EMAIL=1`/`FG_NOTIFY_WHATSAPP=1` e configuração completa
+  (incluindo segredo), nada sai do servidor; o status aparece como “simulado — nenhum envio
+  real”. Segredo ausente/incompleto cai em SIMULATED com aviso no log.
+- **E-mail SMTP:** suporta porta 465 com SSL implícito (`SMTP_SSL`) e 587 com STARTTLS,
+  escolhidos pela porta ou por `FG_SMTP_TLS=ssl|starttls`; remetente = `FG_SMTP_USER` ou
+  `FG_NOTIFY_EMAIL_FROM`. Evidência do PO: configuração validada no servidor com Hostinger
+  (`smtp.hostinger.com:465`, SSL implícito, usuário do domínio jjnetwork.com.br) e envio real
+  comprovado pelo PO. Neste ambiente, os testes usam SMTP falso (nenhum envio real); sem
+  garantia de entrega, spam ou latência para outros provedores (Gmail: senha de app, passo a
+  passo em `docs/NOTIFICATIONS.md`).
+- **WhatsApp Meta (em homologação):** atrás de `FG_NOTIFY_WHATSAPP=0`. Evidência do PO: envio
+  aceito pela API, mas status `failed` com erro **130497** (“Business account is restricted
+  from messaging users in this country”) para destinatário no Brasil com número de teste da
+  Meta. O FallGuard trata 130497 como `FAILED` com motivo humano; **entrega ao Brasil exige
+  número próprio e conta empresarial verificada**. Nenhum envio real foi feito nos testes.
+- **Assíncrono e idempotente:** o enfileiramento acontece na transação do incidente e o envio
+  em thread própria com timeout curto (padrão 5 s). Um aviso por incidente/canal/destinatário;
+  duplicata de evidência não duplica aviso. Sem retentativa automática de falhas (fica
+  `FAILED` com motivo).
+- **Destinatários:** mascarados na UI, API e logs; o destinatário bruto não é gravado no banco
+  (só hash SHA-256 para idempotência). Variáveis de notificação só são repassadas ao backend
+  v1.2 via `deploy/v12/docker-compose.v12.yml`; a v1.1 não as define.
+## rc17 — câmera ambiente no /spike.html e timeline v2 (19/12/2026, `feat/v12-ambient-camera`)
+
+- **Câmera ambiente (`/spike.html`):** a página vira “Câmera ambiente” com instrução de ponto
+  fixo, campo opcional “Cômodo” (usado como `camera:<cômodo>`) e indicador “Câmera ativa · só
+  pontos do corpo · nenhum vídeo sai do aparelho”. Mantém o caminho v1 (v1.1) e, com
+  `VITE_V12_UX=1`, emite também heartbeat v2 (`WEBCAM`, `FULL_BODY`, capabilities `POSE` e
+  `CAMERA`) e envelope v2 `VISION` (`POSSIBLE_POSTURE_TRANSITION`, qualidade, proveniência
+  LIVE/REPLAY/SYNTHETIC). O E2E usa a **câmera fake** do Chromium (sem pessoa): a evidência
+  VISION v2 do teste é SINTÉTICA (botão de teste), porque a câmera fake não tem pessoa; não
+  há validação de pose com pessoa real (HV-20).
+- **Pareamento:** a câmera usa o mesmo mecanismo de fragmento `#pair=` do `SensorModal`
+  (`/spike.html#pair=...`, token só em memória, sem `localStorage`). O modal passou a oferecer
+  o link “Copiar link da câmera ambiente”. Como no celular, quem fotografar o QR/link pode
+  parear enquanto a sessão valer; a sessão continua efêmera.
+- **Timeline do incidente:** `PlatformIncidentPage` e `IncidentPage` ganharam o ramo
+  `V2_EVIDENCE` (fonte humana, kind, `InputModeBadge`, qualidade — nunca “Transição ∅ →”),
+  a linha “Sensores deste incidente” e `FUSION` v1/v2 como “Sinais combinados: <fontes>”.
+  A mesma evidência pode existir nas trilhas v1 e v2; a linha de sensores prefere o
+  dispositivo humano da v2.
+- **Fora de escopo (trabalho futuro):** RTSP/ONVIF, múltiplas câmeras simultâneas e política
+  de câmera ambiente (consentimento, instalação, retenção) — ver `docs/V12_PLAN.md`.

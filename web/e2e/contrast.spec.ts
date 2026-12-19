@@ -221,7 +221,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   // 7) /spike.html
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("status")).toContainText("Modelo pronto", { timeout: 60_000 });
-  await checkRoute(page, testInfo, "spike", "Spike: Pose Landmarker local");
+  await checkRoute(page, testInfo, "spike", "Câmera ambiente");
 }
 
 test("contraste AA de todos os títulos e textos em todas as rotas (desktop, tema escuro do sistema)", async ({ page }, testInfo) => {

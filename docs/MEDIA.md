@@ -119,3 +119,22 @@ Capturas do Diário com dados **SYNTHETIC** gerados pela própria captura web (c
 ![Diário com o cartão Atividade e mobilidade (experimental) no desktop.](screenshots/rc15-mobilidade-desktop.png)
 
 ![Diário com o cartão Atividade e mobilidade (experimental) no celular (390 px).](screenshots/rc15-mobilidade-mobile.png)
+
+## v1.2 rc16 — aviso ao cuidador fora da tela
+
+Capturas do FallGuard com dados de teste (canal **SIMULADO** — nenhum envio real), sem pessoa real:
+
+![Diário com alerta ativo e status do aviso fora da tela (simulado, enviado).](screenshots/rc16-aviso-diario.png)
+
+![Diário no celular (390 px) com o status do aviso fora da tela.](screenshots/rc16-aviso-diario-mobile.png)
+
+![Página do incidente com o status do aviso no topo.](screenshots/rc16-aviso-incidente.png)
+## v1.2 rc17 — câmera ambiente e timeline v2
+
+Capturas do FallGuard com câmera **fake** do Chromium (sem pessoa) e dados **SYNTHETIC** de teste, sem pessoa real:
+
+![Câmera ambiente no /spike.html com cômodo "Sala", indicador de câmera ativa e status v2.](screenshots/rc17-camera-ambiente.png)
+
+![Página de Sensores com o cartão "Câmera — Sala".](screenshots/rc17-sensores-camera.png)
+
+![Timeline do incidente com evidências v2 (Câmera — Sala e Celular) e "Sinais combinados".](screenshots/rc17-incidente-timeline.png)

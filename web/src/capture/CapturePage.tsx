@@ -24,6 +24,7 @@ import {
   postMobilityAnalyze,
   type CoverageV2Response,
   type HeartbeatV2Body,
+  type MobilityCapability,
 } from "./captureApi";
 import {
   BODY_POSITIONS,
@@ -154,7 +155,7 @@ export function CapturePage() {
     timersRef.current = [];
   };
 
-  const heartbeatSensors = (): HeartbeatV2Body["sensors"] => [
+  const heartbeatSensors = (): MobilityCapability[] => [
     { sensor: "ACCEL", available: true, sampling_effective_hz: hzRef.current > 0 ? hzRef.current : null },
     { sensor: "GYRO", available: false },
     { sensor: "BARO", available: false },

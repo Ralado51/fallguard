@@ -143,10 +143,14 @@ class IncidentsMixin:
                 (incident_id, entry.at, Jsonb(entry.model_dump(mode="json"))),
             )
         # RF14: evento candidato atende a regra de check-in → solicita confirmação e registra horário.
-        self._transition(
+        inc = self._transition(
             cur, inc, "CHECK_IN", "SYSTEM", CHECKIN_RULE_VERSION,
             ["candidate_requires_check_in", "check_in_requested"], now,
         )
+        # v1.2 (rc16): aviso ao cuidador fora da tela, na mesma transação (idempotente).
+        notifier = getattr(self, "notifier", None)
+        if notifier is not None:
+            notifier.enqueue(cur, inc, now)
         return incident_id
 
     def list_incidents(self, session_id: str) -> list[Incident]:

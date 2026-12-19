@@ -34,9 +34,23 @@ export interface Incident {
   mode: "TEST";
 }
 
+export interface V2TimelineEvidence {
+  event_id: string;
+  device_id: string;
+  device_kind: string;
+  body_position: string;
+  kind: string;
+  input_mode: "LIVE" | "REPLAY" | "SYNTHETIC";
+  source: string;
+  source_id: string;
+  provenance_mode: string;
+  provenance_ref: string;
+  quality_state: string;
+}
+
 export interface TimelineEntry {
   at: string;
-  type: "EVIDENCE" | "TRANSITION" | "FUSION";
+  type: "EVIDENCE" | "TRANSITION" | "FUSION" | "V2_EVIDENCE";
   actor_type: string;
   evidence: (Record<string, unknown> & {
     event_id: string;
@@ -45,6 +59,7 @@ export interface TimelineEntry {
     delay_s?: number;
     ordering?: string;
   }) | null;
+  v2_evidence?: V2TimelineEvidence | null;
   from_status: string | null;
   to_status: string | null;
   rule_version: string | null;
@@ -168,6 +183,18 @@ export interface V2EventInfo {
   incident_id: string | null;
 }
 
+/** v1.2 (rc16): aviso ao cuidador fora da tela (status separado do ciclo do incidente). */
+export interface NotificationDelivery {
+  channel: "SIMULATED" | "EMAIL_SMTP" | "WHATSAPP_META";
+  adapter: string;
+  homologation: boolean;
+  recipient_masked: string;
+  status: "QUEUED" | "SENT" | "FAILED";
+  reason: string | null;
+  attempts: number;
+  updated_at: string;
+}
+
 export interface EvidenceAck {
   status: "accepted" | "duplicate";
   event_id: string;
@@ -265,6 +292,18 @@ export async function getTimeline(
 ): Promise<{ incident: Incident; timeline: TimelineEntry[] }> {
   return (await call<{ incident: Incident; timeline: TimelineEntry[] }>(
     `/v1/incidents/${encodeURIComponent(incidentId)}/timeline`,
+    {},
+    session,
+  )).body;
+}
+
+/** v1.2 (rc16): status dos avisos fora da tela de um incidente (destinatários mascarados). */
+export async function getIncidentNotifications(
+  session: DemoSession,
+  incidentId: string,
+): Promise<{ incident_id: string; notifications: NotificationDelivery[] }> {
+  return (await call<{ incident_id: string; notifications: NotificationDelivery[] }>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/notifications`,
     {},
     session,
   )).body;

@@ -378,7 +378,7 @@ test("RF08/RF10: evidências de visão e IMU na mesma janela fundem em um incide
     await page.getByRole("button", { name: /Ver timeline/ }).click();
   }
   const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
-  await expect(tl).toContainText("fusão (regra");
+  await expect(tl).toContainText(platform ? "Sinais combinados:" : "fusão (regra");
   await expect(tl).toContainText("fusion:candidate_pair");
   await expect(tl).toContainText("imu-rules-v1");
 });

@@ -16,6 +16,8 @@ import {
 import { useI18n } from "../i18n/useI18n";
 import { IncidentSummaryCard } from "../ui/IncidentSummaryCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
+import { NotificationStatus } from "../ui/NotificationStatus";
+import { fusionSources, incidentSensors, v2DeviceLabel } from "../ui/incidentTimeline";
 import { SiteFooter } from "../ui/SiteFooter";
 import { SiteHeader } from "../ui/SiteHeader";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
@@ -56,13 +58,17 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
   }, [session, incidentId, lang]);
 
   const coverageValue = (v: string) => (v === "UNKNOWN" ? t("care.coverage.UNKNOWN") : t(`care.coverage.${v}`));
-  const plainStep = (e: TimelineEntry): string => {
+  const plainStep = (e: TimelineEntry, i: number): string => {
+    if (e.type === "V2_EVIDENCE" && e.v2_evidence) {
+      const v = e.v2_evidence;
+      return t("plain.v2_evidence", { source: v2DeviceLabel(v, t), kind: v.kind });
+    }
     if (e.type === "EVIDENCE" && e.evidence) {
       const src = String(e.evidence.source);
       const srcKey = src === "VISION" ? "camera" : src === "IMU" ? "motion" : "other";
       return t("plain.evidence", { source: t(`plain.evidence.${srcKey}`) });
     }
-    if (e.type === "FUSION") return t("plain.fusion");
+    if (e.type === "FUSION") return t("plain.fusion_combined", { sources: fusionSources(timeline ?? [], i, t) });
     const to = e.to_status ?? "";
     const key = ["CANDIDATE", "CHECK_IN", "ALERT_PENDING", "ALERT_SENT", "RECEIVED", "ACKNOWLEDGED", "RESOLVED"].includes(to)
       ? `plain.${to.toLowerCase()}`
@@ -91,6 +97,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
             <span>{t(heroKey)}</span>
           </p>
         )}
+        <NotificationStatus incidentId={incidentId} />
         <p>
           <a className="fg-back-link" href="/care">
             {t("incident.back_care")}
@@ -152,6 +159,11 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                         .map(([k, v]) => `${k}: ${coverageValue(v)}`)
                         .join(" · ")}
                 </span>
+                <span data-testid="incident-sensors">
+                  {incidentSensors(timeline ?? [], t).length > 0
+                    ? t("incident.sensors_line", { sensors: incidentSensors(timeline ?? [], t).join("; ") })
+                    : t("incident.sensors_none")}
+                </span>
                 <span>
                   {t("incident.alert_delivery")}
                   <strong>{incident.delivery_status}</strong>
@@ -173,7 +185,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                 <h3 className="fg-card-title">{t("plain.timeline.title")}</h3>
                 <ol className="fg-plain-list">
                   {timeline.map((e, i) => (
-                    <li key={`plain-${i}`}>{plainStep(e)}</li>
+                    <li key={`plain-${i}`} data-type={e.type}>{plainStep(e, i)}</li>
                   ))}
                 </ol>
                 <TechnicalDetails testId="incident-timeline-tech">
@@ -181,6 +193,7 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                 {timeline.map((e, i) => (
                   <li
                     key={i}
+                    data-type={e.type}
                     className={
                       e.type === "FUSION"
                         ? "fg-timeline-fusion"
@@ -190,10 +203,19 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                     }
                   >
                     <span aria-hidden="true">
-                      {e.type === "EVIDENCE" ? "▣ " : e.type === "FUSION" ? "◈ " : "➜ "}
+                      {e.type === "EVIDENCE" || e.type === "V2_EVIDENCE" ? "▣ " : e.type === "FUSION" ? "◈ " : "➜ "}
                     </span>
                     <strong>{fmt(e.at)}</strong> · {e.actor_type} ·{" "}
-                    {e.type === "EVIDENCE" && e.evidence ? (
+                    {e.type === "V2_EVIDENCE" && e.v2_evidence ? (
+                      <>
+                        {t("incident.v2_evidence")}<code>{e.v2_evidence.kind}</code> ({v2DeviceLabel(e.v2_evidence, t)},{" "}
+                        <InputModeBadge mode={e.v2_evidence.input_mode} />, {t("incident.source")}
+                        <code>{e.v2_evidence.source}</code> · <code>{e.v2_evidence.source_id}</code>,{" "}
+                        {t("incident.device")}<code>{e.v2_evidence.device_kind}</code> ·{" "}
+                        <code>{e.v2_evidence.device_id}</code>, {t("incident.quality")}
+                        <code>{e.v2_evidence.quality_state}</code>)
+                      </>
+                    ) : e.type === "EVIDENCE" && e.evidence ? (
                       <>
                         {t("incident.evidence")}<code>{String(e.evidence.kind)}</code> ({String(e.evidence.source)},{" "}
                         <InputModeBadge
@@ -211,7 +233,8 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
                       </>
                     ) : e.type === "FUSION" ? (
                       <>
-                        {t("incident.fusion")}<code>{e.rule_version}</code>) · {t("incident.reasons_inline")}
+                        {t("incident.fusion_combined", { sources: fusionSources(timeline, i, t) })} ·{" "}
+                        <code>{e.rule_version}</code> · {t("incident.reasons_inline")}
                         {e.reasons.join(", ")}
                       </>
                     ) : (

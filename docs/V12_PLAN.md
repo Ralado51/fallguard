@@ -84,3 +84,17 @@ conflito de idempotência, 422 contrato inválido.
 - `docs/QUESTIONS_FOR_PO.md`: Q10 (Gemini: custo/tetos/modelo), Q11 (fontes de mapa/elevação,
   licença e custo), Q12 (proposta de mudança do CLAUDE.md para citar a v1.2 como fonte do
   trabalho novo). Nada disso foi decidido pelo engenheiro.
+
+## Trabalho futuro — câmera ambiente (rc17, 19/12/2026)
+
+- **RTSP/ONVIF:** câmeras IP e ONVIF não são suportadas nesta entrega (sem gateway novo, sem
+  contrato novo). O processamento de pose continua 100% no navegador; um gateway RTSP/ONVIF
+  exigiria decisão de arquitetura, processamento no servidor e política de privacidade próprias.
+- **Múltiplas câmeras:** hoje cada câmera ambiente é um dispositivo `WEBCAM` identificado por
+  `camera:<cômodo>` (um heartbeat/envelope por página aberta). Várias câmeras simultâneas por
+  sessão, correlação entre cômodos e troca de câmera sem recarregar ficam para depois.
+- **Política de câmera ambiente:** posicionamento fixo voltado à área de circulação, aviso
+  visível (“Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho”), nenhum frame
+  ou vídeo enviado, consentimento de quem é filmado, onde instalar e por quanto tempo manter
+  os pontos derivados são decisões de produto/privacidade que o PO ainda precisa fixar antes
+  de uso com pessoas reais. Nada disso foi decidido pelo engenheiro.
