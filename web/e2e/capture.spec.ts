@@ -99,7 +99,7 @@ test("captura SYNTHETIC envia envelope v2, heartbeat e mostra fila entregue e co
   expect(stored).not.toContain(session.token);
 });
 
-test("sem sensores de movimento a página informa indisponibilidade e não inicia LIVE", async ({ page }) => {
+test("rc22 sem sensores (desktop): estado humano com QR local, sem erro técnico e sem token em texto", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "Accelerometer", { value: undefined, configurable: true });
     Object.defineProperty(window, "DeviceMotionEvent", { value: undefined, configurable: true });
@@ -108,11 +108,114 @@ test("sem sensores de movimento a página informa indisponibilidade e não inici
   await page.getByTestId("capture-advanced-toggle").click();
   await page.getByTestId("capture-session-id").fill("session-unavail");
   await page.getByTestId("capture-subject-ref").fill("subject-demo");
-  await page.getByTestId("capture-token").fill("token-x");
+  await page.getByTestId("capture-token").fill("token-x-secreto");
   await page.getByTestId("capture-start-live").click();
-  await expect(page.getByTestId("capture-sensor-error")).toContainText("indisponíveis");
+  const help = page.getByTestId("capture-help-desktop");
+  await expect(help).toContainText("Abra este link no celular: computadores não têm sensor de movimento");
+  await expect(page.getByTestId("capture-help-qr").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("capture-sensor-error")).toHaveCount(0);
   await expect(page.getByTestId("capture-sensor-source")).toHaveText("—");
+  // QR gerado localmente (inline SVG); o token fica só no fragmento codificado, nunca em texto.
+  const text = await page.locator("body").innerText();
+  expect(text).not.toContain("token-x-secreto");
+  expect(text).not.toContain("#pair=");
 });
+
+test("rc22 sem amostras em ~3 s: mostra estado humano com QR e para a captura", async ({ page, request }) => {
+  const sessRes = await page.request.post("/v1/demo/sessions");
+  expect(sessRes.status()).toBe(201);
+  const session = (await sessRes.json()) as { session_id: string; subject_ref: string; token: string };
+  await page.addInitScript(() => {
+    // DeviceMotionEvent existe, mas nunca emite eventos (desktop típico).
+    Object.defineProperty(window, "Accelerometer", { value: undefined, configurable: true });
+    class FakeDME extends Event {}
+    Object.defineProperty(window, "DeviceMotionEvent", { value: FakeDME, configurable: true });
+    window.addEventListener = ((orig) => function (this: Window, type: string, fn: any, opts?: any) {
+      if (type === "devicemotion") return undefined;
+      return orig.call(this, type, fn, opts);
+    })(window.addEventListener.bind(window));
+  });
+  const { buildPairingLink } = await import("../src/ui/pairing");
+  const link = buildPairingLink("http://localhost:5173", {
+    session_id: session.session_id,
+    subject_ref: session.subject_ref,
+    token: session.token,
+    device_id: "e2e-no-samples",
+    body_position: "POCKET",
+  });
+  await page.goto(link);
+  await expect(page.getByTestId("capture-paired")).toBeVisible();
+  await page.getByTestId("capture-start-live").click();
+  await expect(page.getByTestId("capture-help-desktop")).toContainText(
+    "Abra este link no celular: computadores não têm sensor de movimento",
+    { timeout: 6_000 },
+  );
+  await expect(page.getByTestId("capture-help-qr").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("capture-sensor-error")).toHaveCount(0);
+  await expect(page.getByTestId("capture-stop")).toBeDisabled();
+  const text = await page.locator("body").innerText();
+  expect(text).not.toContain(session.token);
+  expect(text).not.toContain("#pair=");
+  void request;
+});
+
+test("rc22 celular sem permissão: pede para permitir e o botão pede a permissão de novo", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, any>;
+    w.__permCalls = 0;
+    w.__motionHandlers = [];
+    Object.defineProperty(window, "Accelerometer", { value: undefined, configurable: true });
+    class FakeDME extends Event {
+      static async requestPermission() {
+        w.__permCalls += 1;
+        return w.__permCalls === 1 ? "denied" : "granted";
+      }
+    }
+    Object.defineProperty(window, "DeviceMotionEvent", { value: FakeDME, configurable: true });
+    const origAdd = window.addEventListener.bind(window);
+    window.addEventListener = function (type: string, fn: any, opts?: any) {
+      if (type === "devicemotion") {
+        w.__motionHandlers.push(fn);
+        return undefined;
+      }
+      return origAdd(type, fn, opts);
+    } as typeof window.addEventListener;
+    w.__emitMotion = () => {
+      const ev = new Event("devicemotion");
+      Object.defineProperty(ev, "accelerationIncludingGravity", { value: { x: 0, y: 0, z: 9.81 } });
+      for (const fn of w.__motionHandlers) fn(ev);
+    };
+  });
+  const sessRes = await page.request.post("/v1/demo/sessions");
+  expect(sessRes.status()).toBe(201);
+  const session = (await sessRes.json()) as { session_id: string; subject_ref: string; token: string };
+  const { buildPairingLink } = await import("../src/ui/pairing");
+  const link = buildPairingLink("http://localhost:5173", {
+    session_id: session.session_id,
+    subject_ref: session.subject_ref,
+    token: session.token,
+    device_id: "e2e-perm-phone",
+    body_position: "POCKET",
+  });
+  await page.goto(link);
+  await expect(page.getByTestId("capture-paired")).toBeVisible();
+  await page.getByTestId("capture-start-live").click();
+  const perm = page.getByTestId("capture-help-permission");
+  await expect(perm).toContainText("Toque em Permitir sensores de movimento");
+  await expect(page.getByTestId("capture-sensor-error")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __permCalls: number }).__permCalls)).toBe(1);
+
+  // Botão pede a permissão de novo; ao conceder e chegar amostra, monitora.
+  await page.getByTestId("capture-request-permission").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __permCalls: number }).__permCalls)).toBe(2);
+  await page.evaluate(() => (window as unknown as { __emitMotion: () => void }).__emitMotion());
+  await expect(page.getByTestId("capture-state-card")).toContainText(
+    "Monitorando · nenhum impacto agora · isso não garante que está tudo bem",
+  );
+  await expect(page.getByTestId("capture-help-permission")).toHaveCount(0);
+  await page.getByTestId("capture-stop").click();
+});
+
 
 test("captura SYNTHETIC caminhando envia janela de mobilidade e o Diário atualiza por SSE", async ({ page, context }) => {
   const sessRes = await page.request.post("/v1/demo/sessions");

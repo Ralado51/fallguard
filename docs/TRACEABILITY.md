@@ -201,3 +201,10 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Âncoras com `scroll-margin-top` e seções fora do menu fixo | 4 (técnico) | `web/src/landing/landing.css` | Playwright `rc21.spec.ts` (âncoras do menu; topo da seção ≥ base do header) | Revisão visual do PO |
 | "Como funciona" sincronizado (passo ativo == imagem; rolagem rápida; ≥1920; clique no passo) | 4 (técnico) | `web/src/landing/sections/HowScroll.tsx` | Playwright `rc21.spec.ts` (passos 1–4, rolagem lenta/rápida, clique no passo 3, 390/1280/1920/2560) | Revisão visual do PO |
 | `/care`: detalhes do aviso abaixo dos botões, plural PT/EN e regra de mobilidade em detalhes | 4 (técnico; EN sem revisão humana — HV-10) | `web/src/ui/NotificationStatus.tsx`, `MobilityTrendCard.tsx`, `web/src/platform/PlatformCarePage.tsx`, `web/src/i18n/messages.ts` | Playwright `platform.spec.ts` (ordem dos botões/toggle, “1 alerta”/“2 alertas”/“1 alert”/“2 alerts”, regra oculta até abrir detalhes) | HV-10, HV-21 |
+
+## v1.2 rc22 — captura: ajuda humana sem sensor/permissão (branch `fix/v12-capture-sensor-help`, tag `v1.2-rc22`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Desktop/sem sensor ou ~3 s sem amostras → estado humano com QR local do link (sem token em texto) | 4 (técnico; desktop simulado em Chromium) | `web/src/capture/CapturePage.tsx`, `web/src/capture/sensors.ts`, `web/src/i18n/messages.ts` | Playwright `capture.spec.ts` (sem sensores; 3 s sem amostras; QR SVG; sem erro técnico; token fora do texto) | HV-15/HV-20 em aparelho real; revisão visual do PO |
+| Celular sem permissão → “Toque em Permitir sensores de movimento” + botão que pede de novo | 4 (técnico; permissão simulada no E2E) | `web/src/capture/CapturePage.tsx`, `web/src/capture/sensors.ts`, `web/src/i18n/messages.ts` | Vitest `sensors.test.ts` (negado/ausente/ok); Playwright `capture.spec.ts` (negado → botão → concedido monitora) | Permissão real em iOS/Android (HV-15) |
