@@ -40,7 +40,7 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 
 | HV | Requisito | Status | O que validar | Como testar | Critério de aceite | Evidência |
 |---|---|---|---|---|---|---|
-| HV-18 | rc16 (aviso e-mail) | pendente | Entrega real de e-mail SMTP (Gmail com senha de app) ao cuidador fora da tela quando um incidente abre, com assunto/corpo/link corretos e sem dados pessoais | Configurar `/etc/fallguard-v12/deploy.env` conforme `docs/NOTIFICATIONS.md`, abrir pedido de ajuda de teste e conferir caixa de entrada e status na UI | E-mail recebido em até 1 min; status “enviado” na UI; link abre o incidente sem token; nenhum segredo em log/print | Data/hora, remetente, print só do FallGuard |
+| HV-18 | rc16 (aviso e-mail) | pendente | Entrega real de e-mail SMTP ao cuidador fora da tela quando um incidente abre, com assunto/corpo/link corretos e sem dados pessoais | Configurar `/etc/fallguard-v12/deploy.env` conforme `docs/NOTIFICATIONS.md` (Hostinger: `smtp.hostinger.com:465` SSL implícito; Gmail: senha de app em 587), abrir pedido de ajuda de teste e conferir caixa de entrada e status na UI | E-mail recebido em até 1 min; status “enviado” na UI; link abre o incidente sem token; nenhum segredo em log/print | Data/hora, remetente, print só do FallGuard |
 | HV-19 | rc16 (aviso WhatsApp) | pendente | Entrega real via WhatsApp Cloud API (Meta) com número próprio e conta empresarial verificada para o Brasil; confirmar que 130497 não ocorre e que falha aparece como “falhou” com motivo | Após obter número/conta verificada, ligar `FG_NOTIFY_WHATSAPP=1` com segredos na VPS e repetir pedido de ajuda de teste | Mensagem recebida no WhatsApp; status “enviado” só após aceite; 130497 tratado como falha | Print só do FallGuard + id da mensagem |
 
 - **rc16 — operacional:** validar no deploy v1.2 (após aprovação do PO) que as variáveis
@@ -48,3 +48,11 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
   v1.1 permanece sem elas (`docker compose config`); enviar um e-mail real de teste (HV-18).
 - **rc16 — limite conhecido:** envio real ao Brasil via WhatsApp depende de número próprio e
   conta empresarial verificada na Meta; até lá o canal fica desligado e “em homologação”.
+
+
+- **rc16 — evidência do PO (19/12/2026):** configuração de e-mail validada no servidor com
+  Hostinger (`smtp.hostinger.com:465`, SSL implícito/`SMTP_SSL`, usuário do domínio
+  `jjnetwork.com.br`); envio real comprovado pelo PO. O adaptador passou a suportar 465 (SSL
+  implícito) e 587 (STARTTLS), com `FG_SMTP_TLS=ssl|starttls` opcional e remetente
+  `FG_SMTP_USER`/`FG_NOTIFY_EMAIL_FROM`. Falta apenas anexar o print/registro da evidência ao
+  backlog; testes automatizados continuam com SMTP falso (nenhum envio real).

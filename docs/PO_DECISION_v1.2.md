@@ -148,3 +148,12 @@ câmera ambiente ficam como trabalho futuro documentado.
 Regressão completa (backend flags 0/1, tsc, oxlint, Vitest, Playwright flags 0/1), prints só do
 FallGuard, `TRACEABILITY.md` e `HUMAN_VALIDATION_BACKLOG.md` atualizados, relatório com
 evidências e o que ficou sem verificar. Ao terminar, parar e aguardar o PO.
+
+
+### Adendo rc16 — SMTP validado no servidor (19/12/2026)
+
+Configuração validada pelo PO no servidor: `smtp.hostinger.com` porta 465 com SSL implícito
+(`SMTP_SSL`), usuário do domínio `jjnetwork.com.br`; envio real comprovado pelo PO. O adaptador
+`EMAIL_SMTP` deve suportar `FG_SMTP_PORT=465` (SSL implícito) e `587` (STARTTLS), escolhendo
+pelo número da porta ou por `FG_SMTP_TLS=ssl|starttls`. Remetente = `FG_SMTP_USER` (ou
+`FG_NOTIFY_EMAIL_FROM` se definido).

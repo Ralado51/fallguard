@@ -730,9 +730,13 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Padrão SIMULATED:** sem `FG_NOTIFY_EMAIL=1`/`FG_NOTIFY_WHATSAPP=1` e configuração completa
   (incluindo segredo), nada sai do servidor; o status aparece como “simulado — nenhum envio
   real”. Segredo ausente/incompleto cai em SIMULATED com aviso no log.
-- **E-mail SMTP (Gmail):** implementado com SMTP 587 + STARTTLS e senha de app (passo a passo
-  em `docs/NOTIFICATIONS.md`). O envio real ao Gmail/SMTP de produção **não foi verificado**
-  neste ambiente (só testes com SMTP falso); sem garantia de entrega, spam ou latência.
+- **E-mail SMTP:** suporta porta 465 com SSL implícito (`SMTP_SSL`) e 587 com STARTTLS,
+  escolhidos pela porta ou por `FG_SMTP_TLS=ssl|starttls`; remetente = `FG_SMTP_USER` ou
+  `FG_NOTIFY_EMAIL_FROM`. Evidência do PO: configuração validada no servidor com Hostinger
+  (`smtp.hostinger.com:465`, SSL implícito, usuário do domínio jjnetwork.com.br) e envio real
+  comprovado pelo PO. Neste ambiente, os testes usam SMTP falso (nenhum envio real); sem
+  garantia de entrega, spam ou latência para outros provedores (Gmail: senha de app, passo a
+  passo em `docs/NOTIFICATIONS.md`).
 - **WhatsApp Meta (em homologação):** atrás de `FG_NOTIFY_WHATSAPP=0`. Evidência do PO: envio
   aceito pela API, mas status `failed` com erro **130497** (“Business account is restricted
   from messaging users in this country”) para destinatário no Brasil com número de teste da

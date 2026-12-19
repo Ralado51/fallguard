@@ -10,7 +10,7 @@ separado do ciclo do incidente e **“enviado” nunca vira “recebido” nem �
 | Canal | Variável de ativação | Padrão | Observação |
 |---|---|---|---|
 | `SIMULATED` | — (padrão quando nenhum canal real está completo) | ativo | Nada sai do servidor; status `SENT` com motivo “simulado — nenhum envio real”. |
-| `EMAIL_SMTP` | `FG_NOTIFY_EMAIL=1` | desligado | Canal ativo da demo; SMTP 587 com STARTTLS. |
+| `EMAIL_SMTP` | `FG_NOTIFY_EMAIL=1` | desligado | Canal ativo da demo; porta 465 = SSL implícito (`SMTP_SSL`), 587 = STARTTLS (ou `FG_SMTP_TLS=ssl\|starttls`). |
 | `WHATSAPP_META` | `FG_NOTIFY_WHATSAPP=1` | desligado | **Em homologação**; Cloud API da Meta (`graph.facebook.com`). |
 
 Se a flag do canal estiver ligada mas faltar segredo, host, `phone_number_id` ou
@@ -28,9 +28,11 @@ valores em `deploy/v12/deploy.env.example`.
 ```
 FG_NOTIFY_EMAIL=0|1
 FG_SMTP_HOST=smtp.exemplo.org
-FG_SMTP_PORT=587
+FG_SMTP_PORT=465            # 465 = SSL implícito; 587 = STARTTLS
 FG_SMTP_USER=conta-remetente@exemplo.org
 FG_SMTP_PASSWORD=<segredo>
+FG_SMTP_TLS=                # opcional: ssl | starttls (vazio/auto escolhe pela porta)
+FG_NOTIFY_EMAIL_FROM=       # opcional: remetente; vazio usa FG_SMTP_USER
 FG_NOTIFY_EMAIL_TO=cuidador1@exemplo.org,cuidador2@exemplo.org
 FG_NOTIFY_WHATSAPP=0|1
 FG_WA_TOKEN=<segredo>
@@ -39,6 +41,24 @@ FG_NOTIFY_WHATSAPP_TO=+55...
 FG_WA_API_VERSION=v21.0
 FG_NOTIFY_PUBLIC_BASE_URL=https://fallguard-v12.jjnetwork.com.br
 FG_NOTIFY_TIMEOUT_S=5
+```
+
+## E-mail — servidor validado pelo PO (Hostinger) e Gmail
+
+Configuração validada pelo PO no servidor: `smtp.hostinger.com`, porta **465** com **SSL
+implícito** (`SMTP_SSL`), usuário do domínio `jjnetwork.com.br`; envio real comprovado pelo PO.
+O adaptador escolhe o modo pelo número da porta (465 → SSL implícito; 587 → STARTTLS) ou pelo
+valor explícito de `FG_SMTP_TLS=ssl|starttls`. O remetente é `FG_SMTP_USER` (ou
+`FG_NOTIFY_EMAIL_FROM`, se definido).
+
+```
+FG_NOTIFY_EMAIL=1
+FG_SMTP_HOST=smtp.hostinger.com
+FG_SMTP_PORT=465
+FG_SMTP_USER=<conta@jjnetwork.com.br>
+FG_SMTP_PASSWORD=<segredo fora do Git>
+FG_NOTIFY_EMAIL_TO=<destinatários>
+FG_NOTIFY_PUBLIC_BASE_URL=https://<host público do v1.2>
 ```
 
 ## E-mail (Gmail) — passo a passo
