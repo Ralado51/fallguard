@@ -36,17 +36,32 @@ export function genericSensorToSample(t_ms: number, accel: MaybeAccel): MotionSa
   return { t_ms, ax: accel.x / GRAVITY, ay: accel.y / GRAVITY, az: accel.z / GRAVITY };
 }
 
+export type LiveSensorStart =
+  | { status: "ok"; handle: LiveSensorHandle }
+  | { status: "denied" }
+  | { status: "unavailable" };
+
+function isPermissionError(e: unknown): boolean {
+  const err = e as { name?: string; message?: string } | null;
+  const name = String(err?.name ?? "");
+  const msg = String(err?.message ?? e ?? "");
+  return /NotAllowedError|SecurityError|PermissionDenied/i.test(name) || /permission|not allowed|denied|permiss/i.test(msg);
+}
+
 /**
- * Inicia a fonte de sensores real do navegador. Retorna null se indisponível.
+ * Inicia a fonte de sensores real do navegador com status detalhado:
+ * - `denied`: o usuário/navegador negou a permissão de movimento (celular);
+ * - `unavailable`: API ausente ou sem sensor (desktop);
+ * - `ok`: sensor iniciado.
  * DeviceMotion no iOS exige pedido explícito de permissão dentro de um gesto do usuário.
  */
-export async function startLiveSensor(
+export async function startLiveSensorDetailed(
   onSample: (s: MotionSample) => void,
   onError?: (message: string) => void,
   frequencyHz = 50,
-): Promise<LiveSensorHandle | null> {
+): Promise<LiveSensorStart> {
   const kind = detectLiveSensorKind();
-  if (kind === "NONE") return null;
+  if (kind === "NONE") return { status: "unavailable" };
 
   if (kind === "GENERIC_SENSOR") {
     const Ctor = (globalThis as unknown as { Accelerometer: new (o: { frequency: number }) => any }).Accelerometer;
@@ -56,23 +71,28 @@ export async function startLiveSensor(
         const s = genericSensorToSample(Date.now(), accel);
         if (s) onSample(s);
       });
-      accel.addEventListener("error", (e: { error?: { message?: string } }) =>
-        onError?.(e?.error?.message ?? "erro no sensor genérico"),
-      );
+      accel.addEventListener("error", (e: { error?: { name?: string; message?: string } }) => {
+        if (isPermissionError(e?.error)) return;
+        onError?.(e?.error?.message ?? "erro no sensor genérico");
+      });
       accel.start();
       return {
-        kind,
-        stop: () => {
-          try {
-            accel.stop();
-          } catch {
-            /* já parado */
-          }
+        status: "ok",
+        handle: {
+          kind,
+          stop: () => {
+            try {
+              accel.stop();
+            } catch {
+              /* já parado */
+            }
+          },
         },
       };
     } catch (e) {
+      if (isPermissionError(e)) return { status: "denied" };
       onError?.(String((e as Error)?.message ?? e));
-      return null;
+      return { status: "unavailable" };
     }
   }
 
@@ -81,12 +101,12 @@ export async function startLiveSensor(
   if (dme && typeof dme.requestPermission === "function") {
     try {
       const state = await dme.requestPermission();
-      if (state !== "granted") return null;
+      if (state !== "granted") return { status: "denied" };
     } catch {
-      return null;
+      return { status: "denied" };
     }
   }
-  if (typeof globalThis.addEventListener !== "function") return null;
+  if (typeof globalThis.addEventListener !== "function") return { status: "unavailable" };
   const handler = (ev: Event) => {
     const e = ev as DeviceMotionEvent;
     const s = deviceMotionToSample(Date.now(), e.accelerationIncludingGravity);
@@ -94,9 +114,22 @@ export async function startLiveSensor(
   };
   globalThis.addEventListener("devicemotion", handler);
   return {
-    kind,
-    stop: () => globalThis.removeEventListener("devicemotion", handler),
+    status: "ok",
+    handle: {
+      kind,
+      stop: () => globalThis.removeEventListener("devicemotion", handler),
+    },
   };
+}
+
+/** Compatibilidade: mesma função retornando só o handle (null se negado/indisponível). */
+export async function startLiveSensor(
+  onSample: (s: MotionSample) => void,
+  onError?: (message: string) => void,
+  frequencyHz = 50,
+): Promise<LiveSensorHandle | null> {
+  const r = await startLiveSensorDetailed(onSample, onError, frequencyHz);
+  return r.status === "ok" ? r.handle : null;
 }
 
 /**

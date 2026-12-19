@@ -8,11 +8,13 @@
  * - Funciona SOMENTE com a página aberta em primeiro plano; sem garantia de segundo plano.
  * - Sem dados pessoais, sem vídeo/áudio, sem localização, sem requisições externas.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import qrcode from "qrcode-generator";
 import { loadSession } from "../api";
 import { Brand } from "../ui/Brand";
 import { useI18n } from "../i18n/useI18n";
-import { consumePairingFromLocation } from "../ui/pairing";
+import { buildPairingLink, consumePairingFromLocation } from "../ui/pairing";
+import { normalizePublicOrigin } from "../ui/publicOrigin";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { LiveChart, type MagPoint } from "./LiveChart";
@@ -51,8 +53,7 @@ import {
 import {
   createSyntheticSource,
   detectLiveSensorKind,
-  startLiveSensor,
-  type LiveSensorHandle,
+  startLiveSensorDetailed,
 } from "./sensors";
 
 const WINDOW_MS = 1500;
@@ -82,6 +83,8 @@ export function CapturePage() {
   const [mode, setMode] = useState<"LIVE" | "SYNTHETIC" | null>(null);
   const [sourceLabel, setSourceLabel] = useState("—");
   const [sensorError, setSensorError] = useState<string | null>(null);
+  // rc22: ajuda humana quando não há sensor (desktop/sem amostras) ou falta permissão no celular.
+  const [sensorHelp, setSensorHelp] = useState<"desktop" | "permission" | null>(null);
   const [sampleCount, setSampleCount] = useState(0);
   const [hz, setHz] = useState(0);
   const [sentCount, setSentCount] = useState(0);
@@ -125,6 +128,11 @@ export function CapturePage() {
   const mobilityInFlightRef = useRef<Promise<void> | null>(null);
   const mobilityFailuresRef = useRef(0);
   const mobilityNextAtRef = useRef(0);
+
+  useEffect(() => {
+    // rc22: computador/sem sensor já mostra a ajuda humana com QR (sem erro técnico).
+    if (detectLiveSensorKind() === "NONE") setSensorHelp((cur) => cur ?? "desktop");
+  }, []);
 
   useEffect(() => {
     const payload = consumePairingFromLocation();
@@ -380,6 +388,7 @@ export function CapturePage() {
     hzRef.current = 0;
     setLastError(null);
     setSensorError(null);
+    setSensorHelp(null);
     setHeartbeatError(null);
     magRef.current = [];
     setImpactCount(0);
@@ -403,20 +412,28 @@ export function CapturePage() {
     }
     const kind = detectLiveSensorKind();
     if (kind === "NONE") {
-      setSensorError(
-        "Sensores de movimento indisponíveis neste navegador/dispositivo (DeviceMotionEvent / Generic Sensor API). Use a captura simulada SYNTHETIC para demo.",
-      );
+      // Desktop/sem sensor: estado humano com QR do link, sem erro técnico.
+      setSensorError(null);
+      setSensorHelp("desktop");
       return;
     }
     prepare();
-    const handle: LiveSensorHandle | null = await startLiveSensor(
+    const started = await startLiveSensorDetailed(
       onSample,
       (msg) => setSensorError(`Erro no sensor: ${msg}`),
     );
-    if (!handle) {
-      setSensorError("Não foi possível iniciar o sensor real (permissão negada ou API indisponível). Use a captura simulada SYNTHETIC.");
+    if (started.status === "denied") {
+      // Celular sem permissão: pede para permitir e ofereça botão para pedir de novo.
+      setSensorError(null);
+      setSensorHelp("permission");
       return;
     }
+    if (started.status === "unavailable") {
+      setSensorError(null);
+      setSensorHelp("desktop");
+      return;
+    }
+    const handle = started.handle;
     sensorStopRef.current = handle.stop;
     modeRef.current = "LIVE";
     setMode("LIVE");
@@ -429,12 +446,12 @@ export function CapturePage() {
     setRunning(true);
     window.setTimeout(() => {
       if (modeRef.current === "LIVE" && totalSamplesRef.current === 0) {
-        setSensorError(
-          "Sensor real sem amostras (indisponível ou permissão negada). Em celulares pode ser necessário HTTPS e permissão de movimento.",
-        );
+        // ~3 s sem amostras: trata como computador/sem sensor (humano + QR), sem erro técnico.
         stopCapture();
+        setSensorError(null);
+        setSensorHelp("desktop");
       }
-    }, 2500);
+    }, 3000);
   };
 
   const startSynthetic = () => {
@@ -476,6 +493,37 @@ export function CapturePage() {
     failed: queueItems.filter((i) => i.state === "failed").length,
   };
 
+  // rc22: QR gerado localmente (SVG) com o próprio link de pareamento; o token fica só no
+  // fragmento codificado no QR, nunca em texto visível.
+  const helpLink = useMemo(() => {
+    const configured = normalizePublicOrigin(import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined);
+    const origin = configured || (typeof location !== "undefined" ? location.origin : "");
+    const sid = sessionId.trim();
+    const sub = subjectRef.trim();
+    const tok = token.trim();
+    if (ID_PATTERN.test(sid) && ID_PATTERN.test(sub) && tok && deviceId.trim()) {
+      return buildPairingLink(origin, {
+        session_id: sid,
+        subject_ref: sub,
+        token: tok,
+        device_id: deviceId.trim().slice(0, 80),
+        body_position: bodyPosition,
+      });
+    }
+    return typeof location !== "undefined" ? location.href : "";
+  }, [sessionId, subjectRef, token, deviceId, bodyPosition]);
+  const helpQrSvg = useMemo(() => {
+    if (!helpLink) return "";
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(helpLink);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    } catch {
+      return "";
+    }
+  }, [helpLink]);
+
   return (
     <div className="fg-home">
       <header className="fg-site-header">
@@ -516,25 +564,58 @@ export function CapturePage() {
         )}
 
         <section
-          className={`fg-state-hero ${!running ? "neutral" : showImpactAlert ? "alert" : "ok"}`}
+          className={`fg-state-hero ${sensorHelp === "desktop" || sensorHelp === "permission" ? "warn" : !running ? "neutral" : showImpactAlert ? "alert" : "ok"}`}
           data-testid="capture-state-card"
           aria-live="polite"
           role="status"
-          style={{ flexDirection: "column", gap: 6, marginTop: 12, padding: "20px 18px" }}
+          style={{ flexDirection: "column", gap: 8, marginTop: 12, padding: "20px 18px" }}
         >
-          <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>
-            <span aria-hidden="true">{!running ? "○" : showImpactAlert ? "⚠" : "●"}</span>{" "}
-            <span>
-              {!running
-                ? t("capture.simple.ready")
-                : showImpactAlert
-                  ? t("capture.simple.impact")
-                  : t("capture.simple.monitoring")}
-            </span>
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 400 }}>
-            {!running ? t("capture.simple.ready.sub") : t("capture.simple.keep")}
-          </div>
+          {sensorHelp === "desktop" ? (
+            <div data-testid="capture-help-desktop" style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.25 }}>{t("capture.help.desktop")}</div>
+              {helpQrSvg ? (
+                <>
+                  <div
+                    data-testid="capture-help-qr"
+                    role="img"
+                    aria-label={t("capture.help.qr_aria")}
+                    style={{ width: 210, maxWidth: "100%", background: "#fff", padding: 8, borderRadius: 8 }}
+                    dangerouslySetInnerHTML={{ __html: helpQrSvg }}
+                  />
+                  <div style={{ fontSize: 14 }}>{t("capture.help.qr_hint")}</div>
+                </>
+              ) : null}
+            </div>
+          ) : sensorHelp === "permission" ? (
+            <div data-testid="capture-help-permission" style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.25 }}>{t("capture.help.permission")}</div>
+              <button
+                type="button"
+                className="fg-btn fg-btn-primary"
+                data-testid="capture-request-permission"
+                onClick={() => void startLive()}
+                style={{ fontSize: 17, padding: "12px 18px", minHeight: 48 }}
+              >
+                {t("capture.help.permission_button")}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>
+                <span aria-hidden="true">{!running ? "○" : showImpactAlert ? "⚠" : "●"}</span>{" "}
+                <span>
+                  {!running
+                    ? t("capture.simple.ready")
+                    : showImpactAlert
+                      ? t("capture.simple.impact")
+                      : t("capture.simple.monitoring")}
+                </span>
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 400 }}>
+                {!running ? t("capture.simple.ready.sub") : t("capture.simple.keep")}
+              </div>
+            </>
+          )}
         </section>
 
         <p className="fg-capture-mode" data-testid="capture-mode-badge" style={{ marginTop: 10 }}>
