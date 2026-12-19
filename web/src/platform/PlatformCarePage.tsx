@@ -177,6 +177,13 @@ export function PlatformCarePage() {
                 if (V12_UX) {
                   const ev = e.data as V2EventInfo;
                   setV2Events((prev) => [ev, ...prev.filter((x) => x.event_id !== ev.event_id)].slice(0, 20));
+                  if (ev.kind === "GAIT_WINDOW_SUMMARY" || ev.kind === "ACTIVITY_SEGMENT") {
+                    getV2MobilityTrends(session)
+                      .then((m) => {
+                        if (!cancelled) setV2Mobility(m);
+                      })
+                      .catch(() => undefined);
+                  }
                 }
               } else if (e.event === "incident") {
                 const inc = e.data as Incident;
@@ -275,6 +282,9 @@ export function PlatformCarePage() {
   const dayIncs = dayEntries(incidents ?? [], selectedDay, diaryFilter);
   const heroDot = heroState.kind === "ok" ? "#1b6b4a" : heroState.kind === "warn" ? "#8a5200" : heroState.kind === "alert" ? "#b42318" : "#45595e";
   const dayTitle = (k: string) => (k === todayKey ? t("platform.day.today") : k === dayKey(new Date(Date.now() - 86400000).toISOString()) ? t("platform.day.yesterday") : k);
+  const mobilityEvents = v2Events.filter(
+    (ev) => ev.kind === "GAIT_WINDOW_SUMMARY" || ev.kind === "ACTIVITY_SEGMENT",
+  );
 
   return (
     <div className="fg-app min-h-screen bg-paper text-ink">
@@ -416,6 +426,15 @@ export function PlatformCarePage() {
                   })}
                 </div>
               </div>
+              <div id="mobilidade" className="mt-6">
+                <MobilityTrendCard
+                  trends={v2Mobility}
+                  title={t("platform.mobility.title")}
+                  note={t("platform.mobility.note")}
+                  events={mobilityEvents}
+                  testId="mobility-card"
+                />
+              </div>
               <div className="mt-6 border-t border-rule pt-5">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-[20px] font-semibold text-ink">{dayTitle(selectedDay)}</h2>
@@ -484,7 +503,6 @@ export function PlatformCarePage() {
                     </>
                   ) : null}
                 </div>
-                {v2Mobility && <MobilityTrendCard trends={v2Mobility} />}
                 <div data-testid="v2-events">
                   <h3>{t("care.v2.events.title")}</h3>
                   {v2Events.length === 0 ? <p>{t("care.v2.events.empty")}</p> : (

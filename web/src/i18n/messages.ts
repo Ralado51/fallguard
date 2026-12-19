@@ -642,6 +642,12 @@ const ptBR: Dict = {
   "platform.alert.acknowledged": "Reconhecido · aguardando resolução",
   "platform.menu.help": "Pedir ajuda (teste)",
   "platform.menu.reset": "Reiniciar demo",
+  "platform.mobility.title": "Atividade e mobilidade (experimental)",
+  "platform.mobility.note": "candidato · sem uso clínico",
+  "platform.mobility.events_title": "Eventos recentes de mobilidade (candidato)",
+  "platform.mobility.no_events": "Nenhum evento de mobilidade recebido ao vivo ainda.",
+  "platform.mobility.kind.GAIT_WINDOW_SUMMARY": "Janela de marcha (candidato)",
+  "platform.mobility.kind.ACTIVITY_SEGMENT": "Segmento de atividade (candidato)",
   "care.v2.mobility.rule": "Regra",
 };
 
@@ -1278,6 +1284,12 @@ const en: Dict = {
   "platform.alert.acknowledged": "Acknowledged · awaiting resolution",
   "platform.menu.help": "Ask for help (test)",
   "platform.menu.reset": "Reset demo",
+  "platform.mobility.title": "Activity and mobility (experimental)",
+  "platform.mobility.note": "candidate · not for clinical use",
+  "platform.mobility.events_title": "Recent mobility events (candidate)",
+  "platform.mobility.no_events": "No live mobility event received yet.",
+  "platform.mobility.kind.GAIT_WINDOW_SUMMARY": "Gait window (candidate)",
+  "platform.mobility.kind.ACTIVITY_SEGMENT": "Activity segment (candidate)",
   "care.v2.mobility.rule": "Rule",
 };
 
