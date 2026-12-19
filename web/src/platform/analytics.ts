@@ -271,21 +271,32 @@ export interface AttentionItem {
   id: string;
   kind: AttentionKind;
   device_id?: string;
+  device_kind?: string;
   sensor?: string;
   incident_id?: string;
+  at?: string;
+  help?: boolean;
+  acknowledged?: boolean;
 }
 export function attentionItems(incidents: Incident[], items: InsightItem[], coverage: V2Coverage | null): AttentionItem[] {
   const out: AttentionItem[] = [];
   for (const c of coverage?.coverage ?? []) {
     if (c.state === "UNAVAILABLE" || c.state === "NO_COVERAGE") {
-      out.push({ id: `dev-${c.device_id}-${c.sensor}-${c.state}`, kind: "device_unavailable", device_id: c.device_id, sensor: c.sensor });
+      out.push({ id: `dev-${c.device_id}-${c.sensor}-${c.state}`, kind: "device_unavailable", device_id: c.device_id, device_kind: c.device_kind, sensor: c.sensor });
     } else if (c.state === "DEGRADED") {
-      out.push({ id: `deg-${c.device_id}-${c.sensor}`, kind: "coverage_degraded", device_id: c.device_id, sensor: c.sensor });
+      out.push({ id: `deg-${c.device_id}-${c.sensor}`, kind: "coverage_degraded", device_id: c.device_id, device_kind: c.device_kind, sensor: c.sensor });
     }
   }
   for (const inc of incidents) {
     if (inc.status !== "RESOLVED") {
-      out.push({ id: `pending-${inc.incident_id}`, kind: "pending_incident", incident_id: inc.incident_id });
+      out.push({
+        id: `pending-${inc.incident_id}`,
+        kind: "pending_incident",
+        incident_id: inc.incident_id,
+        at: inc.created_at,
+        help: isHelpIncident(inc),
+        acknowledged: inc.status === "ACKNOWLEDGED",
+      });
     }
   }
   const exp = items.find((i) => i.experimental);

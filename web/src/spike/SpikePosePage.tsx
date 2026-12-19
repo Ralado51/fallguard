@@ -24,8 +24,10 @@ import { identify, loadManifest, sha256Hex, type SampleEntry, type SourceIdentit
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { OutboxPanel } from "../ui/OutboxPanel";
 import { useOutbox } from "../ui/useOutbox";
-import { SiteFooter } from "../ui/SiteFooter";
-import { SiteHeader } from "../ui/SiteHeader";
+import { TechnicalDetails } from "../ui/TechnicalDetails";
+import { PlatformFooter } from "../platform/PlatformFooter";
+import { PlatformHeader } from "../platform/PlatformHeader";
+import "../platform/platform.css";
 import { useI18n } from "../i18n/useI18n";
 
 type SourceMode = "none" | "replay" | "webcam";
@@ -77,6 +79,7 @@ export function SpikePosePage() {
   const sessionRef = useRef<DemoSession | null>(null);
   const [sessionInfo, setSessionInfo] = useState<string>("conectando…");
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
+  const [platformSession, setPlatformSession] = useState<DemoSession | null>(null);
   // RF28 (experimental): fila local para quando a rede/backend cai.
   const { items: outboxItems, enqueue } = useOutbox((item) => {
     const s = sessionRef.current;
@@ -164,7 +167,7 @@ export function SpikePosePage() {
     const pair = consumePairingFromLocation();
     if (pair) {
       // Pareamento pelo mesmo QR/link do SensorModal: token só em memória, sem localStorage.
-      sessionRef.current = {
+      const pairedSession: DemoSession = {
         session_id: pair.session_id,
         subject_ref: pair.subject_ref,
         token: pair.token,
@@ -172,6 +175,8 @@ export function SpikePosePage() {
         expires_at: "",
         mode: "TEST",
       };
+      sessionRef.current = pairedSession;
+      setPlatformSession(pairedSession);
       setSessionId(pair.session_id);
       setPaired(true);
       setSessionInfo(`${pair.session_id} (sujeito fictício ${pair.subject_ref})`);
@@ -181,6 +186,7 @@ export function SpikePosePage() {
     ensureSession()
       .then((s) => {
         sessionRef.current = s;
+        setPlatformSession(s);
         setSessionId(s.session_id);
         setSessionInfo(`${s.session_id} (sujeito fictício ${s.subject_ref})`);
       })
@@ -510,25 +516,18 @@ export function SpikePosePage() {
         : "DEGRADADO — tracking insuficiente; nada é inferido destes frames (RF05)";
 
   return (
-    <>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <SiteHeader />
-      <main id="conteudo" tabIndex={-1} className="fg-page">
-        <div role="status" className="fg-banner">
-          MODO TESTE · protótipo experimental · sem validação clínica · nenhum incidente/alerta real
+    <div className="fg-app min-h-screen bg-white text-ink">
+      <a className="skip-link" href="#conteudo">{t("skip")}</a>
+      <PlatformHeader session={platformSession} v2Coverage={null} showSessionInfo={false} />
+      <main id="conteudo" tabIndex={-1} className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 pt-6 pb-14 md:px-16 md:pt-8">
+        <div className="flex flex-col gap-1.5">
+          <h1 style={{ fontSize: "clamp(28px, 3vw, 32px)", lineHeight: 1.15, fontWeight: 600, letterSpacing: "-0.025em" }}>{t("spike.ambient.title")}</h1>
+          <p className="fg-muted" data-testid="ambient-instruction">{t("spike.ambient.instruction")}</p>
         </div>
-        <h1>FallGuard — {t("spike.ambient.title")}</h1>
-        <p className="fg-state-hero neutral" data-testid="ambient-instruction" style={{ fontSize: 17 }}>
-          {t("spike.ambient.instruction")}
-        </p>
-        <p className="fg-state-hero neutral" data-testid="spike-intro" style={{ fontSize: 15 }}>
-          {t("spike.intro")}
-        </p>
-        <p data-testid="spike-steps"><strong>{t("spike.steps")}</strong></p>
         {pairError && <p className="fg-alert" role="alert" data-testid="ambient-pair-error">{t("spike.ambient.invalid_pair")}</p>}
-        {paired && <p className="fg-muted" data-testid="ambient-paired" style={{ fontSize: 13 }}>{t("spike.ambient.paired", { session: sessionId ?? "" })}</p>}
-        <p style={{ margin: "8px 0" }}>
-          <label htmlFor="ambient-room" style={{ fontWeight: 600, marginRight: 8 }}>{t("spike.ambient.room_label")}</label>
+        {paired && <p className="fg-muted" data-testid="ambient-paired" style={{ fontSize: 13 }}>{t("spike.ambient.paired")}</p>}
+        <div>
+          <label htmlFor="ambient-room" className="text-[14px] font-semibold text-ink" style={{ marginRight: 8 }}>{t("spike.ambient.room_label")}</label>
           <input
             id="ambient-room"
             data-testid="ambient-room"
@@ -541,183 +540,197 @@ export function SpikePosePage() {
               setRoom(e.target.value);
               roomRef.current = e.target.value;
             }}
+            className="min-h-[44px] rounded-lg border border-rule bg-white px-3 py-2 text-[15px] text-ink"
           />
           <datalist id="ambient-room-list">
             {t("spike.ambient.room_suggestions").split(", ").map((r) => (
               <option key={r} value={r} />
             ))}
           </datalist>
-        </p>
-        <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
-        <p>
-          Vídeo processado apenas no navegador — zero upload de frames (verifique no DevTools &gt; aba Network).
-        </p>
-        <p className="fg-muted" style={{ fontSize: 12 }}>
-          MediaPipe tasks-vision {WASM_VERSION} · modelo {POSE_MODEL_VERSION} (URLs fixadas em src/spike/config.ts)
-        </p>
-
-        <div className="fg-spike-controls">
-          <label className="fg-btn fg-btn-primary fg-file-btn">
-            Escolher vídeo autorizado (replay local)
-            <input
-              type="file"
-              accept="video/*"
-              style={{ display: "none" }}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) startReplay(f);
-              }}
-            />
-          </label>
-          <button type="button" className="fg-btn fg-btn-secondary" onClick={() => void startWebcam(facingRef.current)}>
-            Habilitar webcam
-          </button>
-          {mode === "webcam" && (
-            <button
-              type="button"
-              className="fg-btn fg-btn-secondary"
-              data-testid="spike-switch-camera"
-              onClick={() => void startWebcam(facing === "environment" ? "user" : "environment")}
-            >
-              {t("spike.switch_camera")} ({facing === "environment" ? t("spike.camera.back") : t("spike.camera.front")})
-            </button>
-          )}
-          <button type="button" className="fg-btn fg-btn-secondary" onClick={teardown}>
-            Parar / liberar câmera
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="fg-btn fg-btn-primary"
+            style={{ flex: 1, fontSize: 20, padding: "16px 24px", minHeight: 56 }}
+            data-testid="spike-start-camera"
+            onClick={() => void startWebcam(facingRef.current)}
+          >
+            {t("spike.ambient.start")}
           </button>
           <button
             type="button"
-            className="fg-btn fg-btn-secondary"
-            data-testid="spike-test-evidence"
-            onClick={sendSyntheticTest}
-            title="Evidência SINTÉTICA de teste; não vem de detecção real"
+            className="fg-btn fg-btn-danger"
+            style={{ flex: 1, fontSize: 20, padding: "16px 24px", minHeight: 56 }}
+            data-testid="spike-stop-camera"
+            onClick={teardown}
+            disabled={mode === "none"}
           >
-            Simular evidência SINTÉTICA de teste (entrega, sem detecção)
+            {t("spike.ambient.stop")}
           </button>
         </div>
-
-        <div className="fg-spike-video">
-          <video ref={videoRef} playsInline muted aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+        {mode === "webcam" && (
+          <button
+            type="button"
+            className="fg-btn fg-btn-secondary"
+            data-testid="spike-switch-camera"
+            onClick={() => void startWebcam(facing === "environment" ? "user" : "environment")}
+          >
+            {t("spike.switch_camera")} ({facing === "environment" ? t("spike.camera.back") : t("spike.camera.front")})
+          </button>
+        )}
+        <section
+          className={`fg-state-hero ${mode === "webcam" ? "ok" : "neutral"}`}
+          data-testid="ambient-camera-state"
+          aria-live="polite"
+          role="status"
+          style={{ flexDirection: "column", gap: 4, padding: "16px 18px" }}
+        >
+          <div data-testid="ambient-camera-indicator" style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.25 }}>
+            {mode === "webcam" ? t("spike.ambient.indicator") : t("spike.ambient.stopped")}
+          </div>
+        </section>
+        <video ref={videoRef} playsInline muted aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+        {mode === "none" ? (
+          <section className="fg-section-card" data-testid="ambient-before-card">
+            <p>{t("spike.ambient.before_card")}</p>
+          </section>
+        ) : null}
+        <div className="fg-spike-video" style={{ display: mode === "none" ? "none" : undefined }}>
           <canvas ref={canvasRef} data-testid="pose-canvas" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "#000" }} />
         </div>
-        {mode === "webcam" && (
-          <p data-testid="ambient-camera-indicator" role="status" style={{ fontWeight: 700, color: "var(--fg-ok, #1b6b4a)" }}>
-            {t("spike.ambient.indicator")}
-          </p>
-        )}
-        <p data-testid="spike-points-only" style={{ fontWeight: 600 }}>{t("spike.points_only")}</p>
 
-        {identity && (
-          <div
-            data-testid="source-identity"
-            role={identity.verified ? undefined : "alert"}
-            className={identity.verified ? "fg-card" : "fg-alert"}
-            style={{ fontSize: 13 }}
-          >
-            <InputModeBadge mode={identity.inputMode} verified={identity.verified} />{" "}
-            <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
-            <code>{identity.provenanceRef}</code>
-            {identity.entry ? (
-              <>
-                <br />
-                {identity.entry.description} Licença: {identity.entry.license}.
-                {!identity.entry.valid_as_human_evidence && " Não serve como evidência em humanos."}
-              </>
-            ) : (
-              <>
-                <br />
-                Arquivo fora do manifesto de amostras autorizadas: rotulado como REPLAY de fonte não verificada.
-              </>
-            )}
-          </div>
-        )}
-
-        <section className="fg-section-card" aria-label="Estado do processamento de pose" style={{ marginTop: 12 }}>
-          <dl className="fg-spike-status">
-            <dt>
-              <strong>Modo:</strong>{" "}
-              {mode === "none" ? "—" : mode === "replay" ? "REPLAY" : "LIVE (webcam)"} ·{" "}
-              <strong>Fonte:</strong> {sourceLabel || "nenhuma"}
-            </dt>
-            <dt data-testid="quality">
-              <strong>Qualidade ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
-              {quality && (
-                <div data-testid="quality-plain" style={{ marginTop: 4, fontWeight: 600 }}>
-                  {quality.state === "ADEQUATE"
-                    ? t("spike.quality.adequate")
-                    : quality.state === "NO_PERSON"
-                      ? t("spike.quality.noperson")
-                      : t("spike.quality.degraded")}
-                </div>
-              )}
-            </dt>
-            {quality && quality.reasons.length > 0 && quality.state !== "NO_PERSON" && (
-              <dt>
-                <strong>Motivos:</strong> <code>{quality.reasons.join(", ")}</code>
-              </dt>
-            )}
-            <dt data-testid="inference-stats">
-              <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong> {framesWithPose} ·{" "}
-              <strong>delegate:</strong> {delegate ?? "—"}
-            </dt>
-            <dt data-testid="heartbeat-status">
-              <strong>Cobertura (heartbeat VISÃO):</strong> {hbStatus}
-            </dt>
-            {V12_UX && (
-              <>
-                <dt data-testid="v2-heartbeat-status">
-                  <strong>Cobertura v2 (WEBCAM, cômodo):</strong> {v2HbStatus}
-                </dt>
-                <dt data-testid="v2-evidence-status">
-                  <strong>Evidência v2 (VISION):</strong> {v2EvStatus}
-                </dt>
-              </>
-            )}
-            <dt data-testid="status">
-              <strong>Status:</strong> {status}
-            </dt>
-          </dl>
-        </section>
-
-        <section className="fg-section" aria-labelledby="evidence-title">
-          <h2 id="evidence-title">
-            Evidências candidatas (<span data-testid="evidence-count">{evidences.length}</span>)
-          </h2>
+        <TechnicalDetails testId="spike-tech">
+          <p data-testid="spike-intro">{t("spike.intro")}</p>
+          <p data-testid="spike-steps"><strong>{t("spike.steps")}</strong></p>
+          <p className="fg-muted" style={{ fontSize: 12 }}>{t("mode.explain")}</p>
+          <p>Vídeo processado apenas no navegador — zero upload de frames (verifique no DevTools &gt; aba Network).</p>
           <p className="fg-muted" style={{ fontSize: 12 }}>
-            Sessão de demo: <span data-testid="session-info">{sessionInfo}</span> ·{" "}
-            <a href="/care">abrir painel do cuidador</a>
-            <br />
-            Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
+            MediaPipe tasks-vision {WASM_VERSION} · modelo {POSE_MODEL_VERSION} (URLs fixadas em src/spike/config.ts)
           </p>
-          <div className="fg-evidence-list">
-            {evidences.map((ev) => {
-              const d = delivery[ev.event_id];
-              const label = !d
-                ? "não enviada"
-                : d.state === "sending"
-                  ? "enviando…"
-                  : d.state === "failed"
-                    ? `FALHA NA ENTREGA: ${d.reason}`
-                    : `${d.state === "accepted" ? "recebida pelo servidor" : "já recebida (duplicata)"}${d.incidentId ? ` → incidente ${d.incidentId}` : ""}`;
-              return (
-                <div key={ev.event_id} data-testid="evidence" className="fg-card">
-                  <div
-                    data-testid="delivery"
-                    className={d?.state === "failed" ? "fg-alert" : undefined}
-                    style={{ fontWeight: 600 }}
-                  >
-                    {d?.state === "failed" && <span aria-hidden="true">⚠ </span>}
-                    {label}
-                  </div>
-                  <pre style={{ fontSize: 11, marginTop: 8, overflowX: "auto" }}>{JSON.stringify(ev, null, 2)}</pre>
-                </div>
-              );
-            })}
+          <div className="fg-spike-controls">
+            <label className="fg-btn fg-btn-secondary fg-file-btn">
+              Escolher vídeo autorizado (replay local)
+              <input
+                type="file"
+                accept="video/*"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) startReplay(f);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="fg-btn fg-btn-secondary"
+              data-testid="spike-test-evidence"
+              onClick={sendSyntheticTest}
+              title="Evidência SINTÉTICA de teste; não vem de detecção real"
+            >
+              Simular evidência SINTÉTICA de teste (entrega, sem detecção)
+            </button>
           </div>
-        </section>
-        <OutboxPanel items={outboxItems} sessionId={sessionId} />
-        <SiteFooter />
+          <p data-testid="spike-points-only" style={{ fontWeight: 600 }}>{t("spike.points_only")}</p>
+          {identity && (
+            <div data-testid="source-identity" role={identity.verified ? undefined : "alert"} className={identity.verified ? "fg-card" : "fg-alert"} style={{ fontSize: 13 }}>
+              <InputModeBadge mode={identity.inputMode} verified={identity.verified} />{" "}
+              <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
+              <code>{identity.provenanceRef}</code>
+              {identity.entry ? (
+                <>
+                  <br />
+                  {identity.entry.description} Licença: {identity.entry.license}.
+                  {!identity.entry.valid_as_human_evidence && " Não serve como evidência em humanos."}
+                </>
+              ) : (
+                <>
+                  <br />
+                  Arquivo fora do manifesto de amostras autorizadas: rotulado como REPLAY de fonte não verificada.
+                </>
+              )}
+            </div>
+          )}
+          <section className="fg-section-card" aria-label="Estado do processamento de pose" style={{ marginTop: 12 }}>
+            <dl className="fg-spike-status">
+              <dt>
+                <strong>Modo:</strong> {mode === "none" ? "—" : mode === "replay" ? "REPLAY" : "LIVE (webcam)"} ·{" "}
+                <strong>Fonte:</strong> {sourceLabel || "nenhuma"}
+              </dt>
+              <dt data-testid="quality">
+                <strong>Qualidade ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
+                {quality && (
+                  <div data-testid="quality-plain" style={{ marginTop: 4, fontWeight: 600 }}>
+                    {quality.state === "ADEQUATE"
+                      ? t("spike.quality.adequate")
+                      : quality.state === "NO_PERSON"
+                        ? t("spike.quality.noperson")
+                        : t("spike.quality.degraded")}
+                  </div>
+                )}
+              </dt>
+              {quality && quality.reasons.length > 0 && quality.state !== "NO_PERSON" && (
+                <dt>
+                  <strong>Motivos:</strong> <code>{quality.reasons.join(", ")}</code>
+                </dt>
+              )}
+              <dt data-testid="inference-stats">
+                <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong> {framesWithPose} ·{" "}
+                <strong>delegate:</strong> {delegate ?? "—"}
+              </dt>
+              <dt data-testid="heartbeat-status">
+                <strong>Cobertura (heartbeat VISÃO):</strong> {hbStatus}
+              </dt>
+              {V12_UX && (
+                <>
+                  <dt data-testid="v2-heartbeat-status">
+                    <strong>Cobertura v2 (WEBCAM, cômodo):</strong> {v2HbStatus}
+                  </dt>
+                  <dt data-testid="v2-evidence-status">
+                    <strong>Evidência v2 (VISION):</strong> {v2EvStatus}
+                  </dt>
+                </>
+              )}
+              <dt data-testid="status">
+                <strong>Status:</strong> {status}
+              </dt>
+            </dl>
+          </section>
+          <section className="fg-section" aria-labelledby="evidence-title">
+            <h2 id="evidence-title">
+              Evidências candidatas (<span data-testid="evidence-count">{evidences.length}</span>)
+            </h2>
+            <p className="fg-muted" style={{ fontSize: 12 }}>
+              Sessão de demo: <span data-testid="session-info">{sessionInfo}</span> · <a href="/care">abrir painel do cuidador</a>
+              <br />
+              Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
+            </p>
+            <div className="fg-evidence-list">
+              {evidences.map((ev) => {
+                const d = delivery[ev.event_id];
+                const label = !d
+                  ? "não enviada"
+                  : d.state === "sending"
+                    ? "enviando…"
+                    : d.state === "failed"
+                      ? `FALHA NA ENTREGA: ${d.reason}`
+                      : `${d.state === "accepted" ? "recebida pelo servidor" : "já recebida (duplicata)"}${d.incidentId ? ` → incidente ${d.incidentId}` : ""}`;
+                return (
+                  <div key={ev.event_id} data-testid="evidence" className="fg-card">
+                    <div data-testid="delivery" className={d?.state === "failed" ? "fg-alert" : undefined} style={{ fontWeight: 600 }}>
+                      {d?.state === "failed" && <span aria-hidden="true">⚠ </span>}
+                      {label}
+                    </div>
+                    <pre style={{ fontSize: 11, marginTop: 8, overflowX: "auto" }}>{JSON.stringify(ev, null, 2)}</pre>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+          <OutboxPanel items={outboxItems} sessionId={sessionId} />
+        </TechnicalDetails>
+        <PlatformFooter />
       </main>
-    </>
+    </div>
   );
 }

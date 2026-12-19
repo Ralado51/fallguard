@@ -1,5 +1,5 @@
 /** rc23: Insights da Dona Lúcia — layout do painel de referência com dados determinísticos (sem LLM). */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ApiError,
   getV2Coverage,
@@ -35,7 +35,7 @@ import {
   type InsightCategory,
   type InsightItem,
 } from "./analytics";
-import { humanDevice } from "./human";
+import { humanDevice, humanSensor } from "./human";
 import "./platform.css";
 
 const CAT_LABEL: Record<InsightCategory, string> = {
@@ -143,21 +143,24 @@ export function InsightsPage() {
   const rep = repeats(mine, cat);
   const attention = attentionItems(incidents ?? [], items, v2Coverage);
   const records = insightRecords(items, days);
-  const summary = (() => {
-    const n = mine.length;
-    if (n === 0) return t("platform.insights.summary.empty", { cat: t(CAT_LABEL[cat]) });
-    const live = mine.filter((i) => i.mode === "LIVE").length;
-    const syn = mine.filter((i) => i.mode === "SYNTHETIC").length;
-    const rep = mine.filter((i) => i.mode === "REPLAY").length;
-    return t("platform.insights.summary.line", {
-      n,
-      cat: t(CAT_LABEL[cat]),
-      live,
-      synthetic: syn,
-      replay: rep,
-      range: weekRangeLabel(today, lang),
-    });
-  })();
+  const liveN = mine.filter((i) => i.mode === "LIVE").length;
+  const synN = mine.filter((i) => i.mode === "SYNTHETIC").length;
+  const repN = mine.filter((i) => i.mode === "REPLAY").length;
+  const summary = t(`platform.insights.summary.${cat}.${mine.length === 0 ? "0" : mine.length === 1 ? "1" : "n"}`, { n: mine.length });
+  const modeSummary = t("platform.insights.summary.modes", { live: liveN, synthetic: synN, replay: repN });
+  const fmtTime = (iso: string | undefined) =>
+    iso ? new Date(iso).toLocaleTimeString(lang === "en" ? "en-US" : "pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
+  const MODE_STYLE: Record<"LIVE" | "SYNTHETIC" | "REPLAY", CSSProperties> = {
+    LIVE: { backgroundColor: "#1b6b4a" },
+    SYNTHETIC: {
+      backgroundColor: "#0d5c61",
+      backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.65) 0 2px, transparent 2px 6px)",
+    },
+    REPLAY: {
+      backgroundColor: "#8a5200",
+      backgroundImage: "repeating-linear-gradient(135deg, rgba(255,255,255,0.7) 0 2px, transparent 2px 5px)",
+    },
+  };
 
   const sourceHuman = (it: InsightItem) => {
     if (it.device_id) {
@@ -210,16 +213,20 @@ export function InsightsPage() {
               {error && <p className="fg-alert" role="alert" data-testid="insights-error">{t("platform.error.stale")}</p>}
               <section className="flex flex-col gap-2 rounded-2xl bg-ink p-6" data-testid="insights-summary">
                 <span className="text-[12px] leading-4 font-semibold tracking-[0.06em] text-primary uppercase">{t("platform.insights.summary.title")}</span>
-                <p className="text-[20px] leading-7 font-medium text-white">{summary}</p>
+                <p className="text-[20px] leading-7 font-medium text-white" data-testid="insights-summary-text">{summary}</p>
+                <p className="text-[13px] leading-5 text-primary-soft" data-testid="insights-summary-modes">{modeSummary}</p>
                 <p className="text-[12px] leading-4 text-primary-soft">{t("platform.insights.summary.disclaimer")}</p>
               </section>
               <div className="flex flex-col gap-5 md:flex-row">
                 <section className="flex flex-1 flex-col gap-4 rounded-2xl border border-rule bg-white p-6">
                   <h2 className="text-[16px] leading-[22px] font-semibold text-ink">{t("platform.insights.chart.title")}</h2>
-                  <div className="flex flex-wrap gap-3 text-[12px] text-ink-muted" data-testid="insights-legend">
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-resolved" />LIVE</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary-strong" />SYNTHETIC</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-pending" />REPLAY</span>
+                  <div className="flex flex-wrap gap-4 text-[12px] text-ink-muted" data-testid="insights-legend">
+                    {(["LIVE", "SYNTHETIC", "REPLAY"] as const).map((m) => (
+                      <span key={m} className="inline-flex items-center gap-1.5" data-testid={`insights-legend-${m}`}>
+                        <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={MODE_STYLE[m]} />
+                        {m}
+                      </span>
+                    ))}
                   </div>
                   <div className="flex h-[150px] items-end gap-2" role="img" aria-label={series.map((s) => `${s.date}: ${s.total}`).join(", ")} data-testid="insights-chart">
                     {series.map((s) => (
@@ -229,9 +236,9 @@ export function InsightsPage() {
                             <span className="mx-auto block h-1 w-7 rounded bg-rule" />
                           ) : (
                             <>
-                              {s.LIVE > 0 && <span className="mx-auto w-7 rounded-t bg-resolved" style={{ height: `${Math.max(6, (s.LIVE / max) * 100)}px` }} />}
-                              {s.SYNTHETIC > 0 && <span className="mx-auto w-7 bg-primary-strong" style={{ height: `${Math.max(6, (s.SYNTHETIC / max) * 100)}px` }} />}
-                              {s.REPLAY > 0 && <span className="mx-auto w-7 bg-pending" style={{ height: `${Math.max(6, (s.REPLAY / max) * 100)}px` }} />}
+                              {s.LIVE > 0 && <span className="mx-auto w-7 rounded-t" data-mode="LIVE" style={{ height: `${Math.max(6, (s.LIVE / max) * 100)}px`, ...MODE_STYLE.LIVE }} />}
+                              {s.SYNTHETIC > 0 && <span className="mx-auto w-7" data-mode="SYNTHETIC" style={{ height: `${Math.max(6, (s.SYNTHETIC / max) * 100)}px`, ...MODE_STYLE.SYNTHETIC }} />}
+                              {s.REPLAY > 0 && <span className="mx-auto w-7 rounded-t" data-mode="REPLAY" style={{ height: `${Math.max(6, (s.REPLAY / max) * 100)}px`, ...MODE_STYLE.REPLAY }} />}
                             </>
                           )}
                         </div>
@@ -262,11 +269,12 @@ export function InsightsPage() {
                   <ul className="flex flex-col gap-2">
                     {attention.map((a) => (
                       <li key={a.id} className="rounded-xl bg-paper px-3 py-2 text-[14px] leading-5 text-ink" data-testid="insights-attention-item" data-kind={a.kind}>
-                        {a.kind === "device_unavailable" && t("platform.insights.attention.device_unavailable", { device: a.device_id ?? "—", sensor: a.sensor ?? "—" })}
-                        {a.kind === "coverage_degraded" && t("platform.insights.attention.coverage_degraded", { device: a.device_id ?? "—", sensor: a.sensor ?? "—" })}
+                        {a.kind === "device_unavailable" && t("platform.insights.attention.device_unavailable", { device: humanDevice(a.device_kind ?? "OTHER", t), sensor: humanSensor(a.sensor ?? "other", t) })}
+                        {a.kind === "coverage_degraded" && t("platform.insights.attention.coverage_degraded", { device: humanDevice(a.device_kind ?? "OTHER", t), sensor: humanSensor(a.sensor ?? "other", t) })}
                         {a.kind === "pending_incident" && (
-                          <>{t("platform.insights.attention.pending_incident")}{" "}
-                            <a className="underline underline-offset-4" href={`/incidents/${encodeURIComponent(a.incident_id ?? "")}`}>{a.incident_id}</a>
+                          <>
+                            {t(a.help ? (a.acknowledged ? "platform.insights.attention.help_ack" : "platform.insights.attention.help_pending") : a.acknowledged ? "platform.insights.attention.fall_ack" : "platform.insights.attention.fall_pending", { time: fmtTime(a.at) })}{" "}
+                            <a className="underline underline-offset-4" href={`/incidents/${encodeURIComponent(a.incident_id ?? "")}`}>{t("platform.entry.open_incident")}</a>
                           </>
                         )}
                         {a.kind === "experimental_evidence" && t("platform.insights.attention.experimental_evidence")}
