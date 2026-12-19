@@ -22,7 +22,7 @@ import { useI18n } from "../i18n/useI18n";
 import { DeviceCoverageCard } from "../ui/DeviceCoverageCard";
 import { InputModeBadge } from "../ui/InputModeBadge";
 import { MobilityTrendCard } from "../ui/MobilityTrendCard";
-import { NotificationStatus } from "../ui/NotificationStatus";
+import { NotificationStatus, NotificationTechDetails } from "../ui/NotificationStatus";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
@@ -296,6 +296,8 @@ export function PlatformCarePage() {
   const dayIncs = dayEntries(incidents ?? [], selectedDay, diaryFilter);
   const heroDot = heroState.kind === "ok" ? "#1b6b4a" : heroState.kind === "warn" ? "#8a5200" : heroState.kind === "alert" ? "#b42318" : "#45595e";
   const dayTitle = (k: string) => (k === todayKey ? t("platform.day.today") : k === dayKey(new Date(Date.now() - 86400000).toISOString()) ? t("platform.day.yesterday") : k);
+  const alertWord = (n: number) => t(n === 1 ? "platform.day.alert_singular" : "platform.day.alerts");
+  const nocovWord = (n: number) => t(n === 1 ? "platform.week.nocov_one" : "platform.week.nocov_other");
   const mobilityEvents = v2Events.filter(
     (ev) => ev.kind === "GAIT_WINDOW_SUMMARY" || ev.kind === "ACTIVITY_SEGMENT",
   );
@@ -334,7 +336,7 @@ export function PlatformCarePage() {
               <section className="mt-4 rounded-2xl border border-urgent bg-urgent-soft p-4" data-testid="active-alert" aria-live="polite">
                 <p className="text-[12px] font-semibold tracking-[0.08em] text-urgent uppercase">{t("platform.alert.active")}</p>
                 <p className="mt-1 text-[22px] leading-7 font-bold text-ink" data-testid="incident-status" data-status={activeInc.status}>{t(alertTitleKey(activeInc))}</p>
-                <NotificationStatus incidentId={activeInc.incident_id} />
+                <NotificationStatus incidentId={activeInc.incident_id} showTech={false} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {activeInc.status === "CHECK_IN" && (
                     <>
@@ -387,6 +389,7 @@ export function PlatformCarePage() {
                     </div>
                   </div>
                 )}
+                <NotificationTechDetails incidentId={activeInc.incident_id} />
               </section>
             )}
 
@@ -415,7 +418,7 @@ export function PlatformCarePage() {
               </div>
               <div className="mt-5">
                 <h2 className="text-[20px] font-semibold text-ink">{t("platform.week.title")}</h2>
-                <p className="text-[13px] text-ink-muted">{t("platform.week.caption", { alerts: week.alerts, nocov: week.nocov })}</p>
+                <p className="text-[13px] text-ink-muted">{t("platform.week.caption", { alerts: week.alerts, nocov: week.nocov, alertWord: alertWord(week.alerts), nocovWord: nocovWord(week.nocov) })}</p>
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                   {days.map((d) => {
                     const s = daySummary(incidents ?? [], d);
@@ -440,7 +443,7 @@ export function PlatformCarePage() {
                           {isToday && <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-ink">{t("platform.day.today")}</span>}
                         </span>
                         <span className="mt-1 block text-[32px] leading-9 font-bold">{s.alerts}</span>
-                        <span className="block text-[13px] font-medium">{s.alerts === 0 ? t("platform.day.no_alert") : t("platform.day.alerts")}</span>
+                        <span className="block text-[13px] font-medium">{s.alerts === 0 ? t("platform.day.no_alert") : alertWord(s.alerts)}</span>
                         {s.nocov > 0 && <span className="mt-0.5 block text-[11px] opacity-80">{s.nocov} {t("platform.day.nocov")}</span>}
                       </button>
                     );

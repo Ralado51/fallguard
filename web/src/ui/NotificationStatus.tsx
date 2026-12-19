@@ -1,5 +1,5 @@
 /**
- * v1.2 (rc16/rc20): status do aviso ao cuidador fora da tela.
+ * v1.2 (rc16/rc20/rc21): status do aviso ao cuidador fora da tela.
  * Uma linha humana no alerta ativo ("Aviso por e-mail: enviado" / "não foi possível enviar
  * agora") e o motivo técnico (ex.: gaierror) só em Ver detalhes técnicos. Status separado do
  * ciclo do incidente: "enviado" nunca vira recebido nem reconhecido. Só destinatário mascarado.
@@ -11,11 +11,9 @@ import { TechnicalDetails } from "./TechnicalDetails";
 
 const CHANNEL_ORDER: NotificationDelivery["channel"][] = ["EMAIL_SMTP", "WHATSAPP_META", "SIMULATED"];
 
-export function NotificationStatus({ incidentId }: { incidentId: string }) {
-  const { t } = useI18n();
+function useIncidentNotifications(incidentId: string) {
   const [items, setItems] = useState<NotificationDelivery[] | null>(null);
   const [error, setError] = useState(false);
-
   useEffect(() => {
     const session = loadSession();
     if (!session) return;
@@ -44,6 +42,31 @@ export function NotificationStatus({ incidentId }: { incidentId: string }) {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [incidentId]);
+  return { items, error };
+}
+
+/** Detalhes técnicos do aviso (canal/adaptador/destinatário mascarado/status/motivo). */
+export function NotificationTechDetails({ incidentId }: { incidentId: string }) {
+  const { t } = useI18n();
+  const { items } = useIncidentNotifications(incidentId);
+  if (!items || items.length === 0) return null;
+  return (
+    <TechnicalDetails testId="notification-tech">
+      <ul>
+        {items.map((n) => (
+          <li key={`${n.channel}-${n.recipient_masked}`}>
+            {n.channel} · {n.adapter} · {n.recipient_masked} · {n.status}
+            {n.reason ? ` · ${n.reason}` : ""} · {t("notify.attempts", { n: n.attempts })}
+          </li>
+        ))}
+      </ul>
+    </TechnicalDetails>
+  );
+}
+
+export function NotificationStatus({ incidentId, showTech = true }: { incidentId: string; showTech?: boolean }) {
+  const { t } = useI18n();
+  const { items, error } = useIncidentNotifications(incidentId);
 
   if (error) return <p data-testid="notification-status" className="fg-muted" style={{ fontSize: 12 }}>{t("notify.empty")}</p>;
   if (!items) return null;
@@ -80,16 +103,7 @@ export function NotificationStatus({ incidentId }: { incidentId: string }) {
         })}{" "}
         <span data-testid="notification-note">{t("notify.note")}</span>
       </p>
-      <TechnicalDetails testId="notification-tech">
-        <ul>
-          {items.map((n) => (
-            <li key={`${n.channel}-${n.recipient_masked}`}>
-              {n.channel} · {n.adapter} · {n.recipient_masked} · {n.status}
-              {n.reason ? ` · ${n.reason}` : ""} · {t("notify.attempts", { n: n.attempts })}
-            </li>
-          ))}
-        </ul>
-      </TechnicalDetails>
+      {showTech && <NotificationTechDetails incidentId={incidentId} />}
     </div>
   );
 }
