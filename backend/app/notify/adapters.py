@@ -25,6 +25,8 @@ DEFAULT_NOTIFY_TZ = "America/Sao_Paulo"
 SIMULATED_CHANNEL = "SIMULATED"
 EMAIL_CHANNEL = "EMAIL_SMTP"
 WHATSAPP_CHANNEL = "WHATSAPP_META"
+WHATSAPP_D360_CHANNEL = "WHATSAPP_D360_SANDBOX"
+D360_SANDBOX_URL = "https://waba-sandbox.360dialog.io/v1/messages"
 
 # Erro da Meta observado pelo PO em homologação: conta de teste restrita para o Brasil.
 WA_ERR_COUNTRY_RESTRICTED = 130497
@@ -105,7 +107,7 @@ class DeliveryMessage:
             f"FallGuard (TESTE) — {self.kind_label}\n"
             f"Horário: {local.strftime('%H:%M')} ({self.tz_name or DEFAULT_NOTIFY_TZ})\n"
             f"Sensores: {sensors}\n"
-            f"Incidente: {self.link}\n\n"
+            f"Painel: {self.link}\n\n"
             "Protótipo, não aciona emergência. Modo TESTE, sem validação clínica.\n"
             "Nenhum dado de localização ou dado pessoal é enviado neste aviso.\n"
         )
@@ -328,3 +330,82 @@ class WhatsAppMetaAdapter:
             detail = f" — {msg}" if msg else ""
             return SendResult("FAILED", f"falha na API do WhatsApp (Meta): código {code}{detail}")
         return SendResult("FAILED", f"falha na API do WhatsApp (Meta): HTTP {status_code}")
+
+
+def _d360_error(body: str | dict) -> tuple[int | None, str | None]:
+    """Extrai (código, mensagem) de respostas de erro do 360dialog, sem vazar chave."""
+    try:
+        obj = body if isinstance(body, dict) else json.loads(body or "{}")
+    except Exception:  # noqa: BLE001
+        return None, None
+    if not isinstance(obj, dict):
+        return None, None
+    for candidate in (obj.get("error"), obj.get("meta"), obj):
+        if not isinstance(candidate, dict):
+            continue
+        code = candidate.get("code")
+        msg = candidate.get("message") or candidate.get("developer_message")
+        if isinstance(code, int) or msg:
+            return (code if isinstance(code, int) else None, str(msg)[:160] if msg else None)
+    return None, None
+
+
+class WhatsAppD360SandboxAdapter:
+    """Sandbox oficial da 360dialog (teste): cada chave só envia para o próprio número.
+
+    POST https://waba-sandbox.360dialog.io/v1/messages com header D360-API-KEY.
+    Chaves são segredo: nunca em repr, log, API ou repositório; números só mascarados.
+    """
+
+    channel = WHATSAPP_D360_CHANNEL
+    label = "WhatsApp (360dialog sandbox)"
+    homologation = True
+
+    def __init__(
+        self,
+        recipients: list[tuple[str, str]],
+        timeout_s: float = 5.0,
+        http_post: Callable[[str, dict[str, str], dict, float], tuple[int, str]] | None = None,
+        url: str = D360_SANDBOX_URL,
+    ) -> None:
+        self._recipients = [(num.strip(), key.strip()) for num, key in recipients if num.strip() and key.strip()]
+        self._keys = {num: key for num, key in self._recipients}
+        self.timeout_s = timeout_s
+        self._http_post = http_post or _http_post_default
+        self.url = url
+
+    def __repr__(self) -> str:
+        masked = [mask_phone(num) for num, _key in self._recipients]
+        return f"WhatsAppD360SandboxAdapter(url={self.url!r}, recipients={masked!r})"
+
+    def recipients(self) -> list[tuple[str, str]]:
+        return [(num, mask_phone(num)) for num, _key in self._recipients]
+
+    def send(self, recipient: str, message: DeliveryMessage) -> SendResult:
+        key = self._keys.get(recipient)
+        if not key:
+            return SendResult("FAILED", "destinatário sem chave configurada no 360dialog sandbox")
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": recipient,
+            "type": "text",
+            "text": {"body": f"{message.subject()}\n\n{message.body()}"},
+        }
+        headers = {"D360-API-KEY": key, "Content-Type": "application/json"}
+        try:
+            status_code, body = self._http_post(self.url, headers, payload, self.timeout_s)
+        except TimeoutError:
+            return SendResult("FAILED", "tempo esgotado ao contatar o WhatsApp (360dialog sandbox)")
+        except Exception as exc:  # noqa: BLE001
+            name = type(exc).__name__
+            if "timeout" in name.lower():
+                return SendResult("FAILED", "tempo esgotado ao contatar o WhatsApp (360dialog sandbox)")
+            return SendResult("FAILED", f"comunicação indisponível com o WhatsApp (360dialog sandbox): {name}")
+        code, msg = _d360_error(body)
+        if 200 <= status_code < 300 and code is None:
+            return SendResult("SENT", None)
+        if code is not None:
+            detail = f" — {msg}" if msg else ""
+            return SendResult("FAILED", f"falha na API do WhatsApp (360dialog sandbox): código {code}{detail}")
+        return SendResult("FAILED", f"falha na API do WhatsApp (360dialog sandbox): HTTP {status_code}")

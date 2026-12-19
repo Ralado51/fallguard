@@ -28,6 +28,7 @@ from .adapters import (
     EmailSmtpAdapter,
     SendResult,
     SimulatedAdapter,
+    WhatsAppD360SandboxAdapter,
     WhatsAppMetaAdapter,
     recipient_hash,
 )
@@ -68,9 +69,24 @@ class NotifyConfig:
     wa_phone_number_id: str = ""
     whatsapp_to: tuple[str, ...] = ()
     wa_api_version: str = DEFAULT_WA_API_VERSION
+    whatsapp_d360_enabled: bool = False
+    d360_recipients: tuple[tuple[str, str], ...] = field(default=(), repr=False)
     public_base_url: str = ""
     notify_tz: str = DEFAULT_NOTIFY_TZ
     timeout_s: float = DEFAULT_TIMEOUT_S
+
+
+def _parse_d360_recipients(value: str | None) -> tuple[tuple[str, str], ...]:
+    """FG_D360_RECIPIENTS="numero:chave,numero:chave" -> pares válidos (numero, chave)."""
+    pairs: list[tuple[str, str]] = []
+    for part in _csv(value):
+        if ":" not in part:
+            continue
+        number, key = part.split(":", 1)
+        number, key = number.strip(), key.strip()
+        if number and key:
+            pairs.append((number, key))
+    return tuple(pairs)
 
 
 def load_config(env: dict[str, str] | None = None) -> NotifyConfig:
@@ -98,6 +114,8 @@ def load_config(env: dict[str, str] | None = None) -> NotifyConfig:
         wa_phone_number_id=(e.get("FG_WA_PHONE_NUMBER_ID") or "").strip(),
         whatsapp_to=tuple(_csv(e.get("FG_NOTIFY_WHATSAPP_TO"))),
         wa_api_version=(e.get("FG_WA_API_VERSION") or DEFAULT_WA_API_VERSION).strip() or DEFAULT_WA_API_VERSION,
+        whatsapp_d360_enabled=_truthy(e.get("FG_NOTIFY_WHATSAPP_D360")),
+        d360_recipients=_parse_d360_recipients(e.get("FG_D360_RECIPIENTS")),
         public_base_url=(e.get("FG_NOTIFY_PUBLIC_BASE_URL") or "").strip(),
         notify_tz=(e.get("FG_NOTIFY_TZ") or "").strip() or DEFAULT_NOTIFY_TZ,
         timeout_s=timeout_s,
@@ -140,6 +158,18 @@ def build_adapters(cfg: NotifyConfig) -> list[Adapter]:
             )
         else:
             log.warning("FG_NOTIFY_WHATSAPP=1 sem configuração completa (segredo/phone_number_id/destinatários); ignorando WhatsApp")
+    if cfg.whatsapp_d360_enabled:
+        if cfg.d360_recipients:
+            adapters.append(
+                WhatsAppD360SandboxAdapter(
+                    recipients=list(cfg.d360_recipients),
+                    timeout_s=cfg.timeout_s,
+                )
+            )
+        else:
+            log.warning(
+                "FG_NOTIFY_WHATSAPP_D360=1 sem FG_D360_RECIPIENTS válido (numero:chave); ignorando 360dialog sandbox"
+            )
     if not adapters:
         adapters.append(SimulatedAdapter())
     return adapters

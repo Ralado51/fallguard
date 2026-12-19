@@ -153,7 +153,7 @@ def test_smtp_email_and_whatsapp_use_fixed_tz_time_and_link_without_token(client
     body = parsed.get_content()
     assert "Horário: 12:38 (America/Sao_Paulo)" in body
     assert f"https://demo.example.org/incidents/{inc_id}" in body
-    assert "?" not in body.split("Incidente:", 1)[1].splitlines()[0]
+    assert "?" not in body.split("Painel:", 1)[1].splitlines()[0]
     assert s["token"] not in sent and s["caregiver_token"] not in sent
     assert "token" not in body.lower()
 
