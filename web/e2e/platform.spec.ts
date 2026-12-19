@@ -35,7 +35,7 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   // Pedido de ajuda conta como alerta no filtro e no cartão do dia (mesma fonte).
   await expect(page.getByTestId("diary-filter-help")).toContainText("1");
   await expect(page.getByTestId("diary-filter-alerts")).toContainText("1");
-  await expect(page.getByTestId(`diary-day-${new Date().toISOString().slice(0, 10)}`)).toContainText("1");
+  await expect(page.getByTestId(`diary-day-${new Date().toLocaleDateString("sv-SE")}`)).toContainText("1");
   await page.getByTestId("diary-filter-alerts").click();
   await expect(page.getByTestId("diary-entry").first()).toBeVisible();
   await page.getByTestId("diary-filter-help").click();
