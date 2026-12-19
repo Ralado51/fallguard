@@ -161,6 +161,57 @@ def test_fusion_v2_wrist_trunk_single_incident_and_divergence_retains(client, db
     assert status_after == "CHECK_IN"  # divergência não cancela nem resolve
 
 
+def test_fusion_v2_timeline_and_summary_without_duplicate(client, db, monkeypatch):
+    monkeypatch.setenv("FG_V12_AGENTS", "1")
+    s = new_session(client)
+    trunk = envelope(s, event_id="evt-trunk-fusion-1", body_position="CHEST", sequence=1)
+    r1 = client.post("/v1/v2/evidence", json=trunk, headers=auth(s))
+    assert r1.status_code == 201, r1.text
+    inc_id = r1.json()["incident_id"]
+    assert inc_id
+
+    wrist = wrist_env(s, event_id="evt-wrist-fusion-1", observed_at=now_iso(), sequence=2)
+    r2 = client.post("/v1/v2/evidence", json=wrist, headers=auth(s))
+    assert r2.status_code == 201, r2.text
+    assert r2.json()["fusion"]["action"] == "fuse"
+    assert r2.json()["incident_id"] == inc_id
+
+    tl = client.get(f"/v1/incidents/{inc_id}/timeline", headers=care_auth(s)).json()["timeline"]
+    fusions = [e for e in tl if e["type"] == "FUSION"]
+    assert len(fusions) == 1
+    assert fusions[0]["rule_version"] == "fusion-rules-v2"
+    assert fusions[0]["actor_type"] == "SYSTEM"
+    assert "fusion-v2:wrist_trunk_pair" in fusions[0]["reasons"]
+
+    # Retry idêntico (200 duplicate) não duplica a entrada FUSION.
+    r2b = client.post("/v1/v2/evidence", json=wrist, headers=auth(s))
+    assert r2b.status_code == 200 and r2b.json()["duplicate"] is True
+    tl2 = client.get(f"/v1/incidents/{inc_id}/timeline", headers=care_auth(s)).json()["timeline"]
+    assert sum(1 for e in tl2 if e["type"] == "FUSION") == 1
+
+    # Divergência registra nova FUSION v2 sem alterar o status.
+    div = wrist_env(
+        s,
+        event_id="evt-wrist-fusion-div",
+        kind="NO_IMPACT_OBSERVED",
+        features={"window_s": 1.5},
+        sequence=3,
+        observed_at=now_iso(),
+    )
+    r3 = client.post("/v1/v2/evidence", json=div, headers=auth(s))
+    assert r3.status_code == 201, r3.text
+    assert r3.json()["fusion"]["action"] == "diverge"
+    tl3 = client.get(f"/v1/incidents/{inc_id}/timeline", headers=care_auth(s)).json()["timeline"]
+    fusions3 = [e for e in tl3 if e["type"] == "FUSION"]
+    assert len(fusions3) == 2
+    assert all(f["rule_version"] == "fusion-rules-v2" for f in fusions3)
+    assert "fusion-v2:retains_incident" in fusions3[-1]["reasons"]
+    assert client.get(f"/v1/incidents/{inc_id}/timeline", headers=care_auth(s)).json()["incident"]["status"] == "CHECK_IN"
+
+    sm = client.get(f"/v1/incidents/{inc_id}/summary", headers=care_auth(s)).json()
+    assert any("fusion-rules-v2" in f["text"] for f in sm["facts"])
+
+
 def test_heartbeat_v2_and_adaptive_coverage_thresholds(client, db, monkeypatch):
     monkeypatch.setenv("FG_V12_AGENTS", "1")
     s = new_session(client)
