@@ -74,8 +74,9 @@ test("landing: história, diferencial, como funciona, demonstração, privacidad
   // Privacidade: título + 2 parágrafos.
   const priv = page.getByTestId("landing-privacy");
   await expect(priv).toContainText("Acompanhar sem invadir.");
-  await expect(priv).toContainText("Nenhum vídeo sai do aparelho");
-  await expect(priv).toContainText("O painel recebe apenas sinais resumidos");
+  await expect(priv).toContainText("A câmera analisa os movimentos diretamente no aparelho. As imagens não são enviadas ao servidor.");
+  await expect(priv).toContainText("O cuidador acompanha informações sobre acontecimentos, não uma transmissão da vida privada de alguém.");
+  await expect(priv).not.toContainText(/efêmera|apagada a qualquer momento|sem nome, telefone ou localização/i);
   // Encerramento.
   await expect(page.getByTestId("landing-care-enter")).toContainText("Conheça a demonstração →");
   await expect(page.locator("#familia")).toContainText("A autonomia é dela. O cuidado é compartilhado.");

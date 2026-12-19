@@ -956,8 +956,9 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   Cleusa não usou o protótipo e a demonstração usa a personagem fictícia Dona Lúcia). A seção
   “Diferencial” reaproveita o layout de cartões existente; a “Demonstração” é uma linha do
   tempo ilustrativa (14:32:05 → 14:38:12, 6 eventos) com o aviso de que não representa tempos
-  medidos. Os dois parágrafos de Privacidade foram redigidos a partir da proposta do produto
-  (a proposta literal do PO não veio anexada nesta mensagem). “Conheça a tecnologia” fica no
+  medidos. Os dois parágrafos de Privacidade usam os textos literais da proposta do PO
+  (a câmera analisa os movimentos no aparelho e não envia imagens; o cuidador vê informações
+  sobre acontecimentos, não uma transmissão da vida privada). “Conheça a tecnologia” fica no
   acordeão da FAQ (recolhido), com ESP32-C3 + GY-521, Cobertura v2 · ACCEL/GYRO e estados
   técnicos. Nenhuma claim clínico/preventivo; nenhum relógio como suportado. EN revisado
   tecnicamente, sem “mother-in-law”; revisão humana EN pendente (HV-10).
