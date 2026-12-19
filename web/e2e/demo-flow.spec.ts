@@ -30,7 +30,7 @@ test("fluxo SYNTHETIC de um clique percorre captura, fusão e /care com rótulo 
     await page.getByRole("button", { name: /Ver timeline/ }).click();
   }
   const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
-  await expect(tl).toContainText("fusão (regra");
+  await expect(tl).toContainText(platform ? "Sinais combinados:" : "fusão (regra");
   await expect(tl).toContainText("fusion:candidate_pair");
   await expect(tl).toContainText("fusion-rules-v1");
   // Evidências vis e IMU com selo SYNTHETIC visível na timeline.
