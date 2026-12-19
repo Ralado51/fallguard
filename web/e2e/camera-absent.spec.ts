@@ -10,7 +10,7 @@ test.use({ permissions: ["camera"] });
 
 test("RF04: sem câmera → motivo compreensível e replay continua disponível", async ({ page }) => {
   await loadSpike(page);
-  await page.getByRole("button", { name: "Habilitar webcam" }).click();
+  await page.getByRole("button", { name: "Ligar câmera" }).click();
   await expect(page.getByTestId("status")).toContainText(/Nenhuma câmera encontrada|bloqueado ou não suportado/);
   console.log("status:", await page.getByTestId("status").innerText());
   await expect(page.getByTestId("status")).toContainText("vídeo de replay");

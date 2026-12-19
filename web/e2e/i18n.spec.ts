@@ -112,9 +112,15 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
 
   // /incidents/{id} em EN
   await page.goto(`/incidents/${inc.incident_id}`);
-  await expect(page.getByRole("heading", { name: /Incident/ })).toBeVisible();
+  if (platform) {
+    await expect(page.getByTestId("incident-human-title")).toHaveText("Dona Lúcia asked for help (test)");
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  } else {
+    await expect(page.getByRole("heading", { name: /Incident/ })).toBeVisible();
+  }
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "RECEIVED");
-  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Dona Lúcia asked for help (test)" : "Received by the dashboard (technical confirmation)");
+  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "RECEIVED" : "Received by the dashboard (technical confirmation)");
   await expect(page.getByTestId("incident-page-summary")).toContainText("Alert delivery:");
   await expect(page.getByRole("heading", { name: "Timeline (append-only)" })).toBeVisible();
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limits and absences:");
@@ -122,8 +128,12 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
 
   // Volta a pt-BR na página de incidente
   await page.getByTestId("language-switcher").first().selectOption("pt-BR");
-  await expect(page.getByRole("heading", { name: /Incidente/ })).toBeVisible();
-  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Dona Lúcia pediu ajuda (teste)" : "Recebido pelo painel (confirmação técnica)");
-  await expect(page.getByTestId("incident-page-timeline")).toContainText("transição");
+  if (!platform) await expect(page.getByRole("heading", { name: /Incidente/ })).toBeVisible();
+  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "RECEIVED" : "Recebido pelo painel (confirmação técnica)");
+  if (platform) {
+    await expect(page.getByTestId("incident-timeline-tech-body")).toContainText("transição");
+  } else {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("transição");
+  }
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limites e ausências:");
 });

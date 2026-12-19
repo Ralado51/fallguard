@@ -125,6 +125,13 @@ test("mobile /incidents/{id}: timeline sem rolagem horizontal", async ({ page })
   await useSession(page, s);
   await page.goto(`/incidents/${inc.incident_id}`);
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "ALERT_SENT");
-  await expect(page.getByTestId("incident-page-timeline")).toContainText("alert-test-policy-v1");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("Alerta de teste enviado ao painel");
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+    await expect(page.getByTestId("incident-timeline-tech-body")).toContainText("alert-test-policy-v1");
+  } else {
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("alert-test-policy-v1");
+  }
   await expectNoHorizontalScroll(page);
 });

@@ -17,7 +17,7 @@ test("RF04: permissão negada → motivo compreensível e replay continua dispon
     origin: new URL(baseURL!).origin,
   });
   await loadSpike(page);
-  await page.getByRole("button", { name: "Habilitar webcam" }).click();
+  await page.getByRole("button", { name: "Ligar câmera" }).click();
   await expect(page.getByTestId("status")).toContainText("Permissão da câmera negada");
   await expect(page.getByTestId("status")).toContainText("vídeo de replay");
   // Replay continua funcionando depois da negação.

@@ -15,8 +15,8 @@ test.use({
 test("RF03: processa localmente, não envia frames e libera a câmera ao parar", async ({ page }) => {
   const { offOrigin, uploads } = await instrument(page);
   await loadSpike(page);
-  await page.getByRole("button", { name: "Habilitar webcam" }).click();
-  await expect(page.getByText("LIVE · webcam")).toBeVisible();
+  await page.getByRole("button", { name: "Ligar câmera" }).click();
+  await expect(page.getByTestId("ambient-camera-indicator")).toHaveText("Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho");
   await expect.poll(() => inferences(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(5);
 
   await page.getByRole("button", { name: /Parar/ }).click();
@@ -45,7 +45,7 @@ test("RF11: webcam (fake) → heartbeats reais do spike → cobertura VISÃO no 
     await expect(care.getByTestId("coverage-VISION-state")).toHaveText("DESCONHECIDA");
   }
 
-  await page.getByRole("button", { name: "Habilitar webcam" }).click();
+  await page.getByRole("button", { name: "Ligar câmera" }).click();
   await expect(page.getByTestId("heartbeat-status")).toContainText("reportada às");
   if (platform) {
     // Câmera fake não tem pessoa: estado real é DEGRADED (no_person/no_frames_yet); o que importa

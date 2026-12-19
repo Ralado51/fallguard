@@ -24,6 +24,7 @@ requireFixture();
 test("replay com CSP: assets locais, telemetria bloqueada, nenhum frame enviado, rótulo do manifesto", async ({ page }) => {
   const { offOrigin, uploads } = await instrument(page);
   await runReplay(page);
+  await page.getByTestId("spike-tech-toggle").click();
   // RF02: rótulo e ID vêm do manifesto (hash), não de escolha manual.
   await expect(page.getByTestId("source-identity")).toContainText("Entrada SYNTHETIC");
   await expect(page.getByTestId("source-identity")).toContainText("synthetic-walk-fall-v1");
@@ -47,6 +48,7 @@ test("arquivo fora do manifesto é REPLAY de fonte NÃO verificada", async ({ pa
   await loadSpike(page);
   // Mesmo vídeo com 1 byte a mais: hash diferente → não pode herdar o rótulo autorizado.
   const buf = Buffer.concat([readFileSync(SAMPLE), Buffer.from([0])]);
+  await page.getByTestId("spike-tech-toggle").click();
   await page.locator('input[type="file"]').setInputFiles({ name: "qualquer.webm", mimeType: "video/webm", buffer: buf });
   const id = page.getByTestId("source-identity");
   await expect(id).toContainText("Entrada REPLAY");

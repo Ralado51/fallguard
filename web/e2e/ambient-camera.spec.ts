@@ -41,7 +41,13 @@ test("rc17: câmera ambiente pareada por link → Sensores → VISION v2 + impac
   const cam = await camCtx.newPage();
   const camUrl = cameraLink.replace("/spike.html", "/spike.html?delegate=cpu");
   await cam.goto(camUrl);
-  await expect(cam.getByTestId("ambient-paired")).toContainText(s.session_id);
+  await expect(cam.getByTestId("ambient-paired")).toContainText("pareada por link");
+  // Mesmo cabeçalho/rodapé da plataforma, sem sessão/session_id visíveis.
+  await expect(cam.getByTestId("platform-header")).toBeVisible();
+  await expect(cam.getByTestId("platform-footer")).toBeVisible();
+  const visibleText = await cam.locator("body").innerText();
+  expect(visibleText).not.toContain(s.session_id);
+  expect(visibleText).not.toContain("Sessão atual");
   await expect(cam.getByTestId("status")).toContainText("Modelo pronto", { timeout: 60_000 });
   await expect(cam.getByTestId("ambient-instruction")).toContainText("ponto fixo do cômodo");
   await expect(cam.getByTestId("ambient-instruction")).toContainText("não precisa operar nada");
@@ -53,7 +59,7 @@ test("rc17: câmera ambiente pareada por link → Sensores → VISION v2 + impac
   expect(stored).not.toContain(s.token);
 
   await cam.getByTestId("ambient-room").fill("Sala");
-  await cam.getByRole("button", { name: "Habilitar webcam" }).click();
+  await cam.getByRole("button", { name: "Ligar câmera" }).click();
   await expect(cam.getByTestId("ambient-camera-indicator")).toHaveText(
     "Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho",
   );
@@ -68,6 +74,7 @@ test("rc17: câmera ambiente pareada por link → Sensores → VISION v2 + impac
 
   // Evidência VISION v2 emitida pelo caminho v2 junto do v1 (botão SINTÉTICO: a câmera fake
   // não tem pessoa, então não há detecção real de postura).
+  await cam.getByTestId("spike-tech-toggle").click();
   const v2Vision = cam.waitForResponse(
     (r) => r.url().includes("/v1/v2/evidence") && r.request().method() === "POST",
     { timeout: 20_000 },

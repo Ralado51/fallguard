@@ -16,7 +16,7 @@ test("spike: câmera traseira por padrão, trocar câmera, vídeo oculto e só p
   await page.goto("/spike.html?delegate=cpu");
   await expect(page.getByTestId("status")).toContainText("Modelo pronto", { timeout: 60_000 });
   await expect(page.getByTestId("spike-points-only")).toContainText("Mostrando só os pontos do corpo");
-  await page.getByRole("button", { name: /Habilitar webcam/ }).click();
+  await page.getByRole("button", { name: "Ligar câmera" }).click();
   await expect(page.getByTestId("spike-switch-camera")).toBeVisible({ timeout: 20_000 });
   const calls = await page.evaluate(() => (window as unknown as { __gumCalls: string[] }).__gumCalls);
   expect(calls.length).toBeGreaterThanOrEqual(1);
