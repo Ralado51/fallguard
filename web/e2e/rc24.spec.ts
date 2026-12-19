@@ -99,3 +99,22 @@ test("rc24 /spike.html: cabeçalho/rodapé da plataforma, tela simples e quadro 
   await expect(tech).toContainText("Simular evidência SINTÉTICA");
   await expect(tech).toContainText("Escolher vídeo autorizado");
 });
+
+
+test("rc24 /spike.html: câmera fake liga, Fonte vira webcam, loop roda (inferências > 0) e canvas tem proporção", async ({ page }) => {
+  await page.goto("/spike.html?delegate=cpu");
+  await expect(page.getByTestId("status")).toContainText("Modelo pronto", { timeout: 60_000 });
+  await page.getByTestId("spike-tech-toggle").click();
+  await expect(page.getByTestId("spike-tech-body")).toContainText("Fonte: nenhuma");
+  await page.getByTestId("spike-start-camera").click();
+  await expect(page.getByTestId("ambient-camera-indicator")).toHaveText("Câmera ativa · só pontos do corpo · nenhum vídeo sai do aparelho", { timeout: 20_000 });
+  await expect(page.getByTestId("spike-tech-body")).toContainText(/Fonte: LIVE · webcam/);
+  await expect.poll(async () => Number((await page.getByTestId("inference-stats").innerText()).match(/Inferências:\s*(\d+)/)?.[1] ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
+  const box = await page.getByTestId("pose-canvas").boundingBox();
+  expect(box!.width).toBeGreaterThan(300);
+  expect(box!.height).toBeGreaterThan(200);
+  const ratio = box!.width / box!.height;
+  expect(ratio).toBeGreaterThan(1.2);
+  expect(ratio).toBeLessThan(1.5);
+  await page.getByTestId("spike-stop-camera").click();
+});

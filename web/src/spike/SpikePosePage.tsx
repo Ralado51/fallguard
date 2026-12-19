@@ -374,20 +374,42 @@ export function SpikePosePage() {
     const canvas = canvasRef.current;
     const landmarker = landmarkerRef.current;
     const drawing = drawingRef.current;
-    if (!video || !canvas || !landmarker || !drawing) return;
+    if (!video || !canvas || !landmarker || !drawing) {
+      // rc24: nunca silenciar — mostra motivo humano quando o loop não pode iniciar.
+      const missing = [
+        !video ? "vídeo" : "",
+        !canvas ? "canvas" : "",
+        !landmarker ? "modelo de pose" : "",
+        !drawing ? "contexto 2D" : "",
+      ].filter(Boolean).join(", ");
+      setStatus(`Não foi possível iniciar o processamento de pose (${missing}). Recarregue a página.`);
+      return;
+    }
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {
+      setStatus("Não foi possível obter o contexto 2D do canvas para desenhar os pontos do corpo.");
+      return;
+    }
 
     const step = () => {
       if (video.readyState >= 2 && video.currentTime !== lastVideoTimeRef.current) {
         lastVideoTimeRef.current = video.currentTime;
-        // Canvas do tamanho intrínseco do vídeo; landmarks já vêm normalizados.
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
+          // Canvas do tamanho intrínseco do vídeo; landmarks já vêm normalizados.
+          if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+          }
         }
-        const result = landmarker.detectForVideo(video, performance.now());
+        let result;
+        try {
+          result = landmarker.detectForVideo(video, performance.now());
+        } catch (err) {
+          stopRaf();
+          setStatus(`Falha no processamento de pose: ${String((err as Error)?.message ?? err)}. Pare e tente ligar a câmera de novo.`);
+          return;
+        }
         setInferences((n) => n + 1);
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -466,35 +488,68 @@ export function SpikePosePage() {
     teardown();
     const video = videoRef.current;
     if (!video) return;
-    const getStream = (facingMode: "environment" | "user") =>
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMode("none");
+      setStatus("Este navegador não expõe a câmera (getUserMedia indisponível). Você ainda pode usar um vídeo de replay.");
+      return;
+    }
+    const getStream = (facingMode?: "environment" | "user") =>
       navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: { ideal: facingMode } },
+        video: facingMode
+          ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: facingMode } }
+          : { width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false, // áudio nunca é solicitado (ADR-0003)
       });
     try {
-      let used: "environment" | "user" = preferred;
-      let stream: MediaStream;
+      // Desktop pode não ter câmera "environment": tenta traseira, depois frontal, depois qualquer câmera.
+      let used: "environment" | "user" | "any" = preferred;
+      let stream: MediaStream | null = null;
       try {
         stream = await getStream(preferred);
-      } catch (e) {
-        if (preferred !== "environment") throw e;
+      } catch {
         used = "user";
-        stream = await getStream("user");
+        try {
+          stream = await getStream("user");
+        } catch {
+          used = "any";
+          stream = await getStream();
+        }
       }
-      facingRef.current = used;
-      setFacing(used);
+      facingRef.current = used === "environment" ? "environment" : "user";
+      if (used !== "any") setFacing(used);
       streamRef.current = stream;
       sourceRef.current = { inputMode: "LIVE", sourceId: "webcam", provenanceRef: "live-webcam" };
       setIdentity(null);
-      video.src = "";
+      // rc24: não usar src="" (deixava o elemento em estado de erro/loading em alguns Chrome);
+      // limpa atributos de replay e liga o MediaStream diretamente.
+      video.removeAttribute("src");
+      video.autoplay = true;
+      video.muted = true;
+      video.playsInline = true;
       video.srcObject = stream;
       setMode("webcam");
-      setSourceLabel(`LIVE · webcam (${used === "environment" ? "traseira" : "frontal"}, permissão concedida explicitamente)`);
+      setSourceLabel(
+        `LIVE · webcam (${used === "environment" ? "traseira" : used === "user" ? "frontal" : "qualquer câmera"}, permissão concedida explicitamente)`,
+      );
       setStatus("Câmera ativa. Só os pontos do corpo são mostrados; pare para liberar a câmera.");
       await video.play();
-      runLoop();
+      // Só inicia o loop quando houver frame decodificado (readyState >= 2).
+      if (video.readyState >= 2) {
+        runLoop();
+      } else {
+        const onReady = () => runLoop();
+        video.addEventListener("loadeddata", onReady, { once: true });
+        window.setTimeout(() => {
+          if (streamRef.current === stream && video.readyState < 2) {
+            setStatus("A câmera ligou, mas o navegador não entregou imagens (readyState insuficiente). Pare e tente ligar de novo.");
+          }
+        }, 4000);
+      }
     } catch (err) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       setMode("none");
+      setSourceLabel("");
       setStatus(`${cameraErrorMessage(err)} Você ainda pode usar um vídeo de replay.`);
     }
   }, [teardown, runLoop]);

@@ -916,3 +916,21 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   reconhecido”, com link; dispositivos em nome humano); resumo natural com concordância
   (“1 possível queda nesta semana (dado de teste)”) e linha secundária LIVE/SYNTHETIC/REPLAY;
   gráfico com cores distintas + hachura por origem e legenda.
+
+
+### rc24 — correção do loop da câmera no `/spike.html` (bug do PO)
+
+- **Causa encontrada:** (a) o CSS `.fg-spike-video` só tinha `min-height: 120px` com canvas
+  absoluto, deixando o quadro achatado (~120–150 px); (b) `startWebcam` fazia `video.src = ""`
+  antes de `srcObject = stream` (podia deixar o elemento em estado de erro/loading em Chrome
+  desktop) e chamava `runLoop()` sem esperar `readyState ≥ 2`; (c) `runLoop()` retornava em
+  silêncio quando faltava vídeo/canvas/modelo/contexto e exceções de `detectForVideo` paravam o
+  `requestAnimationFrame` sem mensagem; (d) o fallback de `facingMode` só tentava
+  `environment → user`, sem tentar “qualquer câmera” em desktop.
+- **Correção:** `removeAttribute("src")` + `srcObject` direto com `muted`/`playsInline`/`autoplay`,
+  espera de `readyState ≥ 2` (`loadeddata`) antes do loop, canvas com `aspect-ratio: 4 / 3`
+  (máx. 720 px), fallback `environment → user → qualquer câmera`, erros de `getUserMedia`,
+  MediaPipe e loop exibidos como mensagem humana (nunca silêncio). Teste Playwright com câmera
+  fake verifica “Fonte: LIVE · webcam”, inferências > 0 e proporção do canvas.
+- **Sem verificar:** webcam real em Chrome desktop e no Galaxy neste ambiente (só câmera fake do
+  Playwright); o caminho real foi endurecido conforme os sintomas relatados pelo PO.
