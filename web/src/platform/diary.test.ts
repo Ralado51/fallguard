@@ -24,9 +24,10 @@ describe("diário — contagem coerente", () => {
     expect(daySummary(incidents, "2026-12-17")).toEqual({ alerts: 0, nocov: 0 });
   });
 
-  it("filtros usam a mesma fonte e o filtro Alertas inclui pedido de ajuda", () => {
-    expect(filterCounts(incidents, days)).toEqual({ all: 3, alerts: 3, nocov: 1, help: 1 });
-    expect(dayEntries(incidents, "2026-12-18", "alerts")).toHaveLength(3);
+  it("filtros usam a mesma fonte: Quedas exclui pedido de ajuda; Todos inclui", () => {
+    expect(filterCounts(incidents, days)).toEqual({ all: 3, alerts: 2, nocov: 1, help: 1 });
+    expect(dayEntries(incidents, "2026-12-18", "all")).toHaveLength(3);
+    expect(dayEntries(incidents, "2026-12-18", "alerts").map((i) => i.incident_id)).toEqual(["fall-open", "fall-resolved"]);
     expect(dayEntries(incidents, "2026-12-18", "help").map((i) => i.incident_id)).toEqual(["help-open"]);
     expect(dayEntries(incidents, "2026-12-18", "nocov").map((i) => i.incident_id)).toEqual(["fall-open"]);
   });

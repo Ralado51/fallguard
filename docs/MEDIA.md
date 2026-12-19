@@ -151,3 +151,23 @@ são visualizações conceituais. Mapa slot→arquivo: `production_assets/asset-
 (01 hero; 02–05 Como funciona; 06–10 Casos de uso), reproduzido em `web/src/landing/images.ts`.
 A imagem da escada (`how1`) mantém o selo “experimental” e o caso 3 (relógio fora do pulso)
 indica “Watch em teste”. Mesma origem (CSP `img-src 'self'`), sem CDN.
+
+
+## v1.2 rc20 — simplificação visual e imagens ilustrativas
+
+Capturas do FallGuard com dados de teste (sem pessoa real); imagens da landing são ilustrações
+geradas por IA pelo PO:
+
+![Landing com imagens ilustrativas de IA no desktop.](screenshots/rc20-landing-desktop.png)
+
+![Landing com imagens ilustrativas de IA no celular (390 px).](screenshots/rc20-landing-mobile.png)
+
+![Diário da Dona Lúcia sem alerta no desktop.](screenshots/rc20-care-sem-alerta-desktop.png)
+
+![Diário da Dona Lúcia sem alerta no celular (390 px).](screenshots/rc20-care-sem-alerta-mobile.png)
+
+![Diário da Dona Lúcia com alerta em andamento no desktop.](screenshots/rc20-care-com-alerta-desktop.png)
+
+![Diário da Dona Lúcia com alerta em andamento no celular (390 px).](screenshots/rc20-care-com-alerta-mobile.png)
+
+![Tela simples de captura no celular (390 px).](screenshots/rc20-capture-mobile.png)

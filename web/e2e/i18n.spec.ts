@@ -39,12 +39,13 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
   // /care em EN: título, aviso sem cobertura, status e botões.
   await page.goto("/care");
   const platform = (await page.getByTestId("platform-header").count()) > 0;
-  await expect(page.getByRole("heading", { name: platform ? "Diary of the accompanied person (fictitious)" : "Caregiver dashboard" })).toBeVisible();
-  await expect(page.locator(".fg-banner")).toContainText("TEST MODE");
+  await expect(page.getByRole("heading", { name: platform ? "Dona Lúcia's Diary" : "Caregiver dashboard" })).toBeVisible();
+  if (platform) await expect(page.getByTestId("platform-test-banner")).toContainText("TEST MODE");
+  else await expect(page.locator(".fg-banner")).toContainText("TEST MODE");
   await expect(page.getByTestId("no-coverage")).toContainText("NO COVERAGE");
   if (platform) {
-    await expect(page.getByTestId("active-alert")).toContainText("Help request (test) · awaiting someone to acknowledge");
-    await expect(page.getByRole("button", { name: "Acknowledge alert (not attendance)" }).first()).toBeVisible();
+    await expect(page.getByTestId("active-alert")).toContainText("Dona Lúcia asked for help (test)");
+    await expect(page.getByRole("button", { name: "I saw the alert" }).first()).toBeVisible();
     await expect(page.getByTestId("switch-session")).toContainText("Caregiver (fictitious)");
   } else {
     await expect(page.getByTestId("incident")).toContainText("Received by the dashboard");
@@ -56,7 +57,7 @@ test("pt-BR é padrão e o seletor visível alterna para EN com avisos equivalen
   // Voltar para pt-BR pelo seletor: padrão inalterado.
   await page.getByTestId("language-switcher").first().selectOption("pt-BR");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page.getByRole("heading", { name: platform ? "Diário da pessoa acompanhada (fictícia)" : "Painel do cuidador" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: platform ? "Diário da Dona Lúcia" : "Painel do cuidador" })).toBeVisible();
   await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");
 });
 
@@ -80,7 +81,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   const platform = (await page.getByTestId("platform-header").count()) > 0;
   if (platform) {
     await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
-    await expect(page.getByTestId("incident-status")).toHaveText("Pedido de ajuda (teste) · aguardando alguém reconhecer");
+    await expect(page.getByTestId("incident-status")).toHaveText("Dona Lúcia pediu ajuda (teste)");
     await expect(page.getByTestId("active-alert")).not.toContainText("RECEIVED:");
   } else {
     const card = page.getByTestId("incident").first();
@@ -99,7 +100,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await expect(page.getByTestId("conn-state")).toContainText("Dashboard connected to the server");
   await expect(page.getByTestId("conn-state")).toContainText("last server update");
   if (platform) {
-    await expect(page.getByTestId("incident-status")).toHaveText("Help request (test) · awaiting someone to acknowledge");
+    await expect(page.getByTestId("incident-status")).toHaveText("Dona Lúcia asked for help (test)");
   } else {
     const card = page.getByTestId("incident").first();
     await expect(card.getByTestId("incident-status")).toHaveText("Received by the dashboard (technical confirmation)");
@@ -113,7 +114,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   await page.goto(`/incidents/${inc.incident_id}`);
   await expect(page.getByRole("heading", { name: /Incident/ })).toBeVisible();
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "RECEIVED");
-  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Help request (test) · awaiting someone to acknowledge" : "Received by the dashboard (technical confirmation)");
+  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Dona Lúcia asked for help (test)" : "Received by the dashboard (technical confirmation)");
   await expect(page.getByTestId("incident-page-summary")).toContainText("Alert delivery:");
   await expect(page.getByRole("heading", { name: "Timeline (append-only)" })).toBeVisible();
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limits and absences:");
@@ -122,7 +123,7 @@ test("/care e /incidents/{id} em pt-BR e en: subtítulo, status sem repetição,
   // Volta a pt-BR na página de incidente
   await page.getByTestId("language-switcher").first().selectOption("pt-BR");
   await expect(page.getByRole("heading", { name: /Incidente/ })).toBeVisible();
-  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Pedido de ajuda (teste) · aguardando alguém reconhecer" : "Recebido pelo painel (confirmação técnica)");
+  await expect(page.getByTestId("incident-page-status")).toHaveText(platform ? "Dona Lúcia pediu ajuda (teste)" : "Recebido pelo painel (confirmação técnica)");
   await expect(page.getByTestId("incident-page-timeline")).toContainText("transição");
   await expect(page.getByTestId("incident-summary-limits")).toContainText("Limites e ausências:");
 });

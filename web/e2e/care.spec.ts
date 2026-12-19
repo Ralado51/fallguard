@@ -87,7 +87,7 @@ test("evidência candidata → incidente CHECK_IN com timeline no /care", async 
   await expect(page.getByTestId("incident")).toHaveCount(1);
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
   if (platform) {
-    await expect(page.getByTestId("active-alert")).toContainText("Possível queda (teste) · aguardando alguém reconhecer");
+    await expect(page.getByTestId("active-alert")).toContainText("Possível queda com Dona Lúcia (teste)");
     await page.getByTestId("incident-page-link").click();
     await expect(page).toHaveURL(/\/incidents\//);
   } else {
@@ -293,17 +293,25 @@ test("RF13/RF17/RF18/RF19: pedido manual → alerta de teste → recebido → re
   await page.getByTestId("manual-help").click();
   // Alerta de teste é enviado (ALERT_SENT) e o painel confirma recebimento técnico (RECEIVED).
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RECEIVED", { timeout: 10_000 });
-  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Pedido de ajuda (teste) · aguardando alguém reconhecer");
+  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Dona Lúcia pediu ajuda (teste)");
   else await expect(page.getByTestId("incident")).toContainText("Recebido pelo painel".replace("Recebido","Recebido"));
   await page.getByTestId("ack-button").click();
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "ACKNOWLEDGED");
-  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Reconhecido · aguardando resolução");
+  if (platform) await expect(page.getByTestId("active-alert")).toContainText("Alerta reconhecido");
   else await expect(page.getByTestId("incident")).toContainText("não significa atendimento");
 
-  const resolveBtn = page.getByTestId("resolve-button");
-  await expect(resolveBtn).toBeDisabled();
-  await page.getByTestId("resolve-reason").fill("falso alarme em teste");
-  await resolveBtn.click();
+  if (platform) {
+    // "Resolvido" abre o campo de motivo em linha própria; confirmar envia a resolução.
+    await page.getByTestId("resolve-button").click();
+    await expect(page.getByTestId("resolve-confirm")).toBeDisabled();
+    await page.getByTestId("resolve-reason").fill("falso alarme em teste");
+    await page.getByTestId("resolve-confirm").click();
+  } else {
+    const resolveBtn = page.getByTestId("resolve-button");
+    await expect(resolveBtn).toBeDisabled();
+    await page.getByTestId("resolve-reason").fill("falso alarme em teste");
+    await resolveBtn.click();
+  }
   if (platform) {
     await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
     await page.getByTestId("diary-entry").first().getByRole("link").click();

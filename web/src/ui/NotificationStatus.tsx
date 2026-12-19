@@ -1,12 +1,15 @@
 /**
- * v1.2 (rc16): status do aviso ao cuidador fora da tela.
- * Componente próprio, inserido com UMA linha no alerta ativo do Diário e no topo do
- * incidente. Status separado do ciclo do incidente: "enviado" nunca vira recebido nem
- * reconhecido. Só destinatários mascarados; nenhum segredo ou token.
+ * v1.2 (rc16/rc20): status do aviso ao cuidador fora da tela.
+ * Uma linha humana no alerta ativo ("Aviso por e-mail: enviado" / "não foi possível enviar
+ * agora") e o motivo técnico (ex.: gaierror) só em Ver detalhes técnicos. Status separado do
+ * ciclo do incidente: "enviado" nunca vira recebido nem reconhecido. Só destinatário mascarado.
  */
 import { useEffect, useState } from "react";
 import { getIncidentNotifications, loadSession, type NotificationDelivery } from "../api";
 import { useI18n } from "../i18n/useI18n";
+import { TechnicalDetails } from "./TechnicalDetails";
+
+const CHANNEL_ORDER: NotificationDelivery["channel"][] = ["EMAIL_SMTP", "WHATSAPP_META", "SIMULATED"];
 
 export function NotificationStatus({ incidentId }: { incidentId: string }) {
   const { t } = useI18n();
@@ -42,26 +45,51 @@ export function NotificationStatus({ incidentId }: { incidentId: string }) {
     };
   }, [incidentId]);
 
-  if (error) return <p data-testid="notification-status" className="fg-muted" style={{ fontSize: 12 }}>{t("notify.title")} {t("notify.empty")}</p>;
+  if (error) return <p data-testid="notification-status" className="fg-muted" style={{ fontSize: 12 }}>{t("notify.empty")}</p>;
   if (!items) return null;
+  if (items.length === 0) {
+    return <p data-testid="notification-status" className="fg-muted" style={{ fontSize: 13, margin: "6px 0" }}>{t("notify.empty")}</p>;
+  }
+
+  const groups = CHANNEL_ORDER.map((channel) => {
+    const list = items.filter((n) => n.channel === channel);
+    if (list.length === 0) return null;
+    const status: NotificationDelivery["status"] = list.some((n) => n.status === "FAILED")
+      ? "FAILED"
+      : list.some((n) => n.status === "QUEUED")
+        ? "QUEUED"
+        : "SENT";
+    return { channel, status, list };
+  }).filter((g): g is NonNullable<typeof g> => g !== null);
+
   return (
-    <p data-testid="notification-status" className="fg-muted" style={{ fontSize: 13, margin: "6px 0" }}>
-      <strong>{t("notify.title")}</strong>{" "}
-      {items.length === 0 ? (
-        t("notify.empty")
-      ) : (
-        <>
-          {items.map((n, i) => (
-            <span key={`${n.channel}-${n.recipient_masked}`} data-testid="notification-item" data-channel={n.channel} data-status={n.status}>
+    <div data-testid="notification-status" style={{ margin: "6px 0" }}>
+      <p className="fg-muted" style={{ fontSize: 13, margin: 0 }} data-testid="notification-summary">
+        {groups.map((g, i) => {
+          const label = t(`notify.summary.${g.channel}`);
+          const state =
+            g.channel === "SIMULATED"
+              ? t("notify.summary.simulated")
+              : t(`notify.summary.${g.status.toLowerCase()}`);
+          return (
+            <span key={g.channel} data-testid="notification-item" data-channel={g.channel} data-status={g.status}>
               {i > 0 && " · "}
-              {t(`notify.channel.${n.channel}`)} → {n.recipient_masked}: <strong>{t(`notify.${n.status.toLowerCase()}`)}</strong>
-              {n.status === "FAILED" && n.reason ? ` (${n.reason})` : ""}
+              {label}: <strong>{state}</strong>
             </span>
+          );
+        })}{" "}
+        <span data-testid="notification-note">{t("notify.note")}</span>
+      </p>
+      <TechnicalDetails testId="notification-tech">
+        <ul>
+          {items.map((n) => (
+            <li key={`${n.channel}-${n.recipient_masked}`}>
+              {n.channel} · {n.adapter} · {n.recipient_masked} · {n.status}
+              {n.reason ? ` · ${n.reason}` : ""} · {t("notify.attempts", { n: n.attempts })}
+            </li>
           ))}
-          {" "}
-          <span data-testid="notification-note">{t("notify.note")}</span>
-        </>
-      )}
-    </p>
+        </ul>
+      </TechnicalDetails>
+    </div>
   );
 }

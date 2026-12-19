@@ -1,8 +1,9 @@
 /*! Partes adaptadas de Nolie (MIT) — Copyright (c) 2026 Equipe Nolie — ver licenses/nolie-MIT.txt */
 /**
  * Landing v1.2 (VITE_V12_UX=1) — estrutura e layout reproduzidos de referência MIT
- * (ver licenses/nolie-MIT.txt), com textos, marca e conteúdo do FallGuard; imagens são placeholders.
- * Paleta temporária centralizada em `landing.css` (tokens) para troca na etapa 3.
+ * (ver licenses/nolie-MIT.txt), com textos, marca e conteúdo do FallGuard; imagens ilustrativas
+ * geradas por IA pelo PO (rc20, em web/public/images/landing/) com selo de IA no alt.
+ * Paleta centralizada em `landing.css` (tokens FallGuard).
  */
 import { useState } from "react";
 import { ensureSession } from "../api";

@@ -108,7 +108,7 @@ test("modo avaliação em en e mobile sem rolagem horizontal", async ({ page }) 
   await phone.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await phone.goto(link!);
   await expect(phone.getByTestId("capture-paired-title")).toContainText("Tap to start, hold the phone, see the result on the dashboard.");
-  await expect(phone.getByTestId("capture-advanced-toggle")).toHaveText("Advanced options");
+  await expect(phone.getByTestId("capture-advanced-toggle")).toHaveText("View technical details");
   const overCapture = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overCapture).toBeLessThanOrEqual(1);
   await phone.close();

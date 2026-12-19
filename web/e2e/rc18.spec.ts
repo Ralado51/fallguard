@@ -49,8 +49,9 @@ test("rc18: clique duplo em reconhecer/resolver não duplica transição nem mos
   expect(afterAck.timeline.some((e) => e.from_status && e.from_status === e.to_status)).toBe(false);
 
   // Clique duplo síncrono em "Registrar resolução": um único RESOLVED, sem erro.
+  if (platform) await page.getByTestId("resolve-button").click(); // "Resolvido" abre o campo em linha própria
   await page.getByTestId("resolve-reason").fill("teste rc18 clique duplo");
-  await page.getByTestId("resolve-button").evaluate((el) => {
+  await page.getByTestId(platform ? "resolve-confirm" : "resolve-button").evaluate((el) => {
     (el as HTMLButtonElement).click();
     (el as HTMLButtonElement).click();
   });

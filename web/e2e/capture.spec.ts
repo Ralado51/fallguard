@@ -36,6 +36,7 @@ test("captura SYNTHETIC envia envelope v2, heartbeat e mostra fila entregue e co
   await page.getByTestId("capture-simulate").click();
 
   // Rótulo SYNTHETIC explícito e fonte simulada.
+  await expect(page.getByTestId("capture-state-card")).toContainText("Monitorando · nenhum impacto agora · isso não garante que está tudo bem");
   await expect(page.getByTestId("capture-mode-badge")).toContainText("SYNTHETIC");
   await expect(page.getByTestId("capture-sensor-source")).toContainText("Simulador SYNTHETIC");
 

@@ -813,3 +813,12 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   pacote ficaram fora); `how1` traz o selo “experimental” e o caso 3 indica “Watch em teste”.
   Servidas da mesma origem (`/images/landing/`), em `<picture>` AVIF+WebP com `-sm`, `sizes`,
   `width`/`height`, `object-position` do manifesto, lazy/async (hero eager/high).
+- **Simplificação visual da plataforma (`/care` v1.2 e `/capture.html`):** mudança só de
+  front (sem alterar lógica, contratos, limites, detector nem a v1.1 — o `/care` v1.1
+  continua igual). O título usa o nome fictício “Dona Lúcia” (pessoa fictícia); a faixa
+  MODO TESTE fina fica no cabeçalho e o aviso único do rodapé é “Protótipo · dados de teste ·
+  não substitui o 192.”. O status do aviso por e-mail aparece em uma linha humana; o motivo
+  técnico (ex.: `gaierror`) só em Ver detalhes técnicos. Na captura simples, o estado grande
+  (“Pronto” / “Monitorando …” / “Atenção: possível queda! (teste)”) e os botões Começar/Parar
+  ficam à vista; aba Ao vivo, fila, Hz, envelopes, mobilidade e opções avançadas ficam
+  recolhidos em “Ver detalhes técnicos”. Traduções EN sem revisão humana (HV-10).

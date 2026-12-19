@@ -100,7 +100,7 @@ test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto 
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
   if ((await page.getByTestId("platform-header").count()) > 0) {
-    await expect(page.getByRole("heading", { name: "Diário da pessoa acompanhada (fictícia)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Diário da Dona Lúcia" })).toBeVisible();
   } else {
     await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
   }

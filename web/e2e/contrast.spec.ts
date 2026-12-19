@@ -199,7 +199,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
   const platformCare = (await page.getByTestId("platform-header").count()) > 0;
-  await checkRoute(page, testInfo, "care", platformCare ? "Diário da pessoa acompanhada" : "Cobertura dos sensores");
+  await checkRoute(page, testInfo, "care", platformCare ? "Diário da Dona Lúcia" : "Cobertura dos sensores");
 
   // 4) /monitor (com análise IMU e entrega)
   await page.goto("/monitor");

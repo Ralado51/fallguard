@@ -49,14 +49,12 @@ test("capture: cartão de estado normal → possível queda → normal, aba Ao v
 
   const card = page.getByTestId("capture-state-card");
   await expect(card).toHaveAttribute("aria-live", "polite");
-  await expect(card).toContainText("Monitorando: nenhum impacto detectado agora.");
-  await expect(card).toContainText("Isso não garante que a pessoa esteja bem.");
+  await expect(card).toContainText("Monitorando · nenhum impacto agora · isso não garante que está tudo bem");
   await expect(card).not.toContainText("Está tudo bem");
 
   // O simulador SYNTHETIC gera impacto (~6 s por ciclo): cartão muda e depois volta ao normal.
-  await expect(card).toContainText("Atenção: possível queda!", { timeout: 20_000 });
-  await expect(card).toContainText("(teste: nenhum contato real foi acionado)");
-  await expect(card).toContainText("Monitorando: nenhum impacto detectado agora.", { timeout: 12_000 });
+  await expect(card).toContainText("Atenção: possível queda! (teste)", { timeout: 20_000 });
+  await expect(card).toContainText("Monitorando · nenhum impacto agora · isso não garante que está tudo bem", { timeout: 12_000 });
 
   // Aba Ao vivo: gráfico, Hz, impactos, último impacto, espera ativa e envio.
   await page.getByTestId("capture-tab-live").click();
@@ -80,7 +78,9 @@ test("capture en + mobile: cartão de estado em inglês e sem overflow", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("fallguard.lang", "en"));
   await page.goto("/capture.html");
-  await expect(page.getByTestId("capture-state-card")).toContainText("Capture stopped. Tap start to monitor.");
+  await expect(page.getByTestId("capture-state-card")).toContainText("Ready");
+  await expect(page.getByTestId("capture-advanced-toggle")).toHaveText("View technical details");
+  await page.getByTestId("capture-advanced-toggle").click();
   await page.getByTestId("capture-tab-live").click();
   await expect(page.getByTestId("capture-live-wait")).toContainText("wait active: no");
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
