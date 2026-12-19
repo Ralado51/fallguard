@@ -111,3 +111,11 @@ Capturas do FallGuard (dados de teste, sem pessoa real): chip do cuidador e moda
 ![Chip do cuidador com a validade da sessão.](screenshots/rc14-validade-chip.png)
 
 ![Modal Sensor com a validade da sessão.](screenshots/rc14-validade-modal.png)
+
+## v1.2 rc15 — atividade e mobilidade (experimental)
+
+Capturas do Diário com dados **SYNTHETIC** gerados pela própria captura web (caminhada simulada), sem pessoa real:
+
+![Diário com o cartão Atividade e mobilidade (experimental) no desktop.](screenshots/rc15-mobilidade-desktop.png)
+
+![Diário com o cartão Atividade e mobilidade (experimental) no celular (390 px).](screenshots/rc15-mobilidade-mobile.png)

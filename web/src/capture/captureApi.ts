@@ -85,6 +85,49 @@ async function call<T>(base: string, path: string, token: string, init: RequestI
   return (await res.json()) as T;
 }
 
+export interface MobilitySample {
+  t_s: number;
+  ax: number;
+  ay: number;
+  az: number;
+}
+
+export interface MobilityCapability {
+  sensor: "ACCEL" | "GYRO" | "BARO";
+  available: boolean;
+  sampling_effective_hz?: number | null;
+}
+
+export interface MobilityRequest {
+  session_id: string;
+  device_id: string;
+  device_kind: "PHONE_ANDROID";
+  body_position: string;
+  input_mode: "LIVE" | "SYNTHETIC";
+  source_id: string;
+  provenance: { mode: "LIVE" | "SYNTHETIC"; ref: string; hardware_verified: boolean };
+  capabilities: MobilityCapability[];
+  clock_state: "UNSYNCED";
+  samples: MobilitySample[];
+  refs: string[];
+  observed_at: string;
+}
+
+export interface MobilityEventAck {
+  http_status: number;
+  status: string;
+  event_id: string;
+  received_at?: string;
+  incident_id?: string | null;
+  duplicate?: boolean;
+}
+
+export interface MobilityAnalyzeResponse {
+  rule_version: string;
+  note: string;
+  events: MobilityEventAck[];
+}
+
 export async function postEvidenceV2(
   base: string,
   token: string,
@@ -102,6 +145,17 @@ export async function postHeartbeatV2(
   body: HeartbeatV2Body,
 ): Promise<{ accepted: boolean; received_at?: string }> {
   return call<{ accepted: boolean; received_at?: string }>(base, "/v1/v2/coverage/heartbeat", token, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function postMobilityAnalyze(
+  base: string,
+  token: string,
+  body: MobilityRequest,
+): Promise<MobilityAnalyzeResponse> {
+  return call<MobilityAnalyzeResponse>(base, "/v1/v2/mobility/analyze", token, {
     method: "POST",
     body: JSON.stringify(body),
   });
