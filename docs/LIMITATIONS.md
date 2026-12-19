@@ -749,3 +749,24 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
 - **Destinatários:** mascarados na UI, API e logs; o destinatário bruto não é gravado no banco
   (só hash SHA-256 para idempotência). Variáveis de notificação só são repassadas ao backend
   v1.2 via `deploy/v12/docker-compose.v12.yml`; a v1.1 não as define.
+## rc17 — câmera ambiente no /spike.html e timeline v2 (19/12/2026, `feat/v12-ambient-camera`)
+
+- **Câmera ambiente (`/spike.html`):** a página vira “Câmera ambiente” com instrução de ponto
+  fixo, campo opcional “Cômodo” (usado como `camera:<cômodo>`) e indicador “Câmera ativa · só
+  pontos do corpo · nenhum vídeo sai do aparelho”. Mantém o caminho v1 (v1.1) e, com
+  `VITE_V12_UX=1`, emite também heartbeat v2 (`WEBCAM`, `FULL_BODY`, capabilities `POSE` e
+  `CAMERA`) e envelope v2 `VISION` (`POSSIBLE_POSTURE_TRANSITION`, qualidade, proveniência
+  LIVE/REPLAY/SYNTHETIC). O E2E usa a **câmera fake** do Chromium (sem pessoa): a evidência
+  VISION v2 do teste é SINTÉTICA (botão de teste), porque a câmera fake não tem pessoa; não
+  há validação de pose com pessoa real (HV-20).
+- **Pareamento:** a câmera usa o mesmo mecanismo de fragmento `#pair=` do `SensorModal`
+  (`/spike.html#pair=...`, token só em memória, sem `localStorage`). O modal passou a oferecer
+  o link “Copiar link da câmera ambiente”. Como no celular, quem fotografar o QR/link pode
+  parear enquanto a sessão valer; a sessão continua efêmera.
+- **Timeline do incidente:** `PlatformIncidentPage` e `IncidentPage` ganharam o ramo
+  `V2_EVIDENCE` (fonte humana, kind, `InputModeBadge`, qualidade — nunca “Transição ∅ →”),
+  a linha “Sensores deste incidente” e `FUSION` v1/v2 como “Sinais combinados: <fontes>”.
+  A mesma evidência pode existir nas trilhas v1 e v2; a linha de sensores prefere o
+  dispositivo humano da v2.
+- **Fora de escopo (trabalho futuro):** RTSP/ONVIF, múltiplas câmeras simultâneas e política
+  de câmera ambiente (consentimento, instalação, retenção) — ver `docs/V12_PLAN.md`.

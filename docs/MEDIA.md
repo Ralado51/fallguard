@@ -129,3 +129,12 @@ Capturas do FallGuard com dados de teste (canal **SIMULADO** — nenhum envio re
 ![Diário no celular (390 px) com o status do aviso fora da tela.](screenshots/rc16-aviso-diario-mobile.png)
 
 ![Página do incidente com o status do aviso no topo.](screenshots/rc16-aviso-incidente.png)
+## v1.2 rc17 — câmera ambiente e timeline v2
+
+Capturas do FallGuard com câmera **fake** do Chromium (sem pessoa) e dados **SYNTHETIC** de teste, sem pessoa real:
+
+![Câmera ambiente no /spike.html com cômodo "Sala", indicador de câmera ativa e status v2.](screenshots/rc17-camera-ambiente.png)
+
+![Página de Sensores com o cartão "Câmera — Sala".](screenshots/rc17-sensores-camera.png)
+
+![Timeline do incidente com evidências v2 (Câmera — Sala e Celular) e "Sinais combinados".](screenshots/rc17-incidente-timeline.png)

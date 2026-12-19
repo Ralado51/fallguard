@@ -157,3 +157,16 @@ Configuração validada pelo PO no servidor: `smtp.hostinger.com` porta 465 com 
 `EMAIL_SMTP` deve suportar `FG_SMTP_PORT=465` (SSL implícito) e `587` (STARTTLS), escolhendo
 pelo número da porta ou por `FG_SMTP_TLS=ssl|starttls`. Remetente = `FG_SMTP_USER` (ou
 `FG_NOTIFY_EMAIL_FROM` se definido).
+## Decisão do PO — 19/12/2026: câmera ambiente (rc17)
+
+Aprovada a frente `feat/v12-ambient-camera` (tag `v1.2-rc17`) em paralelo à `feat/v12-notify`,
+sem merge e sem deploy. `/spike.html` vira “Câmera ambiente” com instrução de ponto fixo,
+campo opcional “Cômodo”, pareamento pelo mesmo QR/link do `SensorModal` e indicador “Câmera
+ativa · só pontos do corpo · nenhum vídeo sai do aparelho”; mantém o caminho v1 (v1.1) e,
+gateado por `VITE_V12_UX=1`, emite heartbeat v2 (`WEBCAM`, `FULL_BODY`, `POSE`/`CAMERA`) e
+envelope v2 `VISION` (`POSSIBLE_POSTURE_TRANSITION`, qualidade, proveniência LIVE/REPLAY) para
+aparecer em Sensores como “Câmera — <cômodo>”. Timeline (`PlatformIncidentPage` e
+`IncidentPage`) com `V2_EVIDENCE`, “Sensores deste incidente” e `FUSION` como “Sinais
+combinados: <fontes>”; E2E com câmera fake pareada por link, VISION v2 + impacto SYNTHETIC do
+celular e FUSION na timeline. RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente
+ficam como trabalho futuro documentado. Sem tocar em `backend/app/notify*`.

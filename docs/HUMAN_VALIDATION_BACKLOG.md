@@ -56,3 +56,12 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
   implícito) e 587 (STARTTLS), com `FG_SMTP_TLS=ssl|starttls` opcional e remetente
   `FG_SMTP_USER`/`FG_NOTIFY_EMAIL_FROM`. Falta apenas anexar o print/registro da evidência ao
   backlog; testes automatizados continuam com SMTP falso (nenhum envio real).
+## Pendências rc17 — câmera ambiente (19/12/2026)
+
+| HV | Requisito | Status | O que validar | Como testar | Critério de aceite | Evidência |
+|---|---|---|---|---|---|---|
+| HV-20 | rc17 (câmera ambiente) | pendente | Câmera ambiente em celular/notebook físico num ponto fixo do cômodo: campo “Cômodo”, pareamento pelo link do SensorModal, indicador visível, heartbeat v2 e envelope VISION reais, aparição em Sensores como “Câmera — <cômodo>” e fusão com o celular na timeline | Apoiar o aparelho conforme a instrução, abrir o link da câmera ambiente, preencher o cômodo, habilitar a câmera e simular/observar um incidente de teste; conferir `/sensors` e `/incidents/{id}` | Câmera aparece como “Câmera — <cômodo>”; nenhum frame/vídeo sai do aparelho (DevTools Network); VISION e IMU no mesmo incidente com “Sinais combinados”; pessoa real não é obrigatória para o teste técnico | Print só do FallGuard + captura de rede |
+
+- **rc17 — operacional:** validar com câmera física (HV-20); o E2E usa câmera fake + evidência
+  VISION SINTÉTICA. RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente continuam
+  como trabalho futuro (`docs/V12_PLAN.md`), sem decisão do PO.
