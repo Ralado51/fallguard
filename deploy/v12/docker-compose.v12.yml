@@ -4,8 +4,15 @@
 #     -f deploy/docker-compose.traefik.yml -f deploy/v12/docker-compose.v12.yml \
 #     --env-file /etc/fallguard-v12/deploy.env ...
 # A v1.1 NÃO usa este arquivo: o compose da v1.1 continua sem FG_SESSION_TTL_HOURS.
+# rc18 — saída de rede do backend v1.2: além da rede `internal`, SOMENTE o backend entra
+# na rede bridge `egress` (não internal, sem portas publicadas) para alcançar SMTP/WhatsApp.
+# `db` continua só em `internal`; `web` continua em `internal` + `proxy` (Traefik); o backend
+# NÃO entra em `proxy`.
 services:
   backend:
+    networks:
+      internal: {}
+      egress: {}
     environment:
       # Validade da sessão demo em horas (padrão do backend: 24; v1.2 usa 720 no deploy.env).
       FG_SESSION_TTL_HOURS: "${FG_SESSION_TTL_HOURS:-24}"
@@ -24,3 +31,8 @@ services:
       FG_NOTIFY_WHATSAPP_TO: "${FG_NOTIFY_WHATSAPP_TO:-}"
       FG_WA_API_VERSION: "${FG_WA_API_VERSION:-v21.0}"
       FG_NOTIFY_PUBLIC_BASE_URL: "${FG_NOTIFY_PUBLIC_BASE_URL:-}"
+
+networks:
+  egress:
+    driver: bridge
+    internal: false

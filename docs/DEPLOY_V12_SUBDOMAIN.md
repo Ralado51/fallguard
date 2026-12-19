@@ -18,6 +18,12 @@
   label, não na chave; não há labels de middleware neste override — se forem adicionadas,
   devem usar o mesmo prefixo.)
 - Só o serviço `web` entra na rede externa `proxy`; `backend` e `db` ficam na rede interna.
+- **Saída de rede do backend v1.2 (rc18):** o backend também entra na rede bridge `egress`
+  (criada pelo override `deploy/v12/docker-compose.v12.yml`; **não** é `internal` e **não**
+  publica portas), exclusivamente para alcançar SMTP/WhatsApp das notificações. Somente o
+  `backend` entra em `egress`; `db` continua só em `internal`; `web` continua em `internal` +
+  `proxy`; o `backend` **não** entra em `proxy`/Traefik. A v1.1 não usa esse override e
+  permanece sem rede de saída (backend só em `internal`).
 - Flags v1.2 **apenas** no arquivo de ambiente do projeto v1.2:
   `FG_V12_AGENTS=1`, `FG_V12_MOBILITY=1`, `VITE_V12_UX=1`, `FG_V12_GEO=0`,
   `FG_GEO_PROVIDER=synthetic`, `FG_LLM_ENABLED=0`.
@@ -135,6 +141,21 @@ docker network inspect proxy --format '{{range .Containers}}{{.Name}} {{end}}'
 Os containers `fallguard-*` da v1.1 devem continuar `Up (healthy)`; a rede `proxy` deve
 listar também `fallguard-v12-web-1` além do `web` da v1.1. Não reinicie nem altere o
 Traefik: o roteador `fallguard-v12` é descoberto pelas labels do container.
+
+Conferir a rede de saída do backend v1.2 (rc18 — só notificações):
+
+```bash
+# Só o backend do v1.2 deve aparecer na rede egress; db e web NÃO:
+docker network inspect fallguard-v12_egress --format '{{range .Containers}}{{.Name}} {{end}}'
+# backend e db na internal; web também na proxy (Traefik):
+docker network inspect fallguard-v12_internal --format '{{range .Containers}}{{.Name}} {{end}}'
+docker network inspect proxy --format '{{range .Containers}}{{.Name}} {{end}}'
+```
+
+No `docker compose config` do projeto v1.2: `backend` em `internal` + `egress`; `db` só em
+`internal`; `web` em `internal` + `proxy`; rede `egress` com `driver: bridge` (sem
+`internal: true`, sem portas publicadas). Na v1.1 (sem o override v1.2): `backend` só em
+`internal` e nenhuma rede `egress`.
 
 ## 5. Rollback (somente o projeto v1.2)
 

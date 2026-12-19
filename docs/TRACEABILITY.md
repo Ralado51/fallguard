@@ -165,3 +165,12 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Timeline: `V2_EVIDENCE`, “Sensores deste incidente” e `FUSION` como “Sinais combinados” | 4 (técnico, SINTÉTICO) | `web/src/platform/PlatformIncidentPage.tsx`, `web/src/incidents/IncidentPage.tsx`, `web/src/ui/incidentTimeline.ts`, `web/src/api.ts`, `web/src/i18n/messages.ts` | Vitest `incidentTimeline.test.ts`; e2e `ambient-camera.spec.ts` (duas fontes + FUSION; sem “Transição ∅ →”) | HV-10 |
 | E2E câmera fake pareada → Sensores → VISION v2 + impacto SYNTHETIC → FUSION | 4 (técnico, SINTÉTICO) | `web/e2e/ambient-camera.spec.ts`, `web/playwright.config.ts` | Playwright `ambient-camera.spec.ts` (flags on); flags off ignora o spec v1.2 | Câmera/pessoa reais (HV-20) |
 | RTSP/ONVIF, múltiplas câmeras e política de câmera ambiente como trabalho futuro | 3 (documentado) | `docs/V12_PLAN.md`, `docs/LIMITATIONS.md` | — | Decisão do PO |
+
+
+## v1.2 rc18 — egress de notificações e idempotência de transição (branch `fix/v12-notify-egress`, tag `v1.2-rc18`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Rede bridge `egress` só para o backend v1.2 (notificações), sem proxy/portas; v1.1 inalterada | 4 (técnico; deploy não executado) | `deploy/v12/docker-compose.v12.yml`, `docs/DEPLOY_V12_SUBDOMAIN.md`, `docs/LIMITATIONS.md` | `docker compose config` v1.2 (backend `internal`+`egress`; db `internal`; web `internal`+`proxy`; `egress` bridge sem `internal`/portas) e v1.1 (backend só `internal`, sem `egress`) | Validar resolução SMTP/WhatsApp na VPS (HV-18/HV-19) |
+| Transição para o estado atual idempotente no backend (200, sem timeline/audit/SSE; demais regras mantidas) | 4 (técnico) | `backend/app/alerts.py` (`_transition` e `check_in`) | pytest `tests/test_rc18_transition_idempotency.py` (receipt/ack/resolve/check-in repetidos; inválidas seguem 409) | — |
+| Front `/care` sem clique duplo nem transição para estado atual; botões desabilitados e mensagem humana | 4 (técnico) | `web/src/platform/PlatformCarePage.tsx`, `web/src/care/CarePage.tsx`, `web/src/i18n/messages.ts` | Playwright `rc18` (clique duplo sem erro; timeline sem duplicata) | Revisão EN (HV-10) |
