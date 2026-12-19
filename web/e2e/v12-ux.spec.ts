@@ -39,6 +39,8 @@ test("v1.2 UX: cobertura por dispositivo, evento v1.2 na linha do tempo e fallba
 
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto("/care");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) await page.getByTestId("care-tech-toggle").click();
   const dc = page.getByTestId("device-coverage");
   await expect(dc).toBeVisible();
   await expect(dc.getByTestId("device-coverage-aggregate")).toHaveAttribute("data-aggregate", "AVAILABLE");
@@ -100,17 +102,28 @@ test("v1.2 UX: cobertura por dispositivo, evento v1.2 na linha do tempo e fallba
 
   // Incidente criado e resumo: provedor LLM sem chave → fallback destacado, sem rótulo de IA.
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await page.getByRole("button", { name: /Ver timeline/ }).click();
-  const card = page.getByTestId("care-summary");
-  await expect(card.getByTestId("care-summary-label")).toHaveText("Resumo determinístico (não é IA)");
-  await expect(card.getByTestId("care-summary-fallback")).toBeVisible();
-  await expect(card).not.toContainText("gerado por IA");
+  if (platform) {
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(/\/incidents\//);
+    const card = page.getByTestId("incident-summary");
+    await expect(card.getByTestId("incident-summary-label")).toHaveText("Resumo determinístico (não é IA)");
+    await expect(card.getByTestId("incident-summary-fallback")).toBeVisible();
+    await expect(card).not.toContainText("gerado por IA");
+  } else {
+    await page.getByRole("button", { name: /Ver timeline/ }).click();
+    const card = page.getByTestId("care-summary");
+    await expect(card.getByTestId("care-summary-label")).toHaveText("Resumo determinístico (não é IA)");
+    await expect(card.getByTestId("care-summary-fallback")).toBeVisible();
+    await expect(card).not.toContainText("gerado por IA");
+  }
 });
 
 test("v1.2 UX: último heartbeat por dispositivo/sensor (ou nenhum nesta sessão)", async ({ page, request }) => {
   const s = await (await request.post("/v1/demo/sessions")).json();
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto("/care");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) await page.getByTestId("care-tech-toggle").click();
   const dc = page.getByTestId("device-coverage");
   await expect(dc).toBeVisible();
   await expect(dc.getByTestId("last-heartbeat")).toContainText("Nenhum heartbeat nesta sessão.");
@@ -137,6 +150,7 @@ test("v1.2 UX: último heartbeat por dispositivo/sensor (ou nenhum nesta sessão
   });
   expect(hb.status()).toBe(200);
   await page.reload();
+  if (platform) await page.getByTestId("care-tech-toggle").click();
   await expect(dc.getByTestId("last-heartbeat")).toContainText("placa-e2e");
   await expect(dc.getByTestId("last-heartbeat")).toContainText("ACCEL");
   await expect(dc.getByTestId("last-heartbeat")).toContainText("GYRO");
@@ -170,6 +184,7 @@ test("v1.2 UX: painel principal reflete cobertura v2 agregada e atualiza ao vivo
 
   await page.goto("/care");
   await expect(page.getByTestId("conn-state")).toContainText("Painel conectado ao servidor");
+  if ((await page.getByTestId("platform-header").count()) > 0) await page.getByTestId("care-tech-toggle").click();
   const agg = page.getByTestId("coverage-v2-aggregate");
   await expect(agg).toHaveAttribute("data-aggregate", "NO_COVERAGE");
   await expect(page.getByTestId("no-coverage")).toContainText("SEM COBERTURA");

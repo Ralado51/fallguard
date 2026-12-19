@@ -101,7 +101,11 @@ test("mobile /care: reconhecer e resolver alcançáveis por toque, sem rolagem h
   const resolveBox = (await resolveBtn.boundingBox())!;
   expect(resolveBox.height).toBeGreaterThanOrEqual(44);
   await resolveBtn.tap();
-  await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("diary-entry").first()).toContainText("Resolvido");
+  } else {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "RESOLVED");
+  }
   await expectNoHorizontalScroll(page);
 });
 

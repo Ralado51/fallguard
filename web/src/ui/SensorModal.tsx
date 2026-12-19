@@ -6,7 +6,17 @@ import { useI18n } from "../i18n/useI18n";
 import { buildPairingLink } from "./pairing";
 import { normalizePublicOrigin } from "./publicOrigin";
 
-export function SensorModal({ session }: { session: DemoSession }) {
+export function SensorModal({
+  session,
+  label,
+  dotColor,
+  devices,
+}: {
+  session: DemoSession;
+  label?: string;
+  dotColor?: string;
+  devices?: Array<{ name: string; state: string }>;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -84,7 +94,8 @@ export function SensorModal({ session }: { session: DemoSession }) {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        {t("sensor.button")}
+        {label ?? t("sensor.button")}
+        {dotColor && <span aria-hidden="true" className="ml-1 inline-block size-2 rounded-full" style={{ background: dotColor }} />}
       </button>
       {open && (
         <div
@@ -104,6 +115,13 @@ export function SensorModal({ session }: { session: DemoSession }) {
             data-testid="sensor-modal-dialog"
           >
             <h2 id="sensor-modal-title" className="fg-card-title">{t("sensor.modal.title")}</h2>
+            {devices && devices.length > 0 && (
+              <ul className="fg-plain-list" data-testid="sensor-modal-devices" style={{ marginBottom: 8 }}>
+                {devices.map((d) => (
+                  <li key={d.name}>{d.name}: <strong>{d.state}</strong></li>
+                ))}
+              </ul>
+            )}
             <ol className="fg-plain-list" data-testid="sensor-modal-steps">
               <li>{t("sensor.modal.step1")}</li>
               <li>{t("sensor.modal.step2")}</li>

@@ -16,12 +16,15 @@ test("resumo determinístico aparece rotulado em /care e /incidents/{id} com ref
 
   await page.goto("/care");
   await expect(page.getByTestId("incident")).toHaveCount(1);
-  await page.getByRole("button", { name: /Ver timeline/ }).click();
-  const card = page.getByTestId("care-summary");
-  await expect(card.getByTestId("care-summary-label")).toHaveText("Resumo determinístico (não é IA)");
-  await expect(card).toContainText("Pedido manual de ajuda registrado");
-  await expect(card.getByTestId("care-summary-facts")).toContainText("refs: incident:inc-");
-  await expect(card.getByTestId("care-summary-limits")).toContainText("Nenhuma evidência de sensor");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (!platform) {
+    await page.getByRole("button", { name: /Ver timeline/ }).click();
+    const card = page.getByTestId("care-summary");
+    await expect(card.getByTestId("care-summary-label")).toHaveText("Resumo determinístico (não é IA)");
+    await expect(card).toContainText("Pedido manual de ajuda registrado");
+    await expect(card.getByTestId("care-summary-facts")).toContainText("refs: incident:inc-");
+    await expect(card.getByTestId("care-summary-limits")).toContainText("Nenhuma evidência de sensor");
+  }
   await expect(page.locator("body")).not.toContainText("Resumo de IA");
 
   await page.getByTestId("incident-page-link").click();

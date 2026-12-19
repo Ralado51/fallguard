@@ -86,3 +86,19 @@ A landing abre pelo problema da lacuna (“Detectores de queda falham em silênc
 ## Identidade FallGuard na landing (etapa 3)
 
 Tokens de cor da landing trocados para a identidade FallGuard (verde-petróleo, âmbar só atenção, vermelho só alerta/sem cobertura); prints atualizados em `docs/screenshots/landing-desktop.png` e `landing-mobile.png`. Comparações com a página de referência permanecem só fora do Git.
+
+## Plataforma v1.2 (rc13)
+
+Prints do FallGuard (dados de teste, nenhuma imagem de referência):
+
+![Diário da pessoa acompanhada no desktop, sem alerta.](screenshots/platform-care-desktop.png)
+
+![Diário no celular (390 px), sem alerta.](screenshots/platform-care-mobile.png)
+
+![Diário no desktop com alerta em andamento.](screenshots/platform-care-alert-desktop.png)
+
+![Diário no celular (390 px) com alerta em andamento.](screenshots/platform-care-alert-mobile.png)
+
+![Página de sensores com cartões por aparelho.](screenshots/platform-sensors-desktop.png)
+
+![Página de incidente com ciclo recebido → reconhecido → resolvido.](screenshots/platform-incident-desktop.png)

@@ -53,23 +53,29 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   await expect(hero).toBeVisible();
   await expect(hero).toContainText(/Há um alerta em andamento|Sem monitoramento|Sensores ativos/);
 
-  const card = page.getByTestId("incident").first();
-  await card.getByRole("button", { name: /Ver timeline/ }).click();
-  const tl = card.getByTestId("timeline");
-  await expect(tl).toContainText("O que aconteceu, em ordem");
-  await expect(tl).toContainText("O sistema recebeu um sinal de câmera.");
-  await expect(tl).toContainText("O sistema detectou uma possível queda e pediu confirmação.");
-  // Detalhes técnicos recolhidos por padrão, abertos por botão com aria-expanded.
-  const toggle = card.getByTestId("timeline-tech-toggle");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(card.getByTestId("timeline-tech-body")).toBeHidden();
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(card.getByTestId("timeline-tech-body")).toBeVisible();
-  await expect(card.getByTestId("timeline-tech-body")).toContainText("vision-rules-v1");
-
-  await page.goto(`/incidents/${incidentId}`);
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
+    await expect(page.getByTestId("active-alert")).toContainText("Possível queda (teste) · aguardando alguém reconhecer");
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(new RegExp(`/incidents/${incidentId}`));
+  } else {
+    const card = page.getByTestId("incident").first();
+    await card.getByRole("button", { name: /Ver timeline/ }).click();
+    const tl = card.getByTestId("timeline");
+    await expect(tl).toContainText("O que aconteceu, em ordem");
+    await expect(tl).toContainText("O sistema recebeu um sinal de câmera.");
+    await expect(tl).toContainText("O sistema detectou uma possível queda e pediu confirmação.");
+    const toggle = card.getByTestId("timeline-tech-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(card.getByTestId("timeline-tech-body")).toBeHidden();
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(card.getByTestId("timeline-tech-body")).toBeVisible();
+    await expect(card.getByTestId("timeline-tech-body")).toContainText("vision-rules-v1");
+    await page.goto(`/incidents/${incidentId}`);
+  }
   await expect(page.getByTestId("incident-state-sentence")).toContainText("Possível queda: a pessoa precisa confirmar se está bem.");
   await expect(page.getByTestId("incident-page-timeline")).toContainText("O sistema detectou uma possível queda e pediu confirmação.");
   const itoggle = page.getByTestId("incident-timeline-tech-toggle");
@@ -138,11 +144,19 @@ test("clareza en: frases e instruções em inglês nas rotas principais", async 
   await expect(page.getByTestId("demo-intro")).toContainText("What will happen in 3 steps");
   await page.goto("/care");
   await expect(page.getByTestId("care-state-sentence")).toContainText(/active alert|No monitoring|Sensors active/);
-  const card = page.getByTestId("incident").first();
-  await card.getByRole("button", { name: /Show timeline/ }).click();
-  await expect(card.getByTestId("timeline")).toContainText("What happened, in order");
-  await expect(card.getByTestId("timeline")).toContainText("The system received a signal from camera.");
-  await page.goto(`/incidents/${incidentId}`);
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(new RegExp(`/incidents/${incidentId}`));
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("What happened, in order");
+    await expect(page.getByTestId("incident-page-timeline")).toContainText("The system received a signal from camera.");
+  } else {
+    const card = page.getByTestId("incident").first();
+    await card.getByRole("button", { name: /Show timeline/ }).click();
+    await expect(card.getByTestId("timeline")).toContainText("What happened, in order");
+    await expect(card.getByTestId("timeline")).toContainText("The system received a signal from camera.");
+    await page.goto(`/incidents/${incidentId}`);
+  }
   await expect(page.getByTestId("incident-state-sentence")).toContainText("Possible fall: the person needs to confirm they are fine.");
   await page.goto("/monitor");
   await expect(page.getByTestId("monitor-intro")).toContainText("motion-sensor replay");
@@ -168,11 +182,17 @@ test("mobile: sem rolagem horizontal nas telas com clareza e detalhes abertos", 
   await page.getByTestId("demo-session-tech-toggle").click();
   await noOverflow();
   await page.goto("/care");
-  const card = page.getByTestId("incident").first();
-  await card.getByRole("button", { name: /Ver timeline/ }).click();
-  await card.getByTestId("timeline-tech-toggle").click();
-  await noOverflow();
-  await page.goto(`/incidents/${incidentId}`);
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await page.getByTestId("care-tech-toggle").click();
+    await noOverflow();
+    await page.goto(`/incidents/${incidentId}`);
+  } else {
+    const card = page.getByTestId("incident").first();
+    await card.getByRole("button", { name: /Ver timeline/ }).click();
+    await card.getByTestId("timeline-tech-toggle").click();
+    await noOverflow();
+    await page.goto(`/incidents/${incidentId}`);
+  }
   await page.getByTestId("incident-timeline-tech-toggle").click();
   await noOverflow();
   await page.goto("/monitor");

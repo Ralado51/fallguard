@@ -22,8 +22,14 @@ test("fluxo SYNTHETIC de um clique percorre captura, fusão e /care com rótulo 
 
   await expect(page.getByTestId("incident")).toHaveCount(1);
   await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
-  await page.getByRole("button", { name: /Ver timeline/ }).click();
-  const tl = page.getByTestId("timeline");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    await page.getByTestId("incident-page-link").click();
+    await expect(page).toHaveURL(/\/incidents\//);
+  } else {
+    await page.getByRole("button", { name: /Ver timeline/ }).click();
+  }
+  const tl = page.getByTestId(platform ? "incident-page-timeline" : "timeline");
   await expect(tl).toContainText("fusão (regra");
   await expect(tl).toContainText("fusion:candidate_pair");
   await expect(tl).toContainText("fusion-rules-v1");
