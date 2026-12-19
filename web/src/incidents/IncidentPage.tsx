@@ -109,9 +109,15 @@ export function IncidentPage({ incidentId }: { incidentId: string }) {
         </p>
 
         {!session ? (
-          <p data-testid="incident-no-session" className="fg-section-card">
-            {t("incident.no_session")}
-          </p>
+          <section data-testid="incident-no-session" className="fg-section-card" role="status" aria-live="polite">
+            <h2 className="fg-card-title">{t("incident.no_session.title")}</h2>
+            <p data-testid="incident-no-session-message" style={{ fontWeight: 600 }}>{t("incident.no_session")}</p>
+            <p className="fg-muted">{t("incident.no_session.hint")}</p>
+            <p className="fg-demo-actions">
+              <a className="fg-btn fg-btn-primary" href="/care">{t("incident.no_session.care")}</a>
+              <a className="fg-btn fg-btn-secondary" href="/demo">{t("incident.no_session.demo")}</a>
+            </p>
+          </section>
         ) : error ? (
           <p data-testid="incident-error" role="alert" aria-live="assertive" className="fg-alert">
             <span aria-hidden="true">⚠</span> {t("incident.error", { error })}

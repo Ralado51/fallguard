@@ -174,3 +174,11 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Rede bridge `egress` só para o backend v1.2 (notificações), sem proxy/portas; v1.1 inalterada | 4 (técnico; deploy não executado) | `deploy/v12/docker-compose.v12.yml`, `docs/DEPLOY_V12_SUBDOMAIN.md`, `docs/LIMITATIONS.md` | `docker compose config` v1.2 (backend `internal`+`egress`; db `internal`; web `internal`+`proxy`; `egress` bridge sem `internal`/portas) e v1.1 (backend só `internal`, sem `egress`) | Validar resolução SMTP/WhatsApp na VPS (HV-18/HV-19) |
 | Transição para o estado atual idempotente no backend (200, sem timeline/audit/SSE; demais regras mantidas) | 4 (técnico) | `backend/app/alerts.py` (`_transition` e `check_in`) | pytest `tests/test_rc18_transition_idempotency.py` (receipt/ack/resolve/check-in repetidos; inválidas seguem 409) | — |
 | Front `/care` sem clique duplo nem transição para estado atual; botões desabilitados e mensagem humana | 4 (técnico) | `web/src/platform/PlatformCarePage.tsx`, `web/src/care/CarePage.tsx`, `web/src/i18n/messages.ts` | Playwright `rc18` (clique duplo sem erro; timeline sem duplicata) | Revisão EN (HV-10) |
+
+
+## v1.2 rc19 — fuso dos avisos e tela sem sessão (branch `fix/v12-notify-tz-link`, tag `v1.2-rc19`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Horário dos avisos em `FG_NOTIFY_TZ` (padrão `America/Sao_Paulo`), não UTC | 4 (técnico) | `backend/app/notify/adapters.py`, `backend/app/notify/service.py`, `deploy/v12/docker-compose.v12.yml`, `deploy/v12/deploy.env.example`, `docs/NOTIFICATIONS.md` | pytest `tests/test_rc19_notify_tz.py` (horário fixo 15:38Z → 12:38 em e-mail e WhatsApp; TZ custom; inválido → padrão; link sem token) | Deploy v1.2 |
+| Tela humana em `/incidents/{id}` aberto sem sessão, sem expor token | 4 (técnico) | `web/src/incidents/IncidentPage.tsx`, `web/src/platform/PlatformIncidentPage.tsx`, `web/src/i18n/messages.ts` | Playwright `web/e2e/rc19.spec.ts` (sem sessão em PT/EN; links `/care` e `/demo`; sem erro/token) | Revisão EN (HV-10) |

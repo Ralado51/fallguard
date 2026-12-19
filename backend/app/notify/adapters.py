@@ -16,10 +16,12 @@ import ssl
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from email.message import EmailMessage
 from typing import Callable, Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+DEFAULT_NOTIFY_TZ = "America/Sao_Paulo"
 SIMULATED_CHANNEL = "SIMULATED"
 EMAIL_CHANNEL = "EMAIL_SMTP"
 WHATSAPP_CHANNEL = "WHATSAPP_META"
@@ -53,9 +55,31 @@ def mask_phone(number: str) -> str:
     return f"****{digits[-4:]}"
 
 
+def resolve_notify_tz(name: str | None) -> tuple[tzinfo, str, bool]:
+    """Resolve FG_NOTIFY_TZ (padrão America/Sao_Paulo). Retorna (tz, nome_efetivo, válido).
+
+    Valor vazio usa o padrão silenciosamente; valor desconhecido cai no padrão com aviso
+    (o chamador registra o log). Nunca usa o fuso local do servidor/UTC por acidente.
+    """
+    candidate = (name or "").strip() or DEFAULT_NOTIFY_TZ
+    try:
+        return ZoneInfo(candidate), candidate, True
+    except ZoneInfoNotFoundError:
+        if candidate != DEFAULT_NOTIFY_TZ:
+            try:
+                return ZoneInfo(DEFAULT_NOTIFY_TZ), DEFAULT_NOTIFY_TZ, False
+            except ZoneInfoNotFoundError:
+                pass
+        return timezone(timedelta(hours=-3)), DEFAULT_NOTIFY_TZ, False
+
+
 @dataclass(frozen=True)
 class DeliveryMessage:
-    """Conteúdo do aviso. Sem localização, sem nome, sem token de sessão, sem mídia."""
+    """Conteúdo do aviso. Sem localização, sem nome, sem token de sessão, sem mídia.
+
+    Horário exibido no assunto e no corpo usa FG_NOTIFY_TZ (padrão America/Sao_Paulo),
+    nunca o fuso do servidor nem UTC por acidente.
+    """
 
     incident_id: str
     session_id: str
@@ -63,17 +87,23 @@ class DeliveryMessage:
     sensors: tuple[str, ...]
     occurred_at: datetime
     link: str
+    tz_name: str = DEFAULT_NOTIFY_TZ
+
+    def _local(self) -> datetime:
+        tz, _name, _ok = resolve_notify_tz(self.tz_name)
+        when = self.occurred_at if self.occurred_at.tzinfo is not None else self.occurred_at.replace(tzinfo=UTC)
+        return when.astimezone(tz)
 
     def subject(self) -> str:
-        local = self.occurred_at.astimezone()
+        local = self._local()
         return f"FallGuard (TESTE): {self.kind_label} às {local.strftime('%H:%M')}"
 
     def body(self) -> str:
         sensors = ", ".join(self.sensors) if self.sensors else "não informado"
-        local = self.occurred_at.astimezone()
+        local = self._local()
         return (
             f"FallGuard (TESTE) — {self.kind_label}\n"
-            f"Horário: {local.strftime('%H:%M')}\n"
+            f"Horário: {local.strftime('%H:%M')} ({self.tz_name or DEFAULT_NOTIFY_TZ})\n"
             f"Sensores: {sensors}\n"
             f"Incidente: {self.link}\n\n"
             "Protótipo, não aciona emergência. Modo TESTE, sem validação clínica.\n"

@@ -31,6 +31,8 @@ services:
       FG_NOTIFY_WHATSAPP_TO: "${FG_NOTIFY_WHATSAPP_TO:-}"
       FG_WA_API_VERSION: "${FG_WA_API_VERSION:-v21.0}"
       FG_NOTIFY_PUBLIC_BASE_URL: "${FG_NOTIFY_PUBLIC_BASE_URL:-}"
+      # Fuso dos horários nos avisos (assunto/corpo de qualquer canal; padrão America/Sao_Paulo).
+      FG_NOTIFY_TZ: "${FG_NOTIFY_TZ:-America/Sao_Paulo}"
 
 networks:
   egress:

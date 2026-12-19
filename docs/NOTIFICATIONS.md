@@ -40,6 +40,7 @@ FG_WA_PHONE_NUMBER_ID=<id do número no app da Meta>
 FG_NOTIFY_WHATSAPP_TO=+55...
 FG_WA_API_VERSION=v21.0
 FG_NOTIFY_PUBLIC_BASE_URL=https://fallguard-v12.jjnetwork.com.br
+FG_NOTIFY_TZ=America/Sao_Paulo
 FG_NOTIFY_TIMEOUT_S=5
 ```
 
@@ -78,9 +79,14 @@ FG_NOTIFY_PUBLIC_BASE_URL=https://<host público do v1.2>
 6. Abra um incidente de teste (pedido de ajuda no painel) e confira no Diário / página do
    incidente o status do aviso (na fila → enviado/falhou + motivo).
 
-Assunto: `FallGuard (TESTE): <tipo> às <hh:mm>`. Corpo em PT com sensores em nome humano,
-link para `/incidents/{id}` (sem token de sessão), “Protótipo, não aciona emergência.” e sem
-localização nem dados pessoais. Envio assíncrono (thread própria, timeout curto de 5 s por
+Horário no assunto e no corpo (qualquer canal): usa `FG_NOTIFY_TZ` (padrão
+`America/Sao_Paulo`), nunca UTC por acidente — ex.: incidente às 15:38Z aparece `12:38`
+(valor inválido cai no padrão com aviso no log). Assunto: `FallGuard (TESTE): <tipo> às <hh:mm>`.
+Corpo em PT com sensores em nome humano,
+link para `/incidents/{id}` (sem token de sessão nem query), “Protótipo, não aciona emergência.”
+e sem localização nem dados pessoais. Se o link for aberto num navegador sem a sessão (ex.:
+celular a partir do e-mail), `/incidents/{id}` mostra uma tela humana pedindo para abrir no
+aparelho do cuidador ou entrar na sessão de demonstração — nunca erro nem página vazia. Envio assíncrono (thread própria, timeout curto de 5 s por
 padrão) — a criação do incidente não espera o envio.
 
 ## WhatsApp (Meta) — homologação
