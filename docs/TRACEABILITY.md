@@ -233,3 +233,11 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Item | Status | Arquivos | Testes | Pendente para aceite |
 |---|---|---|---|---|
 | Interface sem “Galaxy”/“Watch”: landing (4 camadas, caso 3, alt das imagens), Sensores, Diário, Insights, PT/EN; selos LIVE/em teste mantidos; “Samsung Galaxy” só em docs técnicos (TRACEABILITY/LIMITATIONS/HV) | 4 (técnico; EN sem revisão humana — HV-10) | `web/src/i18n/messages.ts`, `web/e2e/landing.spec.ts`, `docs/MEDIA.md` | Playwright `landing.spec.ts` (Smartphone/Relógio inteligente/Smartwatch no caso 3 e camada 1), `contrast.spec.ts`, `clarity.spec.ts`, `insights.spec.ts`; Vitest `messages.test.ts` | Revisão visual/EN (HV-10) |
+
+
+## v1.2 rc25 — WhatsApp 360dialog sandbox (branch `feat/v12-notify-whatsapp-d360`, tag `v1.2-rc25`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Adaptador `WHATSAPP_D360_SANDBOX` (`FG_NOTIFY_WHATSAPP_D360`, `FG_D360_RECIPIENTS` numero:chave), texto do e-mail, assíncrono/idempotente, segredos fora de logs/API/`repr` | 4 (técnico; HTTP mockado; evidência real do PO no sandbox) | `backend/app/notify/adapters.py`, `service.py`, `__init__.py`, `backend/app/db/migrations/0007_notify_d360_channel.sql`, `deploy/v12/docker-compose.v12.yml`, `deploy/v12/deploy.env.example`, `docs/NOTIFICATIONS.md`, `docs/LIMITATIONS.md` | pytest `tests/test_rc25_notify_d360.py` (sucesso, falha/timeout, chave por número, chave ausente → SIMULATED, idempotência, segredo fora de API/log/`repr`); `test_rc19_notify_tz.py`; `docker compose config` (v1.1 sem variáveis; v1.2 repassa) | Produção exige número próprio/conta empresarial (fora do sandbox) |
+| UI “Aviso por WhatsApp: enviado” junto do e-mail | 4 (técnico) | `web/src/ui/NotificationStatus.tsx`, `web/src/api.ts`, `web/src/i18n/messages.ts` | Playwright `notify.spec.ts` (resumo com e-mail + WhatsApp 360dialog) | Revisão EN (HV-10) |

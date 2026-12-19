@@ -26,6 +26,9 @@ services:
       FG_NOTIFY_EMAIL_FROM: "${FG_NOTIFY_EMAIL_FROM:-}"
       FG_NOTIFY_EMAIL_TO: "${FG_NOTIFY_EMAIL_TO:-}"
       FG_NOTIFY_WHATSAPP: "${FG_NOTIFY_WHATSAPP:-0}"
+      # v1.2 rc25: sandbox oficial da 360dialog (teste; chaves só no deploy.env da VPS).
+      FG_NOTIFY_WHATSAPP_D360: "${FG_NOTIFY_WHATSAPP_D360:-0}"
+      FG_D360_RECIPIENTS: "${FG_D360_RECIPIENTS:-}"
       FG_WA_TOKEN: "${FG_WA_TOKEN:-}"
       FG_WA_PHONE_NUMBER_ID: "${FG_WA_PHONE_NUMBER_ID:-}"
       FG_NOTIFY_WHATSAPP_TO: "${FG_NOTIFY_WHATSAPP_TO:-}"
