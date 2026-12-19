@@ -77,3 +77,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 
 
 - **rc21 — operacional:** conferir no Chrome em janela ~2140 px (PT e EN) que a landing não tem áreas em branco, que "As 4 camadas" não fica sob o menu fixo e que o "Como funciona" mantém passo ativo e imagem correspondentes em rolagem rápida; revisar os ajustes do `/care` (ordem do Ver detalhes técnicos, plural e regra de mobilidade em detalhes).
+
+- **rc22 — operacional:** validar em celular real (iOS/Android, HTTPS) o pedido de permissão de movimento, a negativa e o novo toque em “Permitir sensores de movimento”; abrir um link pareado em desktop real e conferir o QR (sem token em texto) apontando para a captura no celular.

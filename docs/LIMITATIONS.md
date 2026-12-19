@@ -847,3 +847,19 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   botões "Vi o alerta"/"Resolvido"; plural PT/EN correto de alertas/períodos no cartão do dia e
   no resumo da semana ("1 alerta"/"2 alertas", "1 alert"/"2 alerts"); a regra
   `mobility-rules-v1` do cartão de mobilidade fica dentro de Ver detalhes técnicos do cartão.
+
+## rc22 — ajuda humana na captura sem sensor/permissão (19/12/2026, `fix/v12-capture-sensor-help`)
+
+- **Desktop/sem sensor ou sem amostras em ~3 s:** em vez do erro técnico, `/capture.html`
+  mostra o estado humano “Abra este link no celular: computadores não têm sensor de
+  movimento” com um QR gerado localmente (`qrcode-generator`, SVG inline) do próprio link de
+  pareamento; o token vai só no fragmento codificado no QR e nunca aparece em texto visível.
+  Se o sensor existe mas nenhuma amostra chega em ~3 s, a captura é parada e o mesmo estado
+  humano aparece.
+- **Celular sem permissão:** mostra “Toque em Permitir sensores de movimento” com um botão
+  que pede a permissão novamente (DeviceMotion `requestPermission` / erro de permissão do
+  Generic Sensor), sem erro técnico. Ao conceder e chegarem amostras, a captura volta a
+  monitorar.
+- **Testes:** Vitest `sensors.test.ts` (status detalhado do sensor: negado/ausente/ok) e
+  Playwright `capture.spec.ts` (desktop com QR e sem token em texto; ~3 s sem amostras;
+  permissão negada + botão pedindo de novo). O QR é local; nenhuma requisição externa.
