@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useI18n } from "../../i18n/useI18n";
 import { CycleCard, NotificationCard, VoiceChip } from "./cards";
-import { ImagePlaceholder } from "./placeholder";
+import { LandingImage } from "../LandingImage";
 import { onAnchorClick } from "./scroll-to";
 
 function FloatingCard({ delay, from, depth, px, py, float = 8, className, children }: {
@@ -88,7 +88,7 @@ export function Hero({ onEnter, busy }: { onEnter: () => void; busy: boolean }) 
             transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
           >
             <motion.div style={reduce ? undefined : { y: imgY, scale: imgScale }} className="size-full">
-              <ImagePlaceholder caption={t("landing.slot.hero")} className="size-full rounded-[40px]" />
+              <LandingImage slot="hero" eager className="rounded-[40px]" />
             </motion.div>
           </motion.div>
           <FloatingCard delay={0.9} from={{ x: -30 }} depth={0.35} px={px} py={py} className="top-6 left-6 md:top-24 lg:-left-12">

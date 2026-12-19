@@ -48,11 +48,12 @@ test("landing: menu curto, âncoras, casos rotulados, FAQ e menu técnico só no
   await expect(header.getByRole("link", { name: "Benchmark" })).toHaveCount(0);
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toBeVisible();
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toBeVisible();
-  // 4 passos sticky com progresso e 4 placeholders de imagem (sem imagens do Nolie).
+  // 4 passos sticky com progresso e 4 imagens ilustrativas (rc20), sem placeholder "imagem:".
   await expect(page.getByTestId("landing-step-1")).toBeVisible();
   await expect(page.getByTestId("landing-step-4")).toBeVisible();
   await expect(page.locator('[data-testid^="how-frame-"]')).toHaveCount(4);
-  await expect(page.locator('[data-testid="image-placeholder"]').first()).toContainText("imagem:");
+  await expect(page.locator('[data-testid="image-placeholder"]')).toHaveCount(0);
+  await expect(page.getByText(/^imagem:/)).toHaveCount(0);
   await page.locator("#como-funciona").scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 700));
   await expect(page.getByTestId("how-chip")).toBeVisible();
@@ -165,4 +166,60 @@ test("landing en + mobile 390px sem overflow", async ({ page }) => {
   await expect(page.getByTestId("sensor-modal-copy")).toHaveText("Copy link");
   const overModal = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overModal).toBeLessThanOrEqual(1);
+});
+
+
+test("rc20: imagens ilustrativas de IA carregam em AVIF/WebP com alt, sem placeholder e selos", async ({ page }) => {
+  await page.goto("/");
+  const imgs = page.locator('img[data-testid^="landing-image-"]');
+  await expect(imgs).toHaveCount(10);
+  await expect(page.getByTestId("image-placeholder")).toHaveCount(0);
+  await expect(page.getByText(/^imagem:/)).toHaveCount(0);
+
+  // Hero: eager + fetchpriority=high; demais lazy + decoding=async.
+  const hero = page.getByTestId("landing-image-hero");
+  await expect(hero).toHaveAttribute("loading", "eager");
+  await expect(hero).toHaveAttribute("fetchpriority", "high");
+  await expect(hero).toHaveAttribute("decoding", "async");
+  const lazy = page.getByTestId("landing-image-case5");
+  await expect(lazy).toHaveAttribute("loading", "lazy");
+  await expect(lazy).toHaveAttribute("decoding", "async");
+
+  // <picture> com AVIF + WebP e srcset com -sm e normal; mesma origem (sem CDN).
+  await expect(page.locator('picture source[type="image/avif"]')).toHaveCount(10);
+  await expect(page.locator('picture source[type="image/webp"]')).toHaveCount(10);
+  const srcsets = await page.locator('picture source[type="image/avif"]').evaluateAll((els) => els.map((e) => e.getAttribute("srcset") ?? ""));
+  for (const srcset of srcsets) {
+    expect(srcset).toMatch(/-sm\.avif 716w/);
+    expect(srcset).toMatch(/\.avif \d+w/);
+    expect(srcset).not.toMatch(/https?:\/\//);
+  }
+  const srcs = await imgs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src));
+  for (const src of srcs) expect(src).toContain("/images/landing/");
+
+  // Todas as imagens carregam (naturalWidth > 0) e têm alt descritivo + aviso de IA.
+  for (const el of await imgs.all()) await el.scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll('img[data-testid^="landing-image-"]')].filter(
+              (i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0,
+            ).length,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(10);
+  const alts = await imgs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).alt));
+  for (const alt of alts) {
+    expect(alt.length).toBeGreaterThan(20);
+    expect(alt).toMatch(/imagem ilustrativa gerada por IA/i);
+  }
+
+  // how1 mantém visível o selo "experimental"; caso 3 (relógio fora do pulso) indica "Watch em teste".
+  await expect(page.getByTestId("how1-experimental")).toHaveText("experimental");
+  await page.getByTestId("landing-case-3").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("case3-watch-test")).toHaveText("Watch em teste");
+  await expect(page.getByTestId("case3-watch-test")).toBeVisible();
 });

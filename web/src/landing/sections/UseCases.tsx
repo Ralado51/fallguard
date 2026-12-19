@@ -4,9 +4,10 @@ import { useI18n } from "../../i18n/useI18n";
 import { InputModeBadge } from "../../ui/InputModeBadge";
 import { LANDING_CASES } from "../content";
 import { CycleCard, NotificationCard, SimpleNote } from "./cards";
-import { ImagePlaceholder } from "./placeholder";
+import { LandingImage } from "../LandingImage";
+import type { LandingSlot } from "../images";
 
-const SLOTS = ["landing.slot.case1", "landing.slot.case2", "landing.slot.case3", "landing.slot.case4", "landing.slot.case5"];
+const SLOTS: LandingSlot[] = ["case1", "case2", "case3", "case4", "case5"];
 const DOTS = ["var(--color-urgent)", "var(--color-primary-strong)", "var(--color-pending)", "var(--color-resolved)", "var(--color-primary-strong)"];
 
 function CaseCard({ index }: { index: number }) {
@@ -26,7 +27,15 @@ function CaseCard({ index }: { index: number }) {
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: col * 0.12 }}
     >
       <div className="relative h-[460px] overflow-hidden rounded-3xl bg-primary-soft md:h-[540px]">
-        <ImagePlaceholder caption={t(SLOTS[index]!)} className="size-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]" />
+        <LandingImage slot={SLOTS[index]!} className="transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]" />
+        {index === 2 && (
+          <span
+            data-testid="case3-watch-test"
+            className="absolute top-4 left-4 rounded-full bg-white/95 px-3 py-1 text-[13px] leading-4 font-semibold text-primary-strong shadow-[0_8px_20px_rgba(5,43,46,0.18)]"
+          >
+            {t("landing.cases.3.badge")}
+          </span>
+        )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[rgba(0,0,0,0.25)] to-transparent" />
         <motion.div className="absolute inset-x-4 bottom-4" initial={reduce ? false : { opacity: 0, y: 40, scale: 0.94 }} animate={inView ? { opacity: 1, y: 0, scale: 1 } : undefined} transition={{ type: "spring", stiffness: 160, damping: 18, delay: 0.55 + col * 0.12 }}>
           <div className="transition-transform duration-300 ease-out group-hover:-translate-y-1.5">

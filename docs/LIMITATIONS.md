@@ -803,3 +803,13 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   do cuidador ou entre na sessão de demonstração”) com caminhos para `/care` e `/demo`, em vez
   de erro ou página vazia; o token nunca aparece no HTML/URL. Com a sessão no navegador, o
   incidente abre normalmente.
+
+## rc20 — imagens ilustrativas da landing e simplificação visual (19/12/2026, `feat/v12-simplify-images`)
+
+- **Imagens da landing:** as 10 imagens são ilustrações **geradas por IA pelo PO** (19/12/2026),
+  sem EXIF segundo o PO, de cenários fictícios; não são fotos de pessoas reais, não
+  comprovam uso real nem validação clínica, e `how2`/`how3` são visualizações conceituais.
+  Só os `production_assets/images/landing/*.webp|*.avif` estão no Git (masters e docs do
+  pacote ficaram fora); `how1` traz o selo “experimental” e o caso 3 indica “Watch em teste”.
+  Servidas da mesma origem (`/images/landing/`), em `<picture>` AVIF+WebP com `-sm`, `sizes`,
+  `width`/`height`, `object-position` do manifesto, lazy/async (hero eager/high).
