@@ -22,6 +22,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from .adapters import (
+    DEFAULT_NOTIFY_TZ,
     Adapter,
     DeliveryMessage,
     EmailSmtpAdapter,
@@ -68,6 +69,7 @@ class NotifyConfig:
     whatsapp_to: tuple[str, ...] = ()
     wa_api_version: str = DEFAULT_WA_API_VERSION
     public_base_url: str = ""
+    notify_tz: str = DEFAULT_NOTIFY_TZ
     timeout_s: float = DEFAULT_TIMEOUT_S
 
 
@@ -97,6 +99,7 @@ def load_config(env: dict[str, str] | None = None) -> NotifyConfig:
         whatsapp_to=tuple(_csv(e.get("FG_NOTIFY_WHATSAPP_TO"))),
         wa_api_version=(e.get("FG_WA_API_VERSION") or DEFAULT_WA_API_VERSION).strip() or DEFAULT_WA_API_VERSION,
         public_base_url=(e.get("FG_NOTIFY_PUBLIC_BASE_URL") or "").strip(),
+        notify_tz=(e.get("FG_NOTIFY_TZ") or "").strip() or DEFAULT_NOTIFY_TZ,
         timeout_s=timeout_s,
     )
 
@@ -171,11 +174,18 @@ class NotifyService:
         adapters: list[Adapter],
         *,
         public_base_url: str = "",
+        notify_tz: str = DEFAULT_NOTIFY_TZ,
         paused: bool = False,
     ) -> None:
         self.pool = pool
         self.adapters = adapters
         self.public_base_url = public_base_url.rstrip("/")
+        from .adapters import resolve_notify_tz
+
+        _tz, effective_tz, tz_valid = resolve_notify_tz(notify_tz)
+        if not tz_valid:
+            log.warning("FG_NOTIFY_TZ inválido (%r); usando %s", notify_tz, effective_tz)
+        self.notify_tz = effective_tz
         self.paused = paused
 
     def __repr__(self) -> str:
@@ -195,6 +205,7 @@ class NotifyService:
             sensors=incident_sensor_labels(reasons, snapshot),
             occurred_at=at,
             link=link,
+            tz_name=self.notify_tz,
         )
 
     def enqueue(self, cur, incident: Any, now: datetime) -> int:
@@ -292,4 +303,6 @@ class NotifyService:
 
 def build_notifier(pool: ConnectionPool, env: dict[str, str] | None = None) -> NotifyService:
     cfg = load_config(env)
-    return NotifyService(pool, build_adapters(cfg), public_base_url=cfg.public_base_url)
+    return NotifyService(
+        pool, build_adapters(cfg), public_base_url=cfg.public_base_url, notify_tz=cfg.notify_tz
+    )
