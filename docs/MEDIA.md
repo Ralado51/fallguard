@@ -171,3 +171,12 @@ geradas por IA pelo PO:
 ![Diário da Dona Lúcia com alerta em andamento no celular (390 px).](screenshots/rc20-care-com-alerta-mobile.png)
 
 ![Tela simples de captura no celular (390 px).](screenshots/rc20-capture-mobile.png)
+
+
+## v1.2 rc21 — landing visível por padrão e "Como funciona" sincronizado
+
+Capturas da landing em 1920 px e 2560 px (imagens ilustrativas geradas por IA pelo PO; sem pessoa real):
+
+![Landing em 1920 px com seções visíveis e "Como funciona" sincronizado.](screenshots/rc21-landing-1920.png)
+
+![Landing em 2560 px com seções visíveis e "Como funciona" sincronizado.](screenshots/rc21-landing-2560.png)

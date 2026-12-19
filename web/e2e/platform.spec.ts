@@ -123,3 +123,55 @@ test("plataforma mobile 390px sem overflow em /care, /sensors e /incidents", asy
   await expect(page.getByTestId("incident-cycle")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test("rc21 /care: detalhes do aviso abaixo dos botões, plural PT/EN e regra de mobilidade em detalhes", async ({ page, request }) => {
+  const s = await (await request.post("/v1/demo/sessions")).json();
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
+  await page.goto("/care");
+  await expect(page.getByTestId("diary")).toBeVisible();
+
+  // 1 pedido de ajuda → 1 alerta (singular) no cartão do dia e no resumo da semana.
+  await page.getByTestId("manual-help").click();
+  const alert = page.getByTestId("active-alert");
+  await expect(alert).toBeVisible();
+  await expect(page.getByTestId("notification-status")).toContainText("Aviso por e-mail:");
+  const today = new Date().toLocaleDateString("sv-SE");
+  const dayCard = page.getByTestId(`diary-day-${today}`);
+  await expect(dayCard).toContainText("alerta");
+  await expect(dayCard).not.toContainText("alertas");
+  await expect(page.getByTestId("diary")).toContainText("1 alerta e 0 períodos sem cobertura na semana");
+
+  // "Ver detalhes técnicos" do aviso fica abaixo dos botões "Vi o alerta"/"Resolvido".
+  const ack = page.getByTestId("ack-button");
+  const resolveBtn = page.getByTestId("resolve-button");
+  await expect(ack).toBeVisible({ timeout: 10_000 });
+  const techToggle = alert.getByTestId("notification-tech-toggle");
+  await expect(techToggle).toBeVisible();
+  const [ackBox, resolveBox, techBox] = await Promise.all([ack.boundingBox(), resolveBtn.boundingBox(), techToggle.boundingBox()]);
+  expect(techBox!.y).toBeGreaterThan(ackBox!.y);
+  expect(techBox!.y).toBeGreaterThan(resolveBox!.y);
+  // Motivo técnico só dentro dos detalhes do aviso.
+  await expect(alert.getByTestId("notification-tech-body")).toBeHidden();
+  await techToggle.click();
+  await expect(alert.getByTestId("notification-tech-body")).toContainText("SIMULATED");
+
+  // 2 pedidos → plural no cartão do dia e na semana (PT) e em EN (segundo pedido pelo menu).
+  await page.getByTestId("switch-session").click();
+  await page.getByTestId("menu-manual-help").click();
+  await expect(page.getByTestId("active-alert")).toContainText("Dona Lúcia pediu ajuda (teste)");
+  // (o segundo pedido cria outro incidente; o cartão do dia passa a 2)
+  await expect(page.getByTestId("diary-entry")).toHaveCount(2);
+  await expect(dayCard).toContainText("alertas");
+  await expect(page.getByTestId("diary")).toContainText("2 alertas e 0 períodos sem cobertura na semana");
+  await page.getByTestId("language-switcher").selectOption("en");
+  await expect(page.getByTestId("diary")).toContainText("2 alerts and 0 no-coverage periods this week");
+  await expect(page.getByTestId(`diary-day-${today}`)).toContainText("alerts");
+
+  // Regra de mobilidade só em Ver detalhes técnicos do cartão.
+  const card = page.getByTestId("mobility-card");
+  const rule = card.getByTestId("mobility-card-rule");
+  await expect(rule).toBeHidden();
+  await card.getByTestId("mobility-card-tech-toggle").click();
+  await expect(rule).toBeVisible();
+  await expect(rule).toContainText("mobility-rules-v1");
+});

@@ -5,6 +5,7 @@
 import type { V2MobilityTrends } from "../api";
 import { useI18n } from "../i18n/useI18n";
 import { InputModeBadge } from "./InputModeBadge";
+import { TechnicalDetails } from "./TechnicalDetails";
 import { formatSeconds, formatSpm, formatTrendDelta, trendClass, trendDirection } from "./mobilityTrend";
 
 export interface MobilityCardEvent {
@@ -103,9 +104,11 @@ export function MobilityTrendCard({
         </>
       )}
       {trends && (
-        <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }}>
-          {t("care.v2.mobility.rule")} <code>{trends.rule_version}</code>
-        </p>
+        <TechnicalDetails testId={`${testId}-tech`}>
+          <p className="fg-muted" style={{ fontSize: 11, margin: "6px 0 0" }} data-testid={`${testId}-rule`}>
+            {t("care.v2.mobility.rule")} <code>{trends.rule_version}</code>
+          </p>
+        </TechnicalDetails>
       )}
       {events !== undefined && (
         <div data-testid={`${testId}-events`} style={{ marginTop: 10 }}>
