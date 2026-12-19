@@ -70,7 +70,12 @@ test("RF23/RF25: /incidents/{id} mostra timeline da própria sessão e nega outr
   await useSession(page, a);
   await page.goto(`/incidents/${inc.incident_id}`);
   await expect(page.getByTestId("incident-page-status")).toHaveAttribute("data-status", "ALERT_SENT");
-  const tl = page.getByTestId("incident-page-timeline");
+  const platform = (await page.getByTestId("platform-header").count()) > 0;
+  if (platform) {
+    await page.getByTestId("incident-tech-toggle").click();
+    await page.getByTestId("incident-timeline-tech-toggle").click();
+  }
+  const tl = page.getByTestId(platform ? "incident-timeline-tech-body" : "incident-page-timeline");
   await expect(tl).toContainText("ALERT_PENDING");
   await expect(tl).toContainText("alert-test-policy-v1");
 
