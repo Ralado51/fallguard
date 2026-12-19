@@ -15,6 +15,9 @@ async function journey(page: import("@playwright/test").Page, request: import("@
     : { title: "Diário da pessoa acompanhada (fictícia)", help: "Pedir ajuda (teste, sem sensores)", ack: "Reconhecer alerta", resolve: "Registrar resolução", placeholder: "Motivo da resolução (teste)", resolved: "Resolvido" };
   await expect(page.getByRole("heading", { name: L.title })).toBeVisible();
   await expect(page.getByTestId("platform-header")).toBeVisible();
+  await page.getByTestId("switch-session").click();
+  await expect(page.getByTestId("session-valid-until")).toContainText(lang === "en" ? "Valid until" : "Válida até");
+  await page.getByTestId("switch-session").click();
   await expect(page.getByTestId("diary")).toBeVisible();
   await expect(page.getByTestId("diary-empty")).toBeVisible();
   // Alerta de teste (pedido manual) → Reconhecer → Resolver → aparece no dia de hoje.
@@ -78,7 +81,11 @@ test("plataforma: header Sensores abre modal com estado por aparelho e página /
   const dialog = page.getByTestId("sensor-modal-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("sensor-modal-devices")).toContainText("FallGuard Edge");
+  await expect(dialog.getByTestId("sensor-modal-valid-until")).toContainText("Válida até");
   await page.keyboard.press("Escape");
+  await page.getByTestId("switch-session").click();
+  await expect(page.getByTestId("session-valid-until")).toContainText("Válida até");
+  await page.getByTestId("switch-session").click();
   await page.goto("/sensors");
   await expect(page.getByRole("heading", { name: "Sensores" })).toBeVisible();
   const card = page.getByTestId("sensor-card-ESP32_C3_MPU6050");

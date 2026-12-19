@@ -346,6 +346,20 @@ def ingest_v2_envelope(
                 "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
                 (incident_id, now, Jsonb(tl.model_dump(mode="json"))),
             )
+        if pre.action in ("fuse", "diverge") and pre.incident_id:
+            # Evidência nova (o caminho de duplicata retorna antes): registra a regra de
+            # fusão v2 na timeline append-only do incidente, como a fusão v1 já faz.
+            fusion_tl = TimelineEntry(
+                at=now,
+                type="FUSION",
+                actor_type="SYSTEM",
+                rule_version=pre.rule_version,
+                reasons=list(pre.reasons),
+            )
+            cur.execute(
+                "INSERT INTO incident_timeline (incident_id, at, entry) VALUES (%s,%s,%s)",
+                (pre.incident_id, now, Jsonb(fusion_tl.model_dump(mode="json"))),
+            )
         for t in result.traces:
             cur.execute(
                 "INSERT INTO v2_agent_traces (session_id, event_id, at, agent, rule_version, decision, reasons, data) "

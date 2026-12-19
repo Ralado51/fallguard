@@ -67,6 +67,7 @@ VITE_V12_UX=1
 FG_V12_GEO=0
 FG_GEO_PROVIDER=synthetic
 FG_LLM_ENABLED=0
+FG_SESSION_TTL_HOURS=720
 ```
 
 Confira permissões (sem imprimir o segredo): `sudo stat -c '%a %U:%G' /etc/fallguard-v12/deploy.env`
@@ -76,7 +77,7 @@ deve mostrar `600 root:root` (ou o usuário que roda o compose).
 
 ```bash
 cd /opt/fallguard-v12
-COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard-v12/deploy.env"
+COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml -f deploy/v12/docker-compose.v12.yml --env-file /etc/fallguard-v12/deploy.env"
 
 # 3.1 Preflight (DNS, Traefik responde pelo host/TLS, docker/compose, nomes do env sem
 #     imprimir valores, rede externa do Traefik). Troque <IP-DA-VPS> pelo IP real.
@@ -84,9 +85,9 @@ COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/
 # esperado: "PREFLIGHT: OK (fallguard-v12.jjnetwork.com.br)"
 
 # 3.2 Conferir que o projeto e as labels são do fallguard-v12 (sem segredos)
-sudo $COMPOSE config | grep -E '^name:|traefik\.http|VITE_V12_UX|FG_V12|FG_LLM'
+sudo $COMPOSE config | grep -E '^name:|traefik\.http|VITE_V12_UX|FG_V12|FG_LLM|FG_SESSION_TTL'
 # esperado: name: fallguard-v12; roteador/serviço fallguard-v12; Host(`fallguard-v12...`);
-# VITE_V12_UX: "1"; FG_V12_AGENTS: "1"; FG_V12_MOBILITY: "1"; FG_V12_GEO: "0"; FG_LLM_ENABLED: "0"
+# VITE_V12_UX: "1"; FG_V12_AGENTS: "1"; FG_V12_MOBILITY: "1"; FG_V12_GEO: "0"; FG_LLM_ENABLED: "0"; FG_SESSION_TTL_HOURS: "720"
 
 # 3.3 Build das imagens na VPS (backend e web; web com VITE_V12_UX=1)
 sudo $COMPOSE build
@@ -139,7 +140,7 @@ Traefik: o roteador `fallguard-v12` é descoberto pelas labels do container.
 
 ```bash
 cd /opt/fallguard-v12
-COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard-v12/deploy.env"
+COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml -f deploy/v12/docker-compose.v12.yml --env-file /etc/fallguard-v12/deploy.env"
 
 # Para e remove containers/rede do fallguard-v12; o volume fallguard-v12_db_data é mantido.
 sudo $COMPOSE down
@@ -159,7 +160,7 @@ imagens/redes de outros projetos do host).
 
 ```bash
 cd /opt/fallguard-v12 && git pull --ff-only
-COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file /etc/fallguard-v12/deploy.env"
+COMPOSE="docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml -f deploy/v12/docker-compose.v12.yml --env-file /etc/fallguard-v12/deploy.env"
 sudo $COMPOSE build && sudo $COMPOSE up -d
 ./deploy/smoke.sh "https://fallguard-v12.jjnetwork.com.br"
 ```
@@ -171,7 +172,7 @@ Validado localmente (17/12/2026, WSL, sem VPS):
 - `docker compose -p fallguard-v12 -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml --env-file <env local>` → `config` OK:
   `name: fallguard-v12`; labels `traefik.http.routers.fallguard-v12.*`,
   `traefik.http.services.fallguard-v12.*`, `Host(...)`, `VITE_V12_UX: "1"`,
-  `FG_V12_AGENTS: "1"`, `FG_V12_MOBILITY: "1"`, `FG_V12_GEO: "0"`, `FG_LLM_ENABLED: "0"`;
+  `FG_V12_AGENTS: "1"`, `FG_V12_MOBILITY: "1"`, `FG_V12_GEO: "0"`, `FG_LLM_ENABLED: "0"`, `FG_SESSION_TTL_HOURS: "720"`;
   volume `fallguard-v12_db_data`; rede interna `fallguard-v12_internal`.
 - Sem `FG_TRAEFIK_NAME`/`FG_COMPOSE_PROJECT` (v1.1), o config continua `name: fallguard`,
   roteador/serviço `fallguard` e `VITE_V12_UX: "0"` (comportamento v1.1 preservado).

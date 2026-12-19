@@ -3,10 +3,11 @@ import { createIsolatedSession, loadSession, type DemoSession, type V2Coverage }
 import { useI18n } from "../i18n/useI18n";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import { SensorModal } from "../ui/SensorModal";
+import { formatValidUntil } from "../ui/sessionValidity";
 import { aggregateDot, humanDevice, humanSensor, stateLabel } from "./human";
 
 export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { session: DemoSession | null; v2Coverage: V2Coverage | null; onHelp?: () => void; onReset?: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [cur, setCur] = useState<DemoSession | null>(session ?? loadSession());
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,6 +81,9 @@ export function PlatformHeader({ session, v2Coverage, onHelp, onReset }: { sessi
                   <button type="button" className="rounded-lg border border-rule px-3 py-2 text-left text-[14px]" data-testid="care-reset" onClick={() => { setMenu(false); onReset?.(); }}>
                     {t("platform.menu.reset")}
                   </button>
+                  <p className="text-[12px] text-ink-muted" data-testid="session-valid-until">
+                    {t("platform.session.valid_until", { when: formatValidUntil(cur.expires_at, lang) })}
+                  </p>
                   <p className="text-[12px] text-ink-muted">{t("nav.session.current", { name: shortName })}</p>
                 </div>
               )}

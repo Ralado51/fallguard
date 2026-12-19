@@ -50,8 +50,9 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
 ## Backend (G1)
 
 - **Persistência:** PostgreSQL (ADR-0004). Em desenvolvimento, servidor local via `pgserver`
-  (só para dev/teste). Sessões expiram em 24 h e são apagadas (com todos os dados) por uma
-  limpeza periódica (10 min, `FG_PURGE_INTERVAL_S`). Não há backup: apagar é definitivo.
+  (só para dev/teste). Sessões expiram conforme `FG_SESSION_TTL_HOURS` (padrão 24 h; 1–720;
+  v1.2 usa 720 h) e são apagadas (com todos os dados) por uma limpeza periódica (10 min,
+  `FG_PURGE_INTERVAL_S`). Não há backup: apagar é definitivo.
 - **Reinício em uma aba:** se a demo for reiniciada no /care, uma aba do spike aberta continua
   com a credencial antiga em memória; os envios dela passam a falhar com "FALHA NA ENTREGA"
   (visível, sem entrega falsa) até recarregar a página.
@@ -290,7 +291,7 @@ Correções feitas e cobertas por `backend/tests/test_security.py`:
   vai no cabeçalho do proxy em produção).
 - **Logs:** backend não registra tokens nem `Authorization` (teste com `caplog`); preflight/smoke
   não imprimem valores.
-- **Sessão/tokens:** efêmeros (24 h), só hash SHA-256 no banco, papéis SUBJECT/CAREGIVER
+- **Sessão/tokens:** efêmeros (validade configurável por `FG_SESSION_TTL_HOURS`, padrão 24 h), só hash SHA-256 no banco, papéis SUBJECT/CAREGIVER
   separados, expiração validada; limpeza/expurgo mantidos como já implementados (sem nova
   política de retenção).
 
@@ -323,7 +324,7 @@ O que **não** foi corrigido / segue em aberto:
   em fundo claro de alto contraste. **Sem revisão com pessoas** nem leitor de tela.
 - Tokens CSS em `web/src/index.css` (`--fg-*`); logo/favicon SVG originais em `web/public/`.
   Rótulos LIVE/REPLAY/SYNTHETIC usam selos com cor, ícone e texto. A página inicial `/`
-  descreve o que o código faz hoje (sessão efêmera de 24 h, limpeza periódica, reinício
+  descreve o que o código faz hoje (sessão efêmera com validade configurável, padrão 24 h, limpeza periódica, reinício
   apaga a própria sessão); **não define política de retenção** — isso segue como decisão em
   aberto do PO. Sem revisão visual com pessoas reais; contraste verificado só nos banners/
   alertas principais por teste automatizado; `contrast.spec.ts` verifica todos os textos
@@ -539,14 +540,16 @@ O que **não** foi corrigido / segue em aberto:
   mobile, mas não substituem essa avaliação humana.
 
 - **Modo avaliação (`VITE_V12_UX=1`, rc9):** botão “Entrar como cuidador de demonstração”
-  cria uma sessão nova via `POST /v1/demo/sessions` (sem endpoint novo; rate limit e TTL de
-  24 h existentes), e o menu de testes rápidos apenas liga rotas/fluxos já existentes.
+  cria uma sessão nova via `POST /v1/demo/sessions` (sem endpoint novo; rate limit e TTL
+  configurável por `FG_SESSION_TTL_HOURS`, padrão 24 h; v1.2 usa 720 h), e o menu de testes
+  rápidos apenas liga rotas/fluxos já existentes.
   **Pareamento celular:** o link/QR abre `/capture.html#pair=<base64url>`; o token vai só no
   fragmento (não é enviado ao servidor nem em Referer), é lido no carregamento e o fragmento
   é apagado com `history.replaceState`; a página de captura mantém o token só em memória e
   não grava novas chaves em `localStorage`. Limites: o QR/link fica visível na tela do
   cuidador (quem fotografar pode parear enquanto a sessão de teste valer) e o token existiu
-  na barra de endereço até o `replaceState`; por isso a sessão continua efêmera (24 h).
+  na barra de endereço até o `replaceState`; por isso a sessão continua efêmera (validade
+  definida pelo servidor em `expires_at`, exibida no chip do cuidador e no modal Sensor).
   Dependência nova: `qrcode-generator` 2.0.4 (MIT, bundle local, sem chamada externa).
   Com `VITE_V12_UX=0` a v1.1 não mostra o modo avaliação.
 
@@ -703,3 +706,10 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   `VITE_V12_UX=1` e flags de servidor ligadas. Eventos v2 exibem
   `source`/`source_id` quando presentes no SSE; traduções EN sem revisão humana (HV-10). Com `VITE_V12_UX=0` o
   painel é o da v1.1.
+
+
+## rc14 — validade configurável e fusão v2 na timeline (19/12/2026, `feat/v12-rc14-backend`)
+
+- **`FG_SESSION_TTL_HOURS`:** padrão 24 h; faixa 1–720; valor inválido/fora da faixa cai em 24 h com aviso no log (`backend/app/store.py`). O deploy v1.2 usa 720 h via override `deploy/v12/docker-compose.v12.yml`; a v1.1 não usa o override e o `docker compose config` da v1.1 não define a variável. **Não verificado em deploy** (sem deploy nesta rodada).
+- **Textos de validade:** chip do cuidador e modal Sensor mostram “Válida até <data/hora>” a partir de `expires_at` da API (PT/EN); removido “24 h” fixo de `pairing.ts`, `secrets.h.example`, FAQ da landing e destas limitações. Tradução EN sem revisão humana (HV-10).
+- **Fusão v2 na timeline:** `ingest_v2_envelope` registra `TimelineEntry(type="FUSION", rule_version="fusion-rules-v2")` na mesma transação para evidência nova (não no caminho de duplicata 200); o resumo determinístico já cita a regra. Provado só com fixtures SINTÉTICAS (H02 pendente).

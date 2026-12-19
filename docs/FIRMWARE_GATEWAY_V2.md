@@ -59,9 +59,10 @@ Preencha `firmware/include/secrets.h` (copiado de `firmware/include/secrets.h.ex
 O gateway v2 precisa estar ligado (`FG_V12_AGENTS=1`); com a flag desligada as rotas
 `/v1/v2/*` respondem 404 (antes de 401).
 
-## 3. Como a validade da sessão demo (24 h) afeta a placa
+## 3. Como a validade da sessão demo afeta a placa
 
-- A sessão demo expira em **24 h** (`SESSION_TTL = timedelta(hours=24)` no backend). Depois
+- A sessão demo expira conforme `FG_SESSION_TTL_HOURS` (padrão **24 h**; 1–720; o deploy
+  v1.2 usa **720 h**). O `expires_at` da sessão é a referência. Depois
   de `expires_at` (ou se a sessão for encerrada por `DELETE /v1/demo/session`), o token
   deixa de autenticar: os POSTs do firmware passam a receber **401** e o log serial mostra
   `heartbeat v2 HTTP 401` / `evidence v2 HTTP 401`. A limpeza apaga os dados da sessão em
@@ -159,7 +160,7 @@ real da cadeia do host, não um valor fixo.
 Pré-requisito: `https://fallguard-v12.jjnetwork.com.br` no ar com `FG_V12_AGENTS=1` (se
 `GET /v1/v2/coverage` sem token responder 404, a flag v2 está desligada; esperado 401).
 
-1. **Crie a sessão demo** (validade 24 h, papel SUBJECT para a placa e CUIDADOR para o `/care`):
+1. **Crie a sessão demo** (validade conforme `FG_SESSION_TTL_HOURS`/`expires_at`; papel SUBJECT para a placa e CUIDADOR para o `/care`):
 
    - **Pela UI:** abra `https://fallguard-v12.jjnetwork.com.br/demo` e use o botão de criar
      sessão de demonstração; a página mostra `session_id`, `subject_ref`, o token do sujeito

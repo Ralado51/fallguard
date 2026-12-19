@@ -147,7 +147,7 @@ test("página inicial /: avisos de honestidade, passos, privacidade/FAQ e links"
     await expect(page.getByText("Como funciona").first()).toBeVisible();
     await expect(page.locator('[data-testid^="how-frame-"]')).toHaveCount(4);
     await expect(page.getByTestId("landing-faq")).toContainText("É dispositivo médico?");
-    await expect(page.getByTestId("landing-faq")).toContainText("24 h");
+    await expect(page.getByTestId("landing-faq")).toContainText("validade limitada");
     await expect(page.getByTestId("landing-case-1")).toContainText("LIVE");
     await expect(page.getByTestId("landing-case-4")).toContainText("SYNTHETIC");
     await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toHaveAttribute("href", "/benchmark");
@@ -157,7 +157,7 @@ test("página inicial /: avisos de honestidade, passos, privacidade/FAQ e links"
     await expect(page.locator(".fg-steps > li")).toHaveCount(3);
     await expect(page.getByText("Vídeo processado no navegador")).toBeVisible();
     await expect(page.getByText("apenas evidências resumidas")).toBeVisible();
-    await expect(page.getByText("expira em 24 h")).toBeVisible();
+    await expect(page.getByText("validade definida pelo servidor")).toBeVisible();
     await expect(page.getByText("decisão em aberto")).toBeVisible();
     await expect(page.getByRole("link", { name: /Abrir a demonstração/ }).first()).toHaveAttribute("href", "/demo");
     await expect(page.getByRole("link", { name: /benchmark sintético/ }).first()).toHaveAttribute("href", "/benchmark");

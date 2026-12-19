@@ -5,6 +5,7 @@ import type { DemoSession } from "../api";
 import { useI18n } from "../i18n/useI18n";
 import { buildPairingLink } from "./pairing";
 import { normalizePublicOrigin } from "./publicOrigin";
+import { formatValidUntil } from "./sessionValidity";
 
 export function SensorModal({
   session,
@@ -17,7 +18,7 @@ export function SensorModal({
   dotColor?: string;
   devices?: Array<{ name: string; state: string }>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
@@ -142,6 +143,9 @@ export function SensorModal({
                 {t("sensor.modal.close")}
               </button>
             </div>
+            <p className="fg-muted" data-testid="sensor-modal-valid-until" style={{ fontSize: 12 }}>
+              {t("sensor.modal.valid_until", { when: formatValidUntil(session.expires_at, lang) })}
+            </p>
             <p className="fg-muted" style={{ fontSize: 12 }}>{t("sensor.modal.notice")}</p>
           </div>
         </div>
