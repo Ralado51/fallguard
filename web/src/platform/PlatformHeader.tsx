@@ -10,6 +10,8 @@ import { DeviceIcon } from "./DeviceIcon";
 import { humanDeviceName, stateLabel } from "./human";
 import { coverageDevices, type SensorChipDevice, type SensorDeviceStatus } from "./sensorsChip";
 
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
+
 function minutesWithoutSignal(ageS: number | null): number | null {
   if (ageS === null || !Number.isFinite(ageS)) return null;
   return Math.max(1, Math.round(ageS / 60));
@@ -41,7 +43,7 @@ export function PlatformHeader({
   v2Coverage?: V2Coverage | null;
   onHelp?: () => void;
   onReset?: () => void;
-  active?: "care" | "insights";
+  active?: "care" | "insights" | "manual";
   showSessionInfo?: boolean;
 }) {
   const { t, lang } = useI18n();
@@ -137,6 +139,11 @@ export function PlatformHeader({
           <a href="/technology" className="rounded-full px-3.5 py-2 text-[15px] leading-5 font-medium text-ink-muted transition-colors hover:text-ink" data-testid="platform-link-technology">
             {t("platform.link.tech")}
           </a>
+          {V12_UX && (
+            <a href="/manual" className="rounded-full px-3.5 py-2 text-[15px] leading-5 font-medium text-ink-muted transition-colors hover:text-ink" data-testid="platform-link-manual">
+              {t("platform.link.manual")}
+            </a>
+          )}
         </nav>
         <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
           {cur && (

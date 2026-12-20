@@ -403,6 +403,8 @@ class WhatsAppD360SandboxAdapter:
                 return SendResult("FAILED", "tempo esgotado ao contatar o WhatsApp (360dialog sandbox)")
             return SendResult("FAILED", f"comunicação indisponível com o WhatsApp (360dialog sandbox): {name}")
         code, msg = _d360_error(body)
+        if status_code == 429:
+            return SendResult("FAILED", "limite do sandbox atingido")
         if 200 <= status_code < 300 and code is None:
             return SendResult("SENT", None)
         if code is not None:

@@ -10,6 +10,7 @@ import { PlatformIncidentPage } from "./platform/PlatformIncidentPage";
 import { InsightsPage } from "./platform/InsightsPage";
 import { SensorsPage } from "./platform/SensorsPage";
 import { TechnologyPage } from "./platform/TechnologyPage";
+import { ManualPage } from "./platform/ManualPage";
 import { useI18n } from "./i18n/useI18n";
 import { applyRouteMeta } from "./ui/routeMeta";
 
@@ -30,6 +31,7 @@ export default function App() {
   if (path === "/monitor") return <MonitorPage />;
   if (path === "/benchmark") return <BenchmarkPage />;
   if (path === "/technology") return <TechnologyPage />;
+  if (V12_UX && path === "/manual") return <ManualPage />;
   const incident = path.match(/^\/incidents\/([^/]+)$/);
   if (incident) return V12_UX ? <PlatformIncidentPage incidentId={decodeURIComponent(incident[1])} /> : <IncidentPage incidentId={decodeURIComponent(incident[1])} />;
   return <HomePage />;

@@ -140,3 +140,6 @@ mascaramento, segredo fora de API/`repr`, v1.1 inalterada.
   próprio PO (16:03). **O sandbox é de teste:** só envia para o número que registrou a chave,
   sem garantia de entrega/SLA; produção exige número próprio e conta empresarial. O canal
   `WHATSAPP_META` (Meta) continua desligado por padrão e documentado (erro 130497).
+- Limite do sandbox (rc37): resposta HTTP 429 vira `FAILED` com motivo humano “limite do
+  sandbox atingido”; qualquer resposta não 2xx vira `FAILED`, nunca `SENT` (teste unitário com
+  HTTP mockado; nenhum envio real).
