@@ -94,3 +94,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc28 — adiados nesta rodada (auditoria, sem alteração de escopo):** identidade/escalonamento; página 404; categorias de resolução; motivo do “Estou bem”; horário por canal nos avisos; Insights vazio com CTA; cartões do hero. Revisão do PO dos prints rc28 e dos textos EN (HV-10).
 
 - **rc29 — operacional:** revisão do PO do nome “Dona Cleusa” / EN “Ms. Cleusa” em todas as telas v1.2 e da nova nota da história; conferir print `rc29-care-1280.png`.
+
+- **rc30 — operacional:** revisão do PO dos textos PT/EN do bloco “Como o FallGuard decidiu”, do diagrama da home e da linha dos Insights; conferir prints rc30 (1280/390).
