@@ -68,12 +68,17 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   técnico, reconhecimento, resolução); leitura e stream aceitam ambos. Não são contas reais:
   as duas credenciais ficam no `localStorage` do mesmo navegador.
 - **Rate limiting:** janela deslizante em memória por IP (`FG_RATE_LIMIT_RPM`=120/min nas
-  rotas `/v1`; `FG_RATE_LIMIT_SESSION_RPM`=20/min em `POST /v1/demo/sessions`), 429 com
-  `Retry-After`. Por processo/instância única; atrás de proxy confiável exige
-  `FG_TRUST_PROXY=1`, e o IP do cliente é o **último salto confiável** contado da direita
-  (`FG_TRUSTED_PROXY_HOPS`, padrão 2 = Traefik + nginx), ignorando X-Forwarded-For forjado
-  à esquerda (teste `test_spoofed_first_xff_is_ignored_by_rate_limit`). Não substitui WAF
-  nem proteção DDoS.
+  rotas `/v1` na v1.1; o override v1.2 usa **600/min** por padrão, ajustável por
+  `FG_RATE_LIMIT_RPM` no `deploy.env`; `FG_RATE_LIMIT_SESSION_RPM`=20/min em
+  `POST /v1/demo/sessions`), 429 com `Retry-After`. Por processo/instância única; atrás de
+  proxy confiável exige `FG_TRUST_PROXY=1`, e o IP do cliente é o **último salto confiável**
+  contado da direita. No caminho atual **Traefik → nginx (web) → backend** há dois proxies
+  confiáveis: `FG_TRUSTED_PROXY_HOPS=2` (compose base, mantido no override v1.2). Com 1 hop
+  a chave do limitador seria o IP do Traefik e todos os clientes cairiam no mesmo balde
+  (teste `test_client_ip_uses_trusted_hops_from_right`; cadeia real simulada: remote=nginx,
+  `X-Forwarded-For: cliente, traefik` → hops 2 devolve o cliente; hops 1 devolve o Traefik).
+  X-Forwarded-For forjado à esquerda é ignorado
+  (`test_spoofed_first_xff_is_ignored_by_rate_limit`). Não substitui WAF nem proteção DDoS.
 - **TLS e deploy:** orientação em `docs/TLS_GUIDE.md`; passo a passo de VPS Ubuntu em
   `deploy/VPS_UBUNTU.md` (ordem preflight → build na VPS → up → smoke); `deploy/preflight.sh`
   (DNS via dig, portas 80/443, docker/compose, nomes do env sem imprimir valores) e
@@ -106,7 +111,12 @@ FallGuard é um protótipo experimental, sem validação clínica (PRD §2).
   `docs/DEPLOY_CHECKLIST.md` (placeholder `fallguard.exemplo.com.br`).
 - **Rate limiting em produção:** padrões do backend são 120 req/min por IP e 20/min para
   criar sessão (`test_ratelimit.py::test_production_defaults_are_strict`); somente o servidor
-  E2E do Playwright sobe os limites para 1000/min.
+  E2E do Playwright sobe os limites para 1000/min. O override v1.2 eleva o limite geral para
+  600/min por padrão (`FG_RATE_LIMIT_RPM` no `deploy.env` permite outro valor, ex.: 6000),
+  sem alterar a v1.1 (120/min). Validado com `docker compose config`: v1.2 padrão = 600,
+  v1.2 com `FG_RATE_LIMIT_RPM=6000` = 6000, v1.1 = 120, e `FG_TRUSTED_PROXY_HOPS` = 2 em
+  todos. O limite continua em memória, por processo/instância única; não foi exercitado sob
+  carga real nem atrás do Traefik/nginx reais nesta rodada.
 - Testes com `fastapi.testclient` (aviso de depreciação do Starlette sobre `httpx`; sem impacto
   funcional hoje).
 
@@ -1057,3 +1067,20 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   não menciona camada de IA/LLM. O link “Abrir um incidente de exemplo” usa o primeiro incidente
   da sessão quando existe; sem sessão ou sem incidentes, leva a /care para criar um de teste.
   “Desenvolvimento com Fireworks Nexus” não exibe nome de conta nem credencial.
+
+## rc38 — rate limiting da v1.2 e hops de proxy (20/12/2026, `fix/v12-rate-limit`, tag `v1.2-rc38`)
+
+- **Limite geral:** o override `deploy/v12/docker-compose.v12.yml` define
+  `FG_RATE_LIMIT_RPM: "${FG_RATE_LIMIT_RPM:-600}"` no serviço `backend`; a v1.1 continua com
+  `FG_RATE_LIMIT_RPM: "120"` no compose base. `FG_RATE_LIMIT_SESSION_RPM` continua 20/min.
+  Com `FG_RATE_LIMIT_RPM=6000` no `deploy.env`, o `docker compose config` do v1.2 mostra
+  6000; sem a variável, mostra 600; o v1.1 mostra 120.
+- **`FG_TRUSTED_PROXY_HOPS`:** o caminho atual é **Traefik → nginx (`web`) → backend**, não
+  Traefik direto no backend; são **2 proxies confiáveis** e o compose base já define
+  `FG_TRUSTED_PROXY_HOPS: "2"`. O override v1.2 **não** reduz para 1 hop: com 1 hop a chave
+  do limitador viraria o IP do Traefik e todos os clientes compartilhariam o mesmo limite.
+  Teste existente `test_ratelimit.py` (6 testes) confirma o IP real da direita com hops=2;
+  cadeia real simulada (`remote_addr`=nginx, `X-Forwarded-For: cliente, traefik`) devolve o
+  IP do cliente com hops=2 e o IP do Traefik com hops=1.
+- **Não verificado:** os limites não foram exercitados sob carga real nem contra o
+  Traefik/nginx da VPS; a validação foi por `docker compose config` e testes unitários.
