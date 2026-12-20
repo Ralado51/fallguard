@@ -254,3 +254,13 @@ Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pel
 ![Insights com "O que os agentes fizeram nesta semana" em 1280 px.](screenshots/rc30-insights-1280.png)
 
 ![Insights no celular (390 px).](screenshots/rc30-insights-390.png)
+
+## v1.2 rc31 — camada técnica: home e /technology (1280 e 390 px)
+
+![Home com "A inteligência por trás do cuidado" e faixa "Construído para ser verificável" em 1280 px.](screenshots/rc31-home-intel-1280.png)
+
+![Home no celular (390 px).](screenshots/rc31-home-intel-390.png)
+
+![/technology em 1280 px.](screenshots/rc31-technology-1280.png)
+
+![/technology no celular (390 px).](screenshots/rc31-technology-390.png)

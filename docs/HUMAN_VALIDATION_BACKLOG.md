@@ -96,3 +96,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc29 — operacional:** revisão do PO do nome “Dona Cleusa” / EN “Ms. Cleusa” em todas as telas v1.2 e da nova nota da história; conferir print `rc29-care-1280.png`.
 
 - **rc30 — operacional:** revisão do PO dos textos PT/EN do bloco “Como o FallGuard decidiu”, do diagrama da home e da linha dos Insights; conferir prints rc30 (1280/390).
+
+- **rc31 — operacional:** revisão do PO dos textos PT/EN da seção “A inteligência por trás do cuidado”, da faixa “Construído para ser verificável” (confirmar 351 testes), da rota /technology e do link “Tecnologia” nos cabeçalhos; conferir prints rc31 (1280/390).

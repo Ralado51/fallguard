@@ -1036,3 +1036,24 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   “avisos enviados” conta avisos com status `SENT` dos incidentes da janela. Com
   `FG_V12_AGENTS=0`, os traces ficam indisponíveis e a linha mostra “—” para combinados/divergências.
 - O aviso de notificação não exibe destinatário nem número cru; mostra canal humano e status.
+
+## rc31 — camada técnica (20/12/2026, `feat/v12-tech-layer`, tag `v1.2-rc31`)
+
+- **Base:** a `main` em `a2f5d3d` tinha rc29 (Dona Cleusa) e ainda não tinha o rc30
+  (`feat/v12-agents-visible`, tag `v1.2-rc30`). Para cumprir o item 1 sem duplicar trabalho, os
+  commits do rc30 foram trazidos por cherry-pick para esta branch. Como a tag `v1.2-rc30` já
+  existia naquela branch, esta entrega foi marcada como **`v1.2-rc31`**.
+- **Números da faixa “Construído para ser verificável”:** 351 testes de backend (a proposta dizia
+  349; os 2 testes novos de leitura dos traces do rc30 elevaram o total real); 20 → 1 é o teste de
+  concorrência real (`test_postgres.py`: 20 entregas simultâneas → 1 incidente); 0 uploads é o
+  teste de privacidade (`privacy.spec.ts`: nenhum frame/imagem sai da origem); 12 cenários é o
+  arquivo `benchmark_scenarios.v1.json`. O número de testes é estático no texto e deve ser revisto
+  se a suíte mudar.
+- **Textos dos cartões da seção “A inteligência por trás do cuidado”:** os textos curtos literais
+  do PO não vieram anexados; foram redigidos pela equipe com afirmações verificáveis e sem claim
+  clínico. O diagrama dos agentes em “Conheça a tecnologia” e o bloco do incidente vêm do rc30.
+- **/technology:** a seção “Implementado e desligado / experimental” cita apenas Android/Wear OS
+  (compilados e testados, sem aparelho físico) e geointeligência de rotas (provedor simulado);
+  não menciona camada de IA/LLM. O link “Abrir um incidente de exemplo” usa o primeiro incidente
+  da sessão quando existe; sem sessão ou sem incidentes, leva a /care para criar um de teste.
+  “Desenvolvimento com Fireworks Nexus” não exibe nome de conta nem credencial.
