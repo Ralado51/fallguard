@@ -47,7 +47,7 @@ export function TechnologyPage() {
   return (
     <div className="fg-app min-h-screen bg-paper text-ink">
       <a className="skip-link" href="#conteudo">{t("skip")}</a>
-      <PlatformHeader session={session} v2Coverage={null} />
+      <PlatformHeader session={session} />
       <main id="conteudo" tabIndex={-1} className="mx-auto flex max-w-[1180px] flex-col gap-6 px-4 pt-6 pb-14 md:px-8 md:pt-8" data-testid="technology-page">
         <div className="flex flex-col gap-1.5">
           <h1 style={{ fontSize: "clamp(28px, 3vw, 32px)", lineHeight: 1.15, fontWeight: 600, letterSpacing: "-0.025em" }}>{t("tech.title")}</h1>

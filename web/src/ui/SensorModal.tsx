@@ -1,5 +1,5 @@
 /** Botão "Sensor" + modal de pareamento celular (modo avaliação v1.2). */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 import type { DemoSession } from "../api";
 import { useI18n } from "../i18n/useI18n";
@@ -10,12 +10,14 @@ import { formatValidUntil } from "./sessionValidity";
 export function SensorModal({
   session,
   label,
+  content,
   dotColor,
   devices,
   testId = "sensor-modal-open",
 }: {
   session: DemoSession;
-  label?: string;
+  label?: ReactNode;
+  content?: ReactNode;
   dotColor?: string;
   devices?: Array<{ name: string; state: string }>;
   testId?: string;
@@ -117,8 +119,12 @@ export function SensorModal({
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        {label ?? t("sensor.button")}
-        {dotColor && <span aria-hidden="true" className="ml-1 inline-block size-2 rounded-full" style={{ background: dotColor }} />}
+        {content ?? (
+          <>
+            {label ?? t("sensor.button")}
+            {dotColor && <span aria-hidden="true" className="ml-1 inline-block size-2 rounded-full" style={{ background: dotColor }} />}
+          </>
+        )}
       </button>
       {open && (
         <div

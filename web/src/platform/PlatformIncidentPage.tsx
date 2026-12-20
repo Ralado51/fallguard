@@ -134,7 +134,7 @@ export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
   return (
     <div className="fg-app min-h-screen bg-white text-ink">
       <a className="skip-link" href="#conteudo">{t("skip")}</a>
-      <PlatformHeader session={session} v2Coverage={null} />
+      <PlatformHeader session={session} />
       <main id="conteudo" tabIndex={-1} className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-6 pb-14 md:gap-7 md:px-16 md:pt-8">
         <p>
           <a className="fg-back-link" href="/care">{t("incident.back_care")}</a> · <a className="fg-back-link" href="/insights">{t("platform.tab.insights")}</a>
