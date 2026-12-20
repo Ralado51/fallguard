@@ -27,6 +27,7 @@ import com.fallguard.mobile.core.OutboxQueue
 import com.fallguard.mobile.core.Provenance
 import com.fallguard.mobile.core.Quality
 import com.fallguard.mobile.core.RelayInbox
+import com.fallguard.mobile.core.SessionMemory
 import com.fallguard.mobile.core.SensorCapability
 import com.fallguard.mobile.core.WindowAccumulator
 import com.fallguard.mobile.core.WindowSummary
@@ -98,7 +99,7 @@ class CaptureService : Service(), SensorEventListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val baseUrl = intent?.getStringExtra(EXTRA_BASE_URL)?.trim().orEmpty()
             .ifBlank { AppConfig.BASE_URL }
-        sessionToken = intent?.getStringExtra(EXTRA_TOKEN).orEmpty()
+        sessionToken = SessionMemory.takeToken()
         sessionId = intent?.getStringExtra(EXTRA_SESSION_ID).orEmpty()
         subjectRef = intent?.getStringExtra(EXTRA_SUBJECT_REF).orEmpty()
         deviceId = intent?.getStringExtra(EXTRA_DEVICE_ID).orEmpty()
@@ -142,6 +143,7 @@ class CaptureService : Service(), SensorEventListener {
         sensorManager.unregisterListener(this)
         worker?.interrupt()
         worker = null
+        sessionToken = ""
         super.onDestroy()
     }
 
@@ -382,7 +384,6 @@ class CaptureService : Service(), SensorEventListener {
         private const val MAX_SENDS_PER_TICK = 20
 
         const val EXTRA_BASE_URL = "base_url"
-        const val EXTRA_TOKEN = "token"
         const val EXTRA_SESSION_ID = "session_id"
         const val EXTRA_SUBJECT_REF = "subject_ref"
         const val EXTRA_DEVICE_ID = "device_id"
