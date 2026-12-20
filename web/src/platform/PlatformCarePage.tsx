@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   acknowledgeIncident,
   ApiError,
+  ensureSession,
   getV2Coverage,
   getV2MobilityTrends,
   loadSession,
@@ -91,6 +92,22 @@ export function PlatformCarePage() {
   const [dayView, setDayView] = useState<"list" | "timeline">("list");
   const receiptSent = useRef<Set<string>>(new Set());
   const lastEventAt = useRef(0);
+
+  // rc27: /care sem sessão cria a sessão de teste automaticamente (fluxo landing → /care → incidente).
+  useEffect(() => {
+    if (session) return;
+    let cancelled = false;
+    ensureSession()
+      .then((s) => {
+        if (!cancelled) setSession(s);
+      })
+      .catch((e) => {
+        if (!cancelled) setCommError(String((e as Error)?.message ?? e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
 
   const upsertIncident = useCallback(
     (inc: Incident) =>
