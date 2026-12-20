@@ -290,3 +290,55 @@ class Store(AlertsMixin, IncidentsMixin, FusionMixin):
     # --- fusão tardia (RF08–RF10) -------------------------------------------
     # --- ciclo de vida do incidente (RF13–RF19) ----------------------------
     # --- incidentes --------------------------------------------------------
+
+
+def agent_traces_for_session(pool: ConnectionPool, session_id: str, limit: int = 500) -> list[dict]:
+    """rc30: leitura somente leitura dos traces persistidos dos agentes v2 (escopo de sessão)."""
+    from psycopg.rows import dict_row
+
+    with pool.connection() as conn:
+        rows = conn.cursor(row_factory=dict_row).execute(
+            "SELECT trace_id, event_id, at, agent, rule_version, decision, reasons, data "
+            "FROM v2_agent_traces WHERE session_id=%s ORDER BY trace_id LIMIT %s",
+            (session_id, limit),
+        ).fetchall()
+    out = []
+    for r in rows:
+        out.append(
+            {
+                "event_id": r["event_id"],
+                "at": r["at"].isoformat(),
+                "agent": r["agent"],
+                "rule_version": r["rule_version"],
+                "decision": r["decision"],
+                "reasons": r["reasons"],
+                "data": r["data"],
+            }
+        )
+    return out
+
+
+def agent_traces_for_incident(pool: ConnectionPool, session_id: str, incident_id: str) -> list[dict]:
+    """rc30: traces dos eventos v2 ligados a um incidente da própria sessão (somente leitura)."""
+    from psycopg.rows import dict_row
+
+    with pool.connection() as conn:
+        rows = conn.cursor(row_factory=dict_row).execute(
+            "SELECT t.event_id, t.at, t.agent, t.rule_version, t.decision, t.reasons, t.data "
+            "FROM v2_agent_traces t JOIN v2_evidence e "
+            "ON e.session_id = t.session_id AND e.event_id = t.event_id "
+            "WHERE t.session_id=%s AND e.incident_id=%s ORDER BY t.trace_id",
+            (session_id, incident_id),
+        ).fetchall()
+    return [
+        {
+            "event_id": r["event_id"],
+            "at": r["at"].isoformat(),
+            "agent": r["agent"],
+            "rule_version": r["rule_version"],
+            "decision": r["decision"],
+            "reasons": r["reasons"],
+            "data": r["data"],
+        }
+        for r in rows
+    ]
