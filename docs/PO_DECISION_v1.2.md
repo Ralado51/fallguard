@@ -180,3 +180,26 @@ incidente às 15:38Z aparece “12:38”. O link `/incidents/{id}` aberto fora d
 a sessão (ex.: celular a partir do e-mail) deve mostrar uma tela humana (“Abra este alerta no
 aparelho do cuidador ou entre na sessão de demonstração”) em vez de erro ou página vazia; não
 expor token no link.
+
+## Adendo rc34 — decisões do PO de 19 e 20/12/2026 (PRD v1.3)
+
+Registro das decisões consolidadas em `docs/PRD_v1.3.md` (20/12/2026), seção “Decisões do PO
+(19 e 20/12/2026)”. O PRD v1.3 é a fonte do estado do produto em 20/12/2026; o PRD v1.1 e o
+PRD v1.2 permanecem intactos como baseline e referência técnica.
+
+| Data | Decisão | Release |
+| --- | --- | --- |
+| 19/12 | v1.2 é a versão principal; v1.1 fica como baseline estável e não é alterada | — |
+| 19/12 | Avisos fora da tela por e-mail (SMTP Hostinger) e WhatsApp (sandbox 360dialog); Meta, Twilio e Nvoip descartados | rc16–rc25 |
+| 19/12 | Sessões de demonstração da v1.2 duram 30 dias | rc14 |
+| 19/12 | Interface sem marcas de terceiros (“Smartphone”, “Relógio inteligente”) | brand-neutral |
+| 19/12 | Home conta a história da Cleusa antes da tecnologia; privacidade com o texto literal do PO | rc26 |
+| 20/12 | Benchmark no visual novo; /demo e /monitor fora do caminho do usuário, acessíveis por URL | rc27 |
+| 20/12 | Correções da auditoria: sem “0 alertas” durante o carregamento, Insights coerente, sem códigos crus | rc28 |
+| 20/12 | Selos LIVE/SYNTHETIC/REPLAY continuam na interface, com texto humano ao lado | rc28 |
+| 20/12 | A personagem da demonstração passa a ser a Dona Cleusa (Ms. Cleusa em inglês) | rc29 |
+| 20/12 | Agentes visíveis: “Como o FallGuard decidiu”, seção de inteligência na home, faixa verificável e página /technology sem citar IA | rc30–rc31 |
+| 20/12 | App Android pareia lendo o QR do painel e tem o logo | rc32 |
+| 20/12 | Relógio recebe a sessão do celular pelo Data Layer | rc33 |
+| 20/12 | Mobilidade pelos apps nativos fica fora; demonstrada só pelo navegador | — |
+| 20/12 | Congelamento de código às 14:47, definido pelo PO | — |
