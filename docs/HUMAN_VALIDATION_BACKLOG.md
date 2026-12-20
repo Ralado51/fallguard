@@ -98,3 +98,8 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc30 — operacional:** revisão do PO dos textos PT/EN do bloco “Como o FallGuard decidiu”, do diagrama da home e da linha dos Insights; conferir prints rc30 (1280/390).
 
 - **rc31 — operacional:** revisão do PO dos textos PT/EN da seção “A inteligência por trás do cuidado”, da faixa “Construído para ser verificável” (confirmar 351 testes), da rota /technology e do link “Tecnologia” nos cabeçalhos; conferir prints rc31 (1280/390).
+
+- **rc37 — operacional (manual do usuário):** revisão do PO dos textos PT/EN e das anotações dos
+  7 prints do `/manual` (1280 e 390 px), incluindo a legenda que declara a tela do app Android
+  como ilustração; revisão humana EN (HV-10). O limite de 200 mensagens do sandbox 360dialog e
+  a resposta 429 foram testados só com HTTP mockado; o envio real segue dependendo do PO.

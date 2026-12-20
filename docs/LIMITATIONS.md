@@ -1057,3 +1057,21 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   não menciona camada de IA/LLM. O link “Abrir um incidente de exemplo” usa o primeiro incidente
   da sessão quando existe; sem sessão ou sem incidentes, leva a /care para criar um de teste.
   “Desenvolvimento com Fireworks Nexus” não exibe nome de conta nem credencial.
+
+## rc37 — manual do usuário visual (20/12/2026, `docs/v12-user-manual`, tag `v1.2-rc37`)
+
+- **Manual em `/manual`:** a rota existe só com `VITE_V12_UX=1`; com flags 0 a v1.1 permanece
+  como antes (rota cai na home e nenhum link de manual aparece). O conteúdo em texto está em
+  `docs/MANUAL.md` e `docs/MANUAL.en.md`; os textos EN não passaram por falante nativo (HV-10).
+- **Imagens e anotações:** os 7 prints em `web/public/manual/` foram gerados por
+  `npm run manual:shots` numa sessão de teste local. O QR do modal foi substituído por um QR de
+  exemplo inválido (sem token nem link real). As anotações são SVG sobreposto com coordenadas
+  fixas por imagem; se a interface mudar, é preciso regenerar os prints e revisar as
+  coordenadas em `manualContent.ts`. Em telas pequenas, os rótulos SVG são ocultados e a lista
+  numerada abaixo do print continua legível.
+- **Tela do app Android:** não há emulador nem aparelho conectado neste ambiente; a tela do app
+  Android é uma **ilustração** declarada na legenda e na própria imagem, não uma captura real.
+- **WhatsApp 360dialog (rc37):** HTTP 429 passa a virar `FAILED` com motivo humano “limite do
+  sandbox atingido” e qualquer não 2xx nunca vira `SENT`; coberto por teste unitário com HTTP
+  mockado. O limite real de 200 mensagens do sandbox não foi exercitado e o sandbox continua
+  sendo de teste, sem garantia de entrega/SLA.

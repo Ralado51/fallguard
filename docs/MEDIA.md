@@ -289,3 +289,13 @@ Capturas do FallGuard com dados de teste (heartbeat v2 sintético; sem pessoa re
 ![Chip por tipo em 1920 px: "Celular ×2", "Relógio" e "Câmera" com nomes e pontos.](screenshots/rc36-care-1920.png)
 
 ![Chip por tipo no celular (390 px): somente os pontos.](screenshots/rc36-care-390.png)
+
+## v1.2 rc37 — manual do usuário visual (/manual, 1280 e 390 px)
+
+Capturas do manual em PT com dados de teste; as imagens internas (WebP, ≤300 KB) ficam em
+`web/public/manual/` e são regeneradas por `npm run manual:shots` (QR de exemplo inválido; sem
+token). A tela do app Android é uma ilustração declarada, não uma captura real.
+
+![Manual do usuário em 1280 px com índice, seções, diagramas e prints anotados.](screenshots/rc37-manual-1280.png)
+
+![Manual do usuário no celular (390 px) com lista numerada abaixo dos prints.](screenshots/rc37-manual-390.png)
