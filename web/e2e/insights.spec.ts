@@ -37,7 +37,7 @@ async function postVision(request: APIRequestContext, s: { session_id: string; s
   expect(r.status()).toBe(201);
 }
 
-test("rc23 navegação Diário/Insights, cabeçalho largo e chip da cuidadora sem agente", async ({ page, request }) => {
+test("rc23 navegação Diário/Insights, cabeçalho largo sem agente; linha dos agentes nos Insights", async ({ page, request }) => {
   const s = await newSession(request);
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto("/care");
@@ -49,7 +49,9 @@ test("rc23 navegação Diário/Insights, cabeçalho largo e chip da cuidadora se
   await expect(header.getByTestId("sensor-modal-open")).toContainText("Sensores");
   await expect(header.getByTestId("switch-session")).toContainText("Cuidadora (fictícia)");
   await expect(header.getByTestId("switch-session")).toContainText("filha da Dona Cleusa");
+  // Decisão rc30: o cabeçalho continua sem "agente"; a palavra passa a ser permitida nos blocos dos agentes.
   await expect(header).not.toContainText(/conversar|agente/i);
+  await expect(page.getByTestId("insights-agents-line")).toContainText("O que os agentes fizeram nesta semana");
   await header.getByTestId("switch-session").click();
   await expect(page.getByTestId("switch-session-panel")).toContainText("Trocar sessão");
   await expect(page.getByTestId("switch-session-panel")).toContainText("Pedir ajuda (teste)");
