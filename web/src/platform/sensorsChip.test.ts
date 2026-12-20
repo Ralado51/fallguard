@@ -31,10 +31,26 @@ describe("sensorsChip", () => {
       { ...base, sensor: "BARO", state: "NOT_SUPPORTED" },
     ]);
     expect(chips).toHaveLength(1);
-    expect(chips[0]).toMatchObject({ device_kind: "PHONE_ANDROID", active: true });
+    expect(chips[0]).toMatchObject({ kind: "PHONE_ANDROID", active: true, count: 1 });
+    expect(chips[0]!.devices[0]).toMatchObject({ state: "AVAILABLE", active: true, age_s: 0.2 });
   });
 
-  it("aparelho parado ou desconhecido fica inativo e NOT_SUPPORTED não ativa", () => {
+  it("agrupa por TIPO: dois celulares viram um item com contagem e ativo se qualquer um estiver ativo", () => {
+    const chips = coverageDevices([
+      { ...base, device_id: "phone-on", state: "AVAILABLE", age_s: 1 },
+      { ...base, device_id: "phone-off", state: "UNAVAILABLE", age_s: 180 },
+      { ...base, device_id: "watch-off", device_kind: "WEAR_OS", body_position: "WRIST", state: "UNAVAILABLE", age_s: 300 },
+    ]);
+    expect(chips.map((c) => c.kind)).toEqual(["PHONE_ANDROID", "WEAR_OS"]);
+    expect(chips[0]).toMatchObject({ kind: "PHONE_ANDROID", active: true, count: 2, age_s: 1 });
+    expect(chips[0]!.devices.map((d) => [d.device_id, d.active, d.state])).toEqual([
+      ["phone-on", true, "AVAILABLE"],
+      ["phone-off", false, "UNAVAILABLE"],
+    ]);
+    expect(chips[1]).toMatchObject({ kind: "WEAR_OS", active: false, count: 1, age_s: 300 });
+  });
+
+  it("tipo sem nenhum aparelho ativo fica inativo; NOT_SUPPORTED não ativa", () => {
     const chips = coverageDevices([
       { ...base, device_id: "phone-1", state: "UNAVAILABLE" },
       { ...base, device_id: "watch-1", device_kind: "WEAR_OS", body_position: "WRIST", state: "UNKNOWN" },
@@ -44,7 +60,13 @@ describe("sensorsChip", () => {
     expect(chips.every((c) => !c.active)).toBe(true);
   });
 
-  it("sem entradas não inventa aparelhos", () => {
+  it("ordena por tipo e não inventa aparelhos sem entradas", () => {
+    const chips = coverageDevices([
+      { ...base, device_id: "cam-1", device_kind: "WEBCAM", body_position: "FULL_BODY", sensor: "POSE" },
+      { ...base, device_id: "board-1", device_kind: "ESP32_C3_MPU6050", body_position: "TRUNK" },
+      { ...base, device_id: "phone-1" },
+    ]);
+    expect(chips.map((c) => c.kind)).toEqual(["PHONE_ANDROID", "ESP32_C3_MPU6050", "WEBCAM"]);
     expect(coverageDevices(null)).toEqual([]);
     expect(coverageDevices([])).toEqual([]);
   });
