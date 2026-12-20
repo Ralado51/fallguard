@@ -1,4 +1,4 @@
-/** rc23: Diário da Dona Lúcia no layout largo do painel de referência (dados reais da sessão). */
+/** rc23: Diário da Dona Cleusa no layout largo do painel de referência (dados reais da sessão). */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   acknowledgeIncident,
