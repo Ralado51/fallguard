@@ -56,6 +56,7 @@ async function openCare(page: Page, s: Session, lang?: "en") {
 }
 
 test("rc35 header: aparelho ativo mostra ícone, nome curto e ponto verde; clique abre o SensorModal", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const s = await newSession(request);
   await heartbeat(request, s, { active: true, sequence: 1 });
   await openCare(page, s);
@@ -92,10 +93,14 @@ test("rc35 header: aparelho para (SSE) → ponto cinza e selo âmbar Sem cobertu
 
   await heartbeat(request, s, { active: false, sequence: 2 });
   await expect(chip).toHaveAttribute("data-active", "false", { timeout: 10_000 });
-  const dotColor = await header
+  const dotStyle = await header
     .getByTestId("sensors-chip-dot-PHONE_ANDROID")
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(dotColor).toBe("rgb(69, 89, 94)");
+    .evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { background: cs.backgroundColor, border: cs.borderTopColor };
+    });
+  expect(dotStyle.background).toBe("rgba(0, 0, 0, 0)");
+  expect(dotStyle.border).toBe("rgb(69, 89, 94)");
   const badge = header.getByTestId("sensors-chip-no-coverage");
   await expect(badge).toBeVisible();
   await expect(badge).toHaveText("Sem cobertura");
@@ -120,7 +125,7 @@ test("rc35 header: nenhum aparelho na sessão → sem chips e selo âmbar Sem co
   await page.keyboard.press("Escape");
 });
 
-test("rc35 header 390 px: só ícones com os pontos, sem rolagem horizontal", async ({ page, request }) => {
+test("rc35 header 390 px: só os pontos, sem rolagem horizontal", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const s = await newSession(request);
   await heartbeat(request, s, { active: true, sequence: 1 });
@@ -140,7 +145,7 @@ test("rc35 header 390 px: só ícones com os pontos, sem rolagem horizontal", as
     const chip = header.getByTestId(`sensors-chip-${kind}`);
     await expect(chip).toBeVisible();
     await expect(chip).toHaveAttribute("data-active", "true");
-    await expect(chip.getByTestId(icon)).toBeVisible();
+    await expect(chip.getByTestId(icon)).toBeHidden();
     await expect(header.getByTestId(`sensors-chip-dot-${kind}`)).toBeVisible();
     await expect(header.getByTestId(`sensors-chip-name-${kind}`)).toBeHidden();
   }

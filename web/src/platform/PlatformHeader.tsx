@@ -7,8 +7,26 @@ import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import { SensorModal } from "../ui/SensorModal";
 import { formatValidUntil } from "../ui/sessionValidity";
 import { DeviceIcon } from "./DeviceIcon";
-import { humanDevice, humanSensor, stateLabel } from "./human";
-import { coverageDevices } from "./sensorsChip";
+import { humanDeviceName, stateLabel } from "./human";
+import { coverageDevices, type SensorChipDevice, type SensorDeviceStatus } from "./sensorsChip";
+
+function minutesWithoutSignal(ageS: number | null): number | null {
+  if (ageS === null || !Number.isFinite(ageS)) return null;
+  return Math.max(1, Math.round(ageS / 60));
+}
+
+function deviceTooltip(device: SensorDeviceStatus, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (device.active) return t("platform.sensors.chip.tooltip.active");
+  const minutes = minutesWithoutSignal(device.age_s);
+  return minutes === null
+    ? t("platform.sensors.chip.tooltip.unknown")
+    : t("platform.sensors.chip.tooltip.inactive", { n: minutes });
+}
+
+function chipTooltip(chip: SensorChipDevice, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (chip.count === 1) return deviceTooltip(chip.devices[0]!, t);
+  return chip.devices.map((d) => `${d.device_id}: ${deviceTooltip(d, t)}`).join("\n");
+}
 
 export function PlatformHeader({
   session,
@@ -75,11 +93,13 @@ export function PlatformHeader({
   }, [v2Coverage, cur]);
   const shortName = cur ? (cur.subject_ref.replace(/^subject-/, "").slice(0, 16) || cur.session_id.slice(-8)) : "";
   const coverage = v2Coverage === undefined ? autoCoverage : v2Coverage;
-  const devices = (coverage?.coverage ?? []).map((c) => ({
-    name: `${humanDevice(c.device_kind, t)} · ${humanSensor(c.sensor, t)}`,
-    state: stateLabel(c.state, t),
-  }));
   const chips = coverageDevices(coverage?.coverage);
+  const devices = chips.flatMap((chip) =>
+    chip.devices.map((d) => ({
+      name: `${humanDeviceName(d.device_kind, d.device_id, t)} · ${d.device_id}`,
+      state: stateLabel(d.state, t),
+    })),
+  );
   const hasActive = chips.some((c) => c.active);
   const createNew = async () => {
     setBusy(true);
@@ -99,7 +119,7 @@ export function PlatformHeader({
       <div className="border-b border-rule bg-paper px-3 py-1 text-center text-[11px] leading-4 font-semibold tracking-[0.04em] text-ink-muted" data-testid="platform-test-banner">
         {t("banner.test.short")}
       </div>
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:px-8 md:py-[14px] lg:flex-nowrap lg:gap-x-8 lg:px-16">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:px-8 md:py-[14px] lg:gap-x-8 lg:px-16 xl:flex-nowrap">
         <a href="/" className="flex shrink-0 items-center gap-2 text-[19px] leading-6 font-bold tracking-[-0.02em] text-ink" aria-label="FallGuard">
           <img src="/logo.svg" alt="" width={26} height={26} />
           <span className="flex flex-col leading-tight">
@@ -118,38 +138,49 @@ export function PlatformHeader({
             {t("platform.link.tech")}
           </a>
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
           {cur && (
             <SensorModal
               session={cur}
               devices={devices}
+              buttonClassName="fg-sensors-chip-btn"
               content={
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <span className="sr-only">{t("platform.sensors.button")}</span>
-                  {chips.map((d) => (
-                    <span
-                      key={d.key}
-                      className="inline-flex items-center gap-1.5"
-                      data-testid={`sensors-chip-${d.device_kind}`}
-                      data-device-id={d.device_id}
-                      data-active={d.active ? "true" : "false"}
-                    >
-                      <DeviceIcon kind={d.iconKind} />
-                      <span className="hidden md:inline" data-testid={`sensors-chip-name-${d.device_kind}`}>
-                        {t(d.labelKey)}
-                      </span>
+                  {chips.map((d) => {
+                    const label = d.count > 1 ? t("platform.sensors.chip.count", { device: t(d.labelKey), n: d.count }) : t(d.labelKey);
+                    const title = chipTooltip(d, t);
+                    return (
                       <span
-                        aria-hidden="true"
-                        className={`inline-block size-2 shrink-0 rounded-full ${d.active ? "bg-resolved" : "bg-ink-muted"}`}
-                        data-testid={`sensors-chip-dot-${d.device_kind}`}
-                      />
-                      <span className="sr-only">
-                        {t(d.active ? "platform.sensors.chip.active" : "platform.sensors.chip.inactive", {
-                          device: t(d.labelKey),
-                        })}
+                        key={d.kind}
+                        className={`inline-flex items-center gap-1 ${d.active ? "text-ink" : "text-ink-muted"}`}
+                        data-testid={`sensors-chip-${d.kind}`}
+                        data-active={d.active ? "true" : "false"}
+                        data-count={d.count}
+                        data-device-ids={d.devices.map((x) => x.device_id).join(",")}
+                        title={title}
+                      >
+                        <span className="fg-sensors-chip-icon" aria-hidden="true">
+                          <DeviceIcon kind={d.iconKind} />
+                        </span>
+                        <span className="fg-sensors-chip-name" data-testid={`sensors-chip-name-${d.kind}`}>
+                          {label}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`fg-sensors-chip-dot inline-block ${
+                            d.active ? "bg-resolved" : "border-[1.5px] border-ink-muted bg-transparent"
+                          }`}
+                          data-testid={`sensors-chip-dot-${d.kind}`}
+                        />
+                        <span className="sr-only">
+                          {t(d.active ? "platform.sensors.chip.active" : "platform.sensors.chip.inactive", {
+                            device: label,
+                          })}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                   {!hasActive && (
                     <span
                       className="rounded-full bg-pending-soft px-2 py-0.5 text-[12px] leading-4 font-semibold text-pending"
@@ -164,20 +195,24 @@ export function PlatformHeader({
           )}
           <div className="shrink-0"><LanguageSwitcher /></div>
           {cur && (
-            <div className="relative" data-testid="header-session">
+            <div className="relative min-w-0 shrink" data-testid="header-session">
               {showSessionInfo && <span className="sr-only">{t("nav.session.current", { name: shortName })}</span>}
               <button
                 type="button"
-                className="flex shrink-0 items-center gap-2 rounded-full border border-rule bg-white py-1 pr-3 pl-1 text-left transition-colors hover:bg-paper"
+                className="flex max-w-full min-w-0 shrink items-center gap-2 rounded-full border border-rule bg-white py-1 pr-3 pl-1 text-left transition-colors hover:bg-paper"
                 data-testid="switch-session"
                 aria-expanded={menu}
                 aria-haspopup="menu"
                 onClick={() => setMenu((v) => !v)}
               >
                 <span aria-hidden="true" className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-[14px] leading-[18px] font-semibold text-ink">C</span>
-                <span className="hidden flex-col leading-tight sm:flex">
-                  <span className="text-[14px] leading-[18px] font-medium text-ink">{t("platform.chip.caregiver_name")}</span>
-                  <span className="text-[12px] leading-4 text-ink-muted">{t("platform.chip.caregiver_relation")}</span>
+                <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+                  <span className="truncate text-[14px] leading-[18px] font-medium whitespace-nowrap text-ink" title={t("platform.chip.caregiver_name")} data-testid="switch-session-name">
+                    {t("platform.chip.caregiver_name")}
+                  </span>
+                  <span className="truncate text-[12px] leading-4 whitespace-nowrap text-ink-muted" title={t("platform.chip.caregiver_relation")} data-testid="switch-session-relation">
+                    {t("platform.chip.caregiver_relation")}
+                  </span>
                 </span>
               </button>
               {menu && (

@@ -64,3 +64,34 @@
   .fg-app button, .fg-app select, .fg-app a.fg-btn, .fg-app label.fg-btn { min-height: 44px; min-width: 44px; }
   .fg-app button { padding: 6px 10px; }
 }
+
+/* rc36: chip de Sensores do cabeçalho — mesma altura/fonte das abas e breakpoints próprios. */
+.fg-app .fg-sensors-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  flex-shrink: 0;
+  padding: calc(0.5rem - 1px) 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+.fg-app .fg-sensors-chip-btn:hover { background: var(--color-paper); }
+.fg-app .fg-sensors-chip-btn:focus-visible { outline: 2px solid var(--color-primary-strong); outline-offset: 2px; }
+.fg-sensors-chip-dot { width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; box-sizing: border-box; }
+.fg-sensors-chip-icon { display: none; align-items: center; }
+.fg-sensors-chip-name { display: none; }
+@media (min-width: 481px) { .fg-sensors-chip-icon { display: inline-flex; } }
+@media (min-width: 1440px) { .fg-sensors-chip-name { display: inline; } }
+@media (max-width: 768px) { .fg-app .fg-sensors-chip-btn { min-height: 44px; min-width: 44px; } }

@@ -276,3 +276,16 @@ Capturas do FallGuard com dados de teste (heartbeat v2 sintético; sem pessoa re
 ![Aparelhos parados: pontos cinza e selo âmbar "Sem cobertura" em 1280 px.](screenshots/rc35-care-no-coverage-1280.png)
 
 ![Aparelhos parados no celular (390 px): ícones com pontos cinza e selo âmbar "Sem cobertura".](screenshots/rc35-care-no-coverage-390.png)
+
+## v1.2 rc36 — chip de Sensores por tipo e legibilidade ativo/inativo (1280, 1440, 1920 e 390 px)
+
+Capturas do FallGuard com dados de teste (heartbeat v2 sintético; sem pessoa real): dois celulares
+(um ativo, um inativo), relógio inativo e câmera ativa.
+
+![Chip por tipo em 1280 px: ícones e pontos (Celular ativo, Relógio vazado, Câmera ativo).](screenshots/rc36-care-1280.png)
+
+![Chip por tipo em 1440 px: "Celular ×2", "Relógio" e "Câmera" com nomes e pontos.](screenshots/rc36-care-1440.png)
+
+![Chip por tipo em 1920 px: "Celular ×2", "Relógio" e "Câmera" com nomes e pontos.](screenshots/rc36-care-1920.png)
+
+![Chip por tipo no celular (390 px): somente os pontos.](screenshots/rc36-care-390.png)
