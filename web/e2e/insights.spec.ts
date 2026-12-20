@@ -51,7 +51,6 @@ test("rc23 navegação Diário/Insights, cabeçalho largo sem agente; linha dos 
   await expect(header.getByTestId("switch-session")).toContainText("filha da Dona Cleusa");
   // Decisão rc30: o cabeçalho continua sem "agente"; a palavra passa a ser permitida nos blocos dos agentes.
   await expect(header).not.toContainText(/conversar|agente/i);
-  await expect(page.getByTestId("insights-agents-line")).toContainText("O que os agentes fizeram nesta semana");
   await header.getByTestId("switch-session").click();
   await expect(page.getByTestId("switch-session-panel")).toContainText("Trocar sessão");
   await expect(page.getByTestId("switch-session-panel")).toContainText("Pedir ajuda (teste)");
@@ -63,6 +62,7 @@ test("rc23 navegação Diário/Insights, cabeçalho largo sem agente; linha dos 
   await expect(page).toHaveURL(/\/insights$/);
   await expect(page.getByRole("heading", { name: "Insights da Dona Cleusa" })).toBeVisible();
   await expect(page.getByTestId("platform-tab-insights")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("insights-agents-line")).toContainText("O que os agentes fizeram nesta semana");
   await page.getByTestId("platform-tab-panel").click();
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByRole("heading", { name: "Diário da Dona Cleusa" })).toBeVisible();
