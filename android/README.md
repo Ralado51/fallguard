@@ -5,7 +5,7 @@ aparelho tiver**, declarando `available: false` quando ausente) em foreground se
 envelope v2 congelado em `contracts/v1.2/evidence-envelope.v2.json` e envia por HTTPS com
 heartbeat e fila local idempotente.
 
-> **Status: COMPILADO E TESTES JVM EXECUTADOS em 20/12/2026 (rc32)** (ver "Build verificado em
+> **Status: COMPILADO E TESTES JVM EXECUTADOS em 20/12/2026 (rc33)** (ver "Build verificado em
 > 20/12/2026" abaixo). Nenhuma captura em aparelho físico nem execução em emulador foi feita:
 > validação em dispositivo = **HV-11** (pendente). O app **nunca** deve ser apresentado como
 > captura `LIVE` validada sem essa validação.
@@ -13,7 +13,7 @@ heartbeat e fila local idempotente.
 > Produto experimental em modo TEST. **Não é dispositivo médico.** Sem validação clínica, sem
 > alegação de prevenção, eficácia ou superioridade.
 
-## Build verificado em 20/12/2026 (rc32 — pareamento por QR e identidade visual)
+## Build verificado em 20/12/2026 (rc32/rc33 — QR, identidade visual e envio ao relógio)
 
 Ambiente: mesmo toolchain WSL2 fora do repositório (`~/.local/fg-toolchain`: Temurin JDK
 `17.0.21.1+2`, Android SDK 35, Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21).
@@ -31,14 +31,16 @@ gradle -p android assembleDebug -PfgBaseUrl=https://fallguard-v12.jjnetwork.com.
 Resultado real observado (saída do Gradle):
 
 - `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK de debug gerado em
-  `android/app/build/outputs/apk/debug/app-debug.apk` (3.255.246 bytes; `build/` é ignorado
+  `android/app/build/outputs/apk/debug/app-debug.apk` (3.258.118 bytes no rc33; `build/` é ignorado
   pelo git e **não versionado**). `BuildConfig.BASE_URL =
   "https://fallguard-v12.jjnetwork.com.br"`, `LIVE_CAPTURE = false`.
-- `testDebugUnitTest`: **OK** — **43 testes, 0 falhas, 0 erros, 0 pulados**:
+- `testDebugUnitTest`: **OK** — **47 testes, 0 falhas, 0 erros, 0 pulados** (rc33):
   `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (6), `OutboxQueueTest` (9),
-  `PairingTest` (8 — válido em `/capture.html` e `/spike.html`, host `http` recusado, payload
-  adulterado, token inválido, posição inválida, base64 quebrado/rota inválida, `device_id`
-  `android-app-<4 hex>`), `RelayInboxTest` (7), `WindowTest` (2).
+  `PairMessageTest` (4 — montagem da mensagem celular → relógio, base `http` recusada,
+  token/sessão inválidos, posição diferente de `WRIST` recusada), `PairingTest` (8 — válido em
+  `/capture.html` e `/spike.html`, host `http` recusado, payload adulterado, token inválido,
+  posição inválida, base64 quebrado/rota inválida, `device_id` `android-app-<4 hex>`),
+  `RelayInboxTest` (7), `WindowTest` (2).
 - Manifesto mesclado (`aapt2 dump badging`): label `FallGuard`, ícone adaptativo
   `@mipmap/ic_launcher`/`ic_launcher_round` com `monochrome`; permissões `INTERNET`,
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_HEALTH`, `ACTIVITY_RECOGNITION`,
@@ -47,10 +49,12 @@ Resultado real observado (saída do Gradle):
 - Dependência nova: `com.google.android.gms:play-services-code-scanner:16.1.0`
   (`GmsBarcodeScanning`, somente `Barcode.FORMAT_QR_CODE`).
 
-O que **NÃO** foi verificado no rc32:
+O que **NÃO** foi verificado no rc32/rc33:
 
 - Execução da leitura do QR em aparelho físico ou emulador (HV-11); o Google Code Scanner
   depende do Google Play Services no aparelho.
+- Envio real ao relógio pelo Data Layer (`Enviar ao relógio` → `/fallguard/pair`), que exige
+  o app Wear OS com o mesmo `applicationId`/assinatura e um relógio conectado (HV-07/HV-11).
 - Captura de print da tela do app: não há emulador nem imagem de sistema instalados no
   toolchain e `adb devices` está vazio — **nenhum PNG foi gerado**.
 
@@ -133,6 +137,7 @@ android/
     │       ├── Outbox.kt           # Backoff + OutboxQueue + OutboxCodec
     │       ├── Heartbeat.kt        # HeartbeatScheduler + payload de heartbeat v2
     │       ├── Pairing.kt          # parser/validador do QR (#pair=, https, device_id)
+    │       ├── PairMessage.kt      # mensagem celular → relógio (/fallguard/pair)
     │       └── SessionMemory.kt    # passagem do token em memória (sem Intent/arquivo)
     └── test/java/com/fallguard/mobile/core/
         ├── OutboxQueueTest.kt      # idempotência, backoff, persistência, limite
@@ -140,6 +145,7 @@ android/
         ├── ClockStateTest.kt       # SYNCED/UNSYNCED, tolerância, expiração
         ├── HeartbeatTest.kt        # cadência 2 s, payload heartbeat v2 congelado
         ├── PairingTest.kt          # QR válido/inválido, http recusado, token/posição/base64
+        ├── PairMessageTest.kt      # montagem da mensagem celular → relógio
         └── WindowTest.kt           # taxa efetiva, picos, heurística
 ```
 
@@ -192,7 +198,11 @@ reivindica LIVE sem validação física).
    `https`), `session_id`, `subject_ref`, `body_position` e `device_id` do app no formato
    `android-app-<4 hex aleatórios>` (não reutiliza `web-capture-phone`). O token vai para o
    campo mascarado **apenas em memória**.
-5. Toque em **"Iniciar coleta"** (um toque) para pedir permissões e iniciar o foreground
+5. Opcional (rc33): toque em **"Enviar ao relógio"** para mandar a sessão ao app Wear OS
+   pelo Data Layer (`/fallguard/pair`) — base URL HTTPS, `session_id`, `subject_ref`, token
+   (só em memória) e `body_position = WRIST`. O relógio precisa ter o mesmo `applicationId`
+   (`com.fallguard.mobile`) e a mesma assinatura do celular (ver `wear/README.md`).
+6. Toque em **"Iniciar coleta"** (um toque) para pedir permissões e iniciar o foreground
    service. O token é entregue ao serviço por memória do processo (`SessionMemory`), nunca
    por extra de Intent, log, Toast, arquivo ou `SharedPreferences`.
 
@@ -234,6 +244,12 @@ o Google Code Scanner do Google Play Services (o manifesto mesclado também não
 - **QR validado antes de usar**: somente HTTPS, rota `/capture.html` ou `/spike.html`, sem
   query/userinfo, e payload base64url com os mesmos regex/lista de `web/src/ui/pairing.ts`.
   QR inválido não preenche nenhum campo.
+- **Envio ao relógio (rc33)**: `PairMessage.build` valida base HTTPS, sessão, token e
+  `body_position = WRIST` antes de enviar pelo `MessageClient` no path `/fallguard/pair`; o
+  payload só existe em memória e não é logado. O app Wear OS usa o mesmo `applicationId`
+  (`com.fallguard.mobile`) e a mesma assinatura de debug (SHA-256
+  `73a39222eedf2039277cf3aa5130366d4ab8cccd6f9a823d17b969b61b5f4b16`), exigência do Data
+  Layer.
 
 - Sem localização, sem dados pessoais, sem mídia bruta; features são escalares curtos
   (máx. 32).

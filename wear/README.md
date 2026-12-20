@@ -13,8 +13,9 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 
 | Item | Status |
 |---|---|
-| Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 17/12/2026 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
-| Testes unitários JUnit (`testDebugUnitTest`) | **31 testes, 0 falhas, 0 erros, 0 pulados** em 17/12/2026 (após alinhamento ao gateway v1.2 e heartbeat congelado — ver abaixo) |
+| Compilação (`gradle -p wear assembleDebug`) | **COMPILADO** em 20/12/2026 rc33 (JDK 17 + Android SDK 34 + Gradle 8.9; ver seção abaixo) |
+| Testes unitários JUnit (`testDebugUnitTest`) | **37 testes, 0 falhas, 0 erros, 0 pulados** em 20/12/2026 rc33 (`WearPairingTest` 6 novos) |
+| Pareamento celular → relógio (`/fallguard/pair`) | **IMPLEMENTADO** (rc33): `WearPairListenerService` valida e guarda a sessão só em memória; **não validado em relógio/celular físicos** (HV-07/HV-11) |
 | Execução em emulador Wear OS | **NÃO EXECUTADO** |
 | Validação em Galaxy Watch físico (IMU, timestamps, taxa efetiva, bateria, FGS) | **PENDENTE — HV-07** (`docs/HUMAN_VALIDATION_BACKLOG.md`) |
 | Integração Health Services (evento nativo de queda) | **ESQUELETO NÃO VALIDADO** — desligada por padrão; símbolos a confirmar na versão real do Health Services em HV-07 |
@@ -23,7 +24,44 @@ alegação de prevenção, eficácia ou superioridade. Nenhuma queda humana é p
 Nada aqui foi executado em hardware real. Entradas de teste são **SINTÉTICAS** e servem só
 para lógica pura.
 
-## Build verificado em 17/12/2026
+## Build verificado em 20/12/2026 (rc33 — sessão recebida do celular)
+
+Ambiente: mesmo toolchain WSL2 fora do repositório (`~/.local/fg-toolchain`: Temurin JDK
+`17.0.21.1+2`, Android SDK 34/35, Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21).
+
+```bash
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"
+export ANDROID_SDK_ROOT="$HOME/.local/fg-toolchain/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+gradle -p wear assembleDebug testDebugUnitTest --no-daemon --console=plain
+```
+
+Resultado real observado:
+
+- `assembleDebug`: **OK** — `BUILD SUCCESSFUL`; APK de debug em
+  `wear/app/build/outputs/apk/debug/app-debug.apk` (6.968.550 bytes; `build/` ignorado pelo
+  git e **não versionado**). `BuildConfig.WEAR_ENABLED = true` no build **debug** (release
+  continua `false`); `TRANSPORT = "HTTPS_DIRECT"`.
+- `testDebugUnitTest`: **OK** — **37 testes, 0 falhas, 0 erros, 0 pulados**: os 31 anteriores
+  + `WearPairingTest` (6: payload válido do celular, `http` recusado, payload adulterado/JSON
+  quebrado, token inválido, posição inválida, `device_id` `wear-<4 hex>`).
+- `applicationId` agora é **`com.fallguard.mobile`** (o mesmo do app do celular), exigência do
+  Wear OS Data Layer. O namespace Kotlin continua `com.fallguard.wear`. Assinatura de debug
+  conferida com `apksigner verify --print-certs` nos dois APKs: mesma chave `CN=Android Debug`,
+  SHA-256 `73a39222eedf2039277cf3aa5130366d4ab8cccd6f9a823d17b969b61b5f4b16` (keystore padrão
+  `~/.android/debug.keystore`, fora do repositório).
+- Manifesto mesclado: label `FallGuard`, ícone adaptativo com `monochrome`, serviço
+  `WearPairListenerService` com `MESSAGE_RECEIVED` em `wear://*/fallguard/pair`.
+
+O que **NÃO** foi verificado no rc33:
+
+- Pareamento real celular → relógio pelo Data Layer, tela redonda, ícone e envio HTTPS/relay
+  em Galaxy Watch físico ou emulador — **HV-07 pendente**.
+- Captura de print da tela do relógio: sem emulador/dispositivo conectado, nenhum PNG foi
+  gerado.
+
+## Build verificado em 17/12/2026 (histórico)
 
 Ambiente: WSL2 Linux x86_64, toolchain instalada **fora do repositório** em
 `~/.local/fg-toolchain` pelo script `android/scripts/install_toolchain_wsl.sh` (no worktree do
@@ -127,10 +165,51 @@ O que **NÃO** foi verificado:
   `HEARTBEAT_INTERVAL_MS` = **2 s** (mesma cadência do celular), para não deixar a cobertura
   ficar stale (6 s) / unavailable (12 s) no gateway v1.2. O intervalo menor aumenta os
   wake-ups de rádio e o consumo de bateria — trade-off não medido em relógio físico (HV-07).
-- **App desligado por padrão:** `BuildConfig.WEAR_ENABLED = false` e `enabled = false` nas
-  preferências. Com a flag de build desligada, o botão da tela fica desabilitado e o serviço
-  não inicia. Para um build de desenvolvimento/HV-07, mude `WEAR_ENABLED` localmente (não
-  commite a mudança) e inicie a coleta explicitamente na tela do relógio.
+- **WEAR_ENABLED por buildType (rc33):** no build **debug**, `WEAR_ENABLED = true` — o app
+  fica pronto para receber a sessão do celular, mas **só coleta após receber a sessão e o
+  usuário tocar "Iniciar"**. No build **release**, `WEAR_ENABLED = false` (app desligado). A
+  coleta também exige `enabled = true` nas preferências locais (definido pelo toque em
+  "Iniciar").
+
+## Pareamento pelo celular (rc33)
+
+1. No celular, abra `/care` → **Sensores** → conectar celular e leia o QR no app Android
+   ("Ler QR do painel").
+2. Ainda no app Android, toque em **"Enviar ao relógio"**: o celular envia pelo Wear OS Data
+   Layer (`MessageClient`, path `/fallguard/pair`) a base URL HTTPS, `session_id`,
+   `subject_ref`, o token e `body_position = WRIST`.
+3. O relógio recebe em `WearPairListenerService`, valida com as mesmas regras do
+   `Pairing.kt` do celular (base HTTPS, regex de `session_id`/`subject_ref`/`token`, `v=1`,
+   posição `WRIST`) e guarda **somente em memória** (`WearSessionMemory`). O `device_id` do
+   relógio é `wear-<4 hex aleatórios>`.
+4. A tela redonda mostra o status: **"Aguardando o celular"** → **"Pronto"** (sessão
+   recebida) → **"Coletando"** (após tocar **"Iniciar"**), ou uma mensagem humana de erro
+   (ex.: sessão inválida recebida). **"Parar"** encerra a coleta.
+5. Se o processo do relógio morrer, a sessão em memória se perde e o status volta a
+   "Aguardando o celular" — basta reenviar do celular.
+
+**Mesmo `applicationId` e assinatura:** o Wear OS Data Layer exige o mesmo pacote e a mesma
+assinatura nos dois lados. O `applicationId` do relógio foi ajustado para
+`com.fallguard.mobile` (igual ao celular) e os dois builds de debug usam o mesmo keystore de
+debug (`~/.android/debug.keystore`, SHA-256
+`73a39222eedf2039277cf3aa5130366d4ab8cccd6f9a823d17b969b61b5f4b16`). Para builds de release,
+assine os dois APKs com a mesma chave.
+
+**Envio:** com `HTTPS_DIRECT`, o relógio envia direto para
+`https://<host-do-pareamento>/v1/v2/evidence` e `/v1/v2/coverage/heartbeat` com
+`Authorization: Bearer <token>` em memória, heartbeat de 2 s e `device_kind = WEAR_OS`. Se o
+envio direto falhar de forma retentável (ex.: sem rede), o `FallbackTransport` usa o relay via
+celular já existente (`PhoneRelayTransport` → `/fallguard/v2/envelope` e
+`/fallguard/v2/heartbeat` → `WearRelayListenerService` no app Android). Com `VIA_PHONE` o
+relay é usado direto.
+
+**Token:** nunca vai para log, Toast, arquivo ou `SharedPreferences` em nenhum dos dois apps;
+vive só em memória (`SessionMemory` no celular; `WearSessionMemory` no relógio).
+
+**Tela e ícone:** tela redonda com o logo FallGuard (escudo com linha de pulso, mesmo vector
+drawable do celular), nome "FallGuard", aviso "Protótipo experimental · não aciona
+emergência", status e botões Iniciar/Parar. Ícone adaptativo com o mesmo logo, fundo `#052B2E`
+e monocromático.
 
 ## Limites de bateria e segundo plano (Wear OS)
 
@@ -203,12 +282,14 @@ wear/
         ├── main/AndroidManifest.xml
         ├── main/res/values/strings.xml
         ├── main/java/com/fallguard/wear/
-        │   ├── MainActivity.kt                 (tela mínima iniciar/parar)
-        │   ├── WearConfig.kt                   (preferências locais; app desligado por padrão)
+        │   ├── MainActivity.kt                 (tela redonda: logo, status, Iniciar/Parar)
+        │   ├── WearConfig.kt                   (flags/transporte; sessão NÃO fica aqui)
         │   ├── core/                           (lógica pura, testável em JVM)
         │   │   ├── Envelope.kt                 (modelo + EnvelopeBuilder v2)
         │   │   ├── EnvelopeValidator.kt        (subconjunto do contrato v2)
         │   │   ├── Json.kt / Iso8601
+        │   │   ├── WearPairing.kt              (valida /fallguard/pair e gera device_id wear-xxxx)
+        │   │   ├── WearSessionMemory.kt        (sessão/token só em memória)
         │   │   ├── ClockState.kt               (ClockTracker → clock_state/clock_sync)
         │   │   ├── Backoff.kt
         │   │   ├── LocalQueue.kt               (idempotente por session_id|event_id)
@@ -218,9 +299,9 @@ wear/
         │   │   └── RateTracker.kt              (taxa efetiva Hz)
         │   ├── sensor/WearSensorCollector.kt   (SensorManager)
         │   ├── health/                         (interface + esqueleto Health Services)
-        │   ├── transport/                      (HTTPS_DIRECT, VIA_PHONE, factory)
+        │   ├── transport/                      (HTTPS_DIRECT com Bearer, VIA_PHONE, FallbackTransport, factory)
         │   ├── sync/QueueSender.kt             (drenagem + backoff + heartbeat)
-        │   └── service/WearCollectorService.kt (foreground service dataSync)
+        │   └── service/                        (WearCollectorService dataSync + WearPairListenerService)
         └── test/java/com/fallguard/wear/core/  (JUnit: envelope, fila, rótulo, clock_state, backoff, heurística, taxa)
 ```
 
@@ -256,19 +337,32 @@ gradle :app:assembleDebug --no-daemon
 2. Instale: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 3. Abra o app no emulador. O app está desligado por padrão (`WEAR_ENABLED=false`).
 
-### Galaxy Watch físico
+### Galaxy Watch físico — depuração sem fio (adb pair/connect/install)
 
 1. Ativar Opções do desenvolvedor e Depuração ADB sem fio no relógio (Configurações →
-   Sobre → Informações do software → toque em Versão do software).
-2. `adb pair <ip>:<porta>` e `adb connect <ip>:<porta>`.
-3. `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
-4. Para coletar de verdade num build de desenvolvimento/HV-07, ajuste localmente
-   `buildConfigField("boolean", "WEAR_ENABLED", "true")` em `app/build.gradle.kts` (não
-   commite), configure `EVIDENCE_URL`/`HEARTBEAT_URL` para o servidor de teste com TLS válido
-   e toque em "Iniciar coleta". Use apenas sessões de demonstração; nunca commite dados reais.
+   Sobre → Informações do software → toque em Versão do software; depois em Depuração ADB
+   sem fio). O relógio e o computador precisam estar na mesma rede Wi-Fi.
+2. No relógio, toque em "Parear com novo dispositivo" e anote o IP, a porta de pareamento e o
+   código de 6 dígitos.
+3. No computador:
+   ```bash
+   export PATH="$HOME/.local/fg-toolchain/sdk/platform-tools:$PATH"
+   adb pair <ip-do-relogio>:<porta-de-pareamento>     # informe o código de 6 dígitos
+   adb connect <ip-do-relogio>:<porta-de-conexao>     # porta de depuração sem fio
+   adb devices                                         # deve listar o relógio
+   adb -s <ip-do-relogio>:<porta> install -r wear/app/build/outputs/apk/debug/app-debug.apk
+   ```
+   (Se houver celular e relógio conectados ao mesmo `adb`, use `-s` para escolher o relógio.)
+4. O APK de debug já sai com `WEAR_ENABLED = true`. Instale também o APK do celular
+   (`android/app/build/outputs/apk/debug/app-debug.apk`), leia o QR no celular e toque em
+   "Enviar ao relógio". No relógio, o status vai para "Pronto"; toque em "Iniciar" para
+   coletar. Use apenas sessões de demonstração; nunca commite dados reais.
+5. Para builds de release, assine celular e relógio com a mesma chave e mantenha o
+   `applicationId` `com.fallguard.mobile` nos dois.
 
-Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer nos paths
-`/fallguard/v2/envelope` e `/fallguard/v2/heartbeat` (fora do escopo deste módulo).
+Para `VIA_PHONE` (ou como fallback automático do `HTTPS_DIRECT` sem rede), o app do celular
+escuta os paths `/fallguard/v2/envelope` e `/fallguard/v2/heartbeat` no
+`WearRelayListenerService` (já existente no `android/`).
 
 ## Testes unitários (JUnit, lógica pura)
 
@@ -282,17 +376,22 @@ Para `VIA_PHONE`, o app do celular precisa implementar o listener do Data Layer 
   `fallguard_algorithm = false`, `detector_version` de relógio, impossibilidade de sobrescrever
   o rótulo.
 - `ClockStateTest` — `UNSYNCED`/`SYNCED`/`UNKNOWN`, expiração, offset, `observed_at`.
+- `WearPairingTest` (rc33) — payload recebido do celular válido, base `http` recusada,
+  payload adulterado/JSON quebrado, token inválido, posição inválida e `device_id`
+  `wear-<4 hex>`.
 - `BackoffTest`, `ImuFallHeuristicTest` (fixtures SINTÉTICAS), `RateTrackerTest`.
 
-**Estes testes foram executados em 17/12/2026** (JDK 17 + Gradle 8.9): 31 testes, 0 falhas
-(ver "Build verificado em 17/12/2026"). Fixtures sintéticas de teste não comprovam detecção em
-pessoas.
+**Estes testes foram executados em 20/12/2026 (rc33)** (JDK 17 + Gradle 8.9): 37 testes, 0
+falhas (ver "Build verificado em 20/12/2026"). Fixtures sintéticas de teste não comprovam
+detecção em pessoas.
 
 ## Pendência de validação humana — HV-07 (física)
 
 Pendente no `docs/HUMAN_VALIDATION_BACKLOG.md` (HV-07): sessão supervisionada em Galaxy Watch
 real para medir taxa efetiva de amostragem, timestamps/`clock_state`, comportamento do
 foreground service em segundo plano/Doze, consumo de bateria, TLS contra o backend de teste e
-(eventualmente) o evento nativo de queda do Health Services. Nenhuma métrica de bateria,
+(eventualmente) o evento nativo de queda do Health Services. No rc33, inclui o pareamento
+real celular → relógio pelo Data Layer (mesmo `applicationId`/assinatura), a tela redonda com
+logo/status e o envio direto com fallback pelo relay do celular. Nenhuma métrica de bateria,
 desempenho ou detecção foi medida até aqui. Sem prints, vídeos, chaves ou dados pessoais no
 repositório.
