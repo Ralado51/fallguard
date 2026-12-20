@@ -104,6 +104,31 @@ def test_d360_failure_and_timeout_have_human_reason_without_key():
     assert res_t.status == "FAILED" and "tempo esgotado" in res_t.reason and "chave-secreta" not in res_t.reason
 
 
+def test_d360_429_is_failed_with_sandbox_limit_reason_and_never_sent():
+    msg = DeliveryMessage("inc-1", "s", "Pedido de ajuda", (), FIXED_UTC, "/incidents/inc-1")
+    for body in (
+        {"meta": {"code": 429, "message": "Too many requests"}},
+        {},
+    ):
+        adapter = WhatsAppD360SandboxAdapter(
+            recipients=[("5511999991234", "chave-secreta")],
+            http_post=HTTPRecorder(429, body),
+        )
+        res = adapter.send("5511999991234", msg)
+        assert res.status == "FAILED"
+        assert res.reason == "limite do sandbox atingido"
+        assert "chave-secreta" not in (res.reason or "")
+    # Qualquer outra resposta não 2xx também é FAILED, nunca SENT.
+    for status in (400, 401, 403, 500, 503):
+        adapter = WhatsAppD360SandboxAdapter(
+            recipients=[("5511999991234", "chave-secreta")],
+            http_post=HTTPRecorder(status, {"meta": {"code": status, "message": "erro"}}),
+        )
+        res = adapter.send("5511999991234", msg)
+        assert res.status == "FAILED", f"HTTP {status} não pode virar SENT"
+        assert res.reason and "360dialog sandbox" in res.reason and str(status) in res.reason
+
+
 def test_missing_key_or_recipients_falls_back_to_simulated(caplog):
     with caplog.at_level(logging.WARNING):
         cfg = load_config({"FG_NOTIFY_WHATSAPP_D360": "1"})
