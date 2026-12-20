@@ -68,6 +68,9 @@ export function PlatformHeader({
           <a href="/insights" className={tabClass(active === "insights")} aria-current={active === "insights" ? "page" : undefined} data-testid="platform-tab-insights">
             {t("platform.tab.insights")}
           </a>
+          <a href="/technology" className="rounded-full px-3.5 py-2 text-[15px] leading-5 font-medium text-ink-muted transition-colors hover:text-ink" data-testid="platform-link-technology">
+            {t("platform.link.tech")}
+          </a>
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
           {cur && (
