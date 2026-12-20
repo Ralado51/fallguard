@@ -2,6 +2,7 @@
 import { useI18n } from "../i18n/useI18n";
 
 const REPO = "https://github.com/Ralado51/fallguard";
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
 
 export function SiteFooter() {
   const { t } = useI18n();
@@ -21,6 +22,14 @@ export function SiteFooter() {
         <a className="fg-link" href={REPO} rel="noopener noreferrer">
           {t("footer.repo")}
         </a>
+        {V12_UX && (
+          <>
+            {" "}·{" "}
+            <a className="fg-link" href="/manual" data-testid="site-footer-manual">
+              {t("footer.manual")}
+            </a>
+          </>
+        )}
       </p>
     </footer>
   );

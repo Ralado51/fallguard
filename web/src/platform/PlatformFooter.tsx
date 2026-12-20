@@ -12,6 +12,7 @@ export function PlatformFooter() {
           <span>{t("platform.footer.tech")}:</span>
           {!V12_UX && <a className="underline underline-offset-4" href="/monitor">{t("nav.monitor")}</a>}
           <a className="underline underline-offset-4" href="/benchmark">{t("nav.benchmark")}</a>
+          {V12_UX && <a className="underline underline-offset-4" href="/manual" data-testid="platform-footer-manual">{t("platform.footer.manual")}</a>}
           {!V12_UX && <a className="underline underline-offset-4" href="/demo">{t("nav.demo")}</a>}
         </p>
       </div>

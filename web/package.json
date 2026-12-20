@@ -13,7 +13,8 @@
     "prebuild": "npm run assets",
     "test": "vitest run",
     "e2e": "playwright test",
-    "fixtures": "node scripts/ensure-fixtures.mjs"
+    "fixtures": "node scripts/ensure-fixtures.mjs",
+    "manual:shots": "node scripts/manual-shots.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",

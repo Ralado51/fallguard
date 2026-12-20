@@ -11,8 +11,8 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   }, [SESSION_KEY, JSON.stringify(s), lang === "en" ? "en" : "pt-BR"] as const);
   await page.goto("/care");
   const L = lang === "en"
-    ? { title: "Ms. Cleusa's Diary", helpTitle: "Ms. Cleusa asked for help (test)", ack: "I saw the alert", acked: "Alert acknowledged", resolveOpen: "Resolved", resolve: "Record resolution", resolved: "Resolved", footer: "Prototype · test data · does not replace 192.", person: "fictitious person" }
-    : { title: "Diário da Dona Cleusa", helpTitle: "Dona Cleusa pediu ajuda (teste)", ack: "Vi o alerta", acked: "Alerta reconhecido", resolveOpen: "Resolvido", resolve: "Registrar resolução", resolved: "Resolvido", footer: "Protótipo · dados de teste · não substitui o 192.", person: "pessoa fictícia" };
+    ? { title: "Ms. Cleusa's Diary", helpTitle: "Ms. Cleusa asked for help (test)", ack: "I saw the alert", acked: "Alert acknowledged", resolveOpen: "Resolved", resolve: "Record resolution", resolved: "Resolved", footer: "Prototype · test data · does not replace 192.", person: "team test data" }
+    : { title: "Diário da Dona Cleusa", helpTitle: "Dona Cleusa pediu ajuda (teste)", ack: "Vi o alerta", acked: "Alerta reconhecido", resolveOpen: "Resolvido", resolve: "Registrar resolução", resolved: "Resolvido", footer: "Protótipo · dados de teste · não substitui o 192.", person: "dados de testes da equipe" };
   await expect(page.getByRole("heading", { name: L.title })).toBeVisible();
   await expect(page.getByTestId("platform-person-note")).toHaveText(L.person);
   await expect(page.getByTestId("platform-header")).toBeVisible();

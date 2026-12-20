@@ -88,6 +88,7 @@ export function LandingPage() {
               <p className="flex flex-wrap gap-x-3 gap-y-1">
                 <a className="underline underline-offset-4" href="/benchmark">{t("nav.benchmark")}</a>
                 <a className="underline underline-offset-4" href="/spike.html">{t("home.links.spike")}</a>
+                <a className="underline underline-offset-4" href="/manual" data-testid="landing-footer-manual">{t("landing.footer.manual")}</a>
               </p>
             </section>
             <p>{t("landing.footer.images")}</p>

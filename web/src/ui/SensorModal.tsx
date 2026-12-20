@@ -7,6 +7,8 @@ import { buildCameraPairingLink, buildPairingLink } from "./pairing";
 import { normalizePublicOrigin } from "./publicOrigin";
 import { formatValidUntil } from "./sessionValidity";
 
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
+
 export function SensorModal({
   session,
   label,
@@ -158,6 +160,13 @@ export function SensorModal({
               <li>{t("sensor.modal.step2")}</li>
               <li>{t("sensor.modal.step3")}</li>
             </ol>
+            {V12_UX && (
+              <p style={{ margin: "4px 0 8px" }}>
+                <a className="underline underline-offset-4" href="/manual" data-testid="sensor-modal-manual-link">
+                  {t("sensor.modal.manual")}
+                </a>
+              </p>
+            )}
             <div
               data-testid="sensor-modal-qr"
               role="img"

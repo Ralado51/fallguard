@@ -52,6 +52,11 @@ const PT: Record<string, { title: string; description: string }> = {
     description:
       "Benchmark reprodutível com cenários SYNTHETIC autorais, denominadores e limitações — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
   },
+  "/manual": {
+    title: "Manual do usuário — FallGuard (modo de teste)",
+    description:
+      "Manual visual do FallGuard: começar, conectar aparelhos, ler o painel, incidentes, avisos e problemas comuns — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
+  },
   incident: {
     title: "Incidente — FallGuard (modo de teste)",
     description:
@@ -90,6 +95,11 @@ const EN: Record<string, { title: string; description: string }> = {
     description:
       "Reproducible benchmark with original SYNTHETIC scenarios, denominators and limitations — experimental prototype · test mode · not a medical device · does not prevent falls.",
   },
+  "/manual": {
+    title: "User manual — FallGuard (test mode)",
+    description:
+      "FallGuard visual manual: getting started, connecting devices, reading the dashboard, incidents, notices and common problems — experimental prototype · test mode · not a medical device · does not prevent falls.",
+  },
   incident: {
     title: "Incident — FallGuard (test mode)",
     description:
@@ -104,6 +114,7 @@ export function routeKey(path: string): string {
   if (clean === "/monitor") return "/monitor";
   if (clean === "/benchmark") return "/benchmark";
   if (clean === "/technology") return "/technology";
+  if (clean === "/manual") return "/manual";
   if (/^\/incidents\/[^/]+$/.test(clean)) return "incident";
   if (clean === "/") return "/";
   return "/";
