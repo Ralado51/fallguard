@@ -11,8 +11,8 @@ async function journey(page: import("@playwright/test").Page, request: import("@
   }, [SESSION_KEY, JSON.stringify(s), lang === "en" ? "en" : "pt-BR"] as const);
   await page.goto("/care");
   const L = lang === "en"
-    ? { title: "Dona Lúcia's Diary", helpTitle: "Dona Lúcia asked for help (test)", ack: "I saw the alert", acked: "Alert acknowledged", resolveOpen: "Resolved", resolve: "Record resolution", resolved: "Resolved", footer: "Prototype · test data · does not replace 192.", person: "fictitious person" }
-    : { title: "Diário da Dona Lúcia", helpTitle: "Dona Lúcia pediu ajuda (teste)", ack: "Vi o alerta", acked: "Alerta reconhecido", resolveOpen: "Resolvido", resolve: "Registrar resolução", resolved: "Resolvido", footer: "Protótipo · dados de teste · não substitui o 192.", person: "pessoa fictícia" };
+    ? { title: "Ms. Cleusa's Diary", helpTitle: "Ms. Cleusa asked for help (test)", ack: "I saw the alert", acked: "Alert acknowledged", resolveOpen: "Resolved", resolve: "Record resolution", resolved: "Resolved", footer: "Prototype · test data · does not replace 192.", person: "fictitious person" }
+    : { title: "Diário da Dona Cleusa", helpTitle: "Dona Cleusa pediu ajuda (teste)", ack: "Vi o alerta", acked: "Alerta reconhecido", resolveOpen: "Resolvido", resolve: "Registrar resolução", resolved: "Resolvido", footer: "Protótipo · dados de teste · não substitui o 192.", person: "pessoa fictícia" };
   await expect(page.getByRole("heading", { name: L.title })).toBeVisible();
   await expect(page.getByTestId("platform-person-note")).toHaveText(L.person);
   await expect(page.getByTestId("platform-header")).toBeVisible();
@@ -158,7 +158,7 @@ test("rc21 /care: detalhes do aviso abaixo dos botões, plural PT/EN e regra de 
   // 2 pedidos → plural no cartão do dia e na semana (PT) e em EN (segundo pedido pelo menu).
   await page.getByTestId("switch-session").click();
   await page.getByTestId("menu-manual-help").click();
-  await expect(page.getByTestId("active-alert")).toContainText("Dona Lúcia pediu ajuda (teste)");
+  await expect(page.getByTestId("active-alert")).toContainText("Dona Cleusa pediu ajuda (teste)");
   // (o segundo pedido cria outro incidente; o cartão do dia passa a 2)
   await expect(page.getByTestId("diary-entry")).toHaveCount(2);
   await expect(dayCard).toContainText("alertas");

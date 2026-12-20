@@ -17,7 +17,7 @@ test("rc24 /incidents/{id}: título humano, ações, linha do tempo humana e té
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [SESSION_KEY, JSON.stringify(s)] as const);
   await page.goto(`/incidents/${inc.incident_id}`);
 
-  await expect(page.getByTestId("incident-human-title")).toHaveText("Dona Lúcia pediu ajuda (teste)");
+  await expect(page.getByTestId("incident-human-title")).toHaveText("Dona Cleusa pediu ajuda (teste)");
   await expect(page.getByTestId("incident-human-meta")).toContainText("Fonte: Pedido manual");
   await expect(page.getByTestId("incident-human-meta")).toContainText(/\d{2}:\d{2}/);
   await expect(page.getByTestId("incident-cycle")).toContainText("Recebido");

@@ -48,7 +48,7 @@ test("rc23 navegação Diário/Insights, cabeçalho largo e chip da cuidadora se
   await expect(header.getByTestId("platform-tab-panel")).toHaveAttribute("aria-current", "page");
   await expect(header.getByTestId("sensor-modal-open")).toContainText("Sensores");
   await expect(header.getByTestId("switch-session")).toContainText("Cuidadora (fictícia)");
-  await expect(header.getByTestId("switch-session")).toContainText("filha da Dona Lúcia");
+  await expect(header.getByTestId("switch-session")).toContainText("filha da Dona Cleusa");
   await expect(header).not.toContainText(/conversar|agente/i);
   await header.getByTestId("switch-session").click();
   await expect(page.getByTestId("switch-session-panel")).toContainText("Trocar sessão");
@@ -59,11 +59,11 @@ test("rc23 navegação Diário/Insights, cabeçalho largo e chip da cuidadora se
   // Diário → Insights → Diário
   await header.getByTestId("platform-tab-insights").click();
   await expect(page).toHaveURL(/\/insights$/);
-  await expect(page.getByRole("heading", { name: "Insights da Dona Lúcia" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Insights da Dona Cleusa" })).toBeVisible();
   await expect(page.getByTestId("platform-tab-insights")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("platform-tab-panel").click();
   await expect(page).toHaveURL(/\/care$/);
-  await expect(page.getByRole("heading", { name: "Diário da Dona Lúcia" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Diário da Dona Cleusa" })).toBeVisible();
   await expect(page.getByTestId("care-simulate-phone")).toBeVisible();
 });
 
