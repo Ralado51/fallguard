@@ -5,15 +5,56 @@ aparelho tiver**, declarando `available: false` quando ausente) em foreground se
 envelope v2 congelado em `contracts/v1.2/evidence-envelope.v2.json` e envia por HTTPS com
 heartbeat e fila local idempotente.
 
-> **Status: COMPILADO E TESTES JVM EXECUTADOS em 17/12/2026** (ver "Build verificado em
-> 17/12/2026" abaixo). Nenhuma captura em aparelho físico nem execução em emulador foi feita:
+> **Status: COMPILADO E TESTES JVM EXECUTADOS em 20/12/2026 (rc32)** (ver "Build verificado em
+> 20/12/2026" abaixo). Nenhuma captura em aparelho físico nem execução em emulador foi feita:
 > validação em dispositivo = **HV-11** (pendente). O app **nunca** deve ser apresentado como
 > captura `LIVE` validada sem essa validação.
 >
 > Produto experimental em modo TEST. **Não é dispositivo médico.** Sem validação clínica, sem
 > alegação de prevenção, eficácia ou superioridade.
 
-## Build verificado em 17/12/2026
+## Build verificado em 20/12/2026 (rc32 — pareamento por QR e identidade visual)
+
+Ambiente: mesmo toolchain WSL2 fora do repositório (`~/.local/fg-toolchain`: Temurin JDK
+`17.0.21.1+2`, Android SDK 35, Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21).
+
+Comandos exatos (a partir da raiz do worktree):
+
+```bash
+export JAVA_HOME="$HOME/.local/fg-toolchain/jdk"
+export ANDROID_HOME="$HOME/.local/fg-toolchain/sdk"
+export ANDROID_SDK_ROOT="$HOME/.local/fg-toolchain/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$HOME/.local/fg-toolchain/gradle/gradle-8.9/bin:$PATH"
+gradle -p android assembleDebug -PfgBaseUrl=https://fallguard-v12.jjnetwork.com.br testDebugUnitTest --no-daemon --console=plain
+```
+
+Resultado real observado (saída do Gradle):
+
+- `assembleDebug`: **OK** — `BUILD SUCCESSFUL` (exit 0); APK de debug gerado em
+  `android/app/build/outputs/apk/debug/app-debug.apk` (3.255.246 bytes; `build/` é ignorado
+  pelo git e **não versionado**). `BuildConfig.BASE_URL =
+  "https://fallguard-v12.jjnetwork.com.br"`, `LIVE_CAPTURE = false`.
+- `testDebugUnitTest`: **OK** — **43 testes, 0 falhas, 0 erros, 0 pulados**:
+  `ClockStateTest` (5), `EnvelopeBuilderTest` (6), `HeartbeatTest` (6), `OutboxQueueTest` (9),
+  `PairingTest` (8 — válido em `/capture.html` e `/spike.html`, host `http` recusado, payload
+  adulterado, token inválido, posição inválida, base64 quebrado/rota inválida, `device_id`
+  `android-app-<4 hex>`), `RelayInboxTest` (7), `WindowTest` (2).
+- Manifesto mesclado (`aapt2 dump badging`): label `FallGuard`, ícone adaptativo
+  `@mipmap/ic_launcher`/`ic_launcher_round` com `monochrome`; permissões `INTERNET`,
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_HEALTH`, `ACTIVITY_RECOGNITION`,
+  `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE` (trazida pela biblioteca GMS) e a permissão
+  interna `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. **Sem `CAMERA`.**
+- Dependência nova: `com.google.android.gms:play-services-code-scanner:16.1.0`
+  (`GmsBarcodeScanning`, somente `Barcode.FORMAT_QR_CODE`).
+
+O que **NÃO** foi verificado no rc32:
+
+- Execução da leitura do QR em aparelho físico ou emulador (HV-11); o Google Code Scanner
+  depende do Google Play Services no aparelho.
+- Captura de print da tela do app: não há emulador nem imagem de sistema instalados no
+  toolchain e `adb devices` está vazio — **nenhum PNG foi gerado**.
+
+## Build verificado em 17/12/2026 (histórico)
 
 Ambiente: WSL2 Linux x86_64, toolchain instalada **fora do repositório** em
 `~/.local/fg-toolchain` por `android/scripts/install_toolchain_wsl.sh`:
@@ -74,10 +115,13 @@ android/
 ├── app/proguard-rules.pro
 └── app/src/
     ├── main/AndroidManifest.xml
-    ├── main/res/values/strings.xml
+    ├── main/res/values/strings.xml # nome do app: FallGuard
+    ├── main/res/values/colors.xml  # cores da plataforma (#052B2E, #8FF7EC...)
+    ├── main/res/drawable/          # ic_fg_logo, ic_launcher_foreground, ic_launcher_monochrome
+    ├── main/res/mipmap-anydpi-v26/ # ícone adaptativo (foreground + background + monochrome)
     ├── main/java/com/fallguard/mobile/
     │   ├── AppConfig.kt            # BASE_URL/LIVE_CAPTURE via build; caminhos e cadências
-    │   ├── MainActivity.kt         # UI mínima; coleta só por ação manual
+    │   ├── MainActivity.kt         # UI; QR do painel, link colado ou digitação manual
     │   ├── CaptureService.kt       # foreground service: sensores, janelas, heartbeat, fila
     │   ├── net/HttpSender.kt       # HTTPS apenas, sem redirect, Bearer em memória
     │   ├── storage/FileOutboxStore.kt
@@ -87,12 +131,15 @@ android/
     │       ├── Envelope.kt         # EnvelopeBuilder + validação do contrato v2
     │       ├── Window.kt           # WindowAccumulator + heurística de impacto
     │       ├── Outbox.kt           # Backoff + OutboxQueue + OutboxCodec
-    │       └── Heartbeat.kt        # HeartbeatScheduler + payload de heartbeat v2
+    │       ├── Heartbeat.kt        # HeartbeatScheduler + payload de heartbeat v2
+    │       ├── Pairing.kt          # parser/validador do QR (#pair=, https, device_id)
+    │       └── SessionMemory.kt    # passagem do token em memória (sem Intent/arquivo)
     └── test/java/com/fallguard/mobile/core/
         ├── OutboxQueueTest.kt      # idempotência, backoff, persistência, limite
         ├── EnvelopeBuilderTest.kt  # golden fixture, refs/rule_version, validação
         ├── ClockStateTest.kt       # SYNCED/UNSYNCED, tolerância, expiração
         ├── HeartbeatTest.kt        # cadência 2 s, payload heartbeat v2 congelado
+        ├── PairingTest.kt          # QR válido/inválido, http recusado, token/posição/base64
         └── WindowTest.kt           # taxa efetiva, picos, heurística
 ```
 
@@ -131,6 +178,30 @@ reivindica LIVE sem validação física).
 
 ## Uso
 
+### Pareamento pelo QR do painel (rc32)
+
+1. No painel, abra `/care` → **Sensores** → **conectar celular** e mostre o QR na tela.
+2. No app, toque no botão principal **"Ler QR do painel"** (Google Code Scanner; somente
+   `QR_CODE`; **não** pede permissão `CAMERA`).
+3. O app aceita somente `https://<host>/capture.html#pair=<payload>` ou
+   `https://<host>/spike.html#pair=<payload>`, com o mesmo contrato de
+   `web/src/ui/pairing.ts` (base64url, `v=1`, `session_id`/`subject_ref`/`token` validados por
+   regex, `body_position` da lista fixa, `POCKET` como padrão). Host `http` ou qualquer QR
+   inválido mostra mensagem humana e **não preenche nada**.
+4. Com o QR válido, os campos são preenchidos: Base URL = esquema + host do QR (exige
+   `https`), `session_id`, `subject_ref`, `body_position` e `device_id` do app no formato
+   `android-app-<4 hex aleatórios>` (não reutiliza `web-capture-phone`). O token vai para o
+   campo mascarado **apenas em memória**.
+5. Toque em **"Iniciar coleta"** (um toque) para pedir permissões e iniciar o foreground
+   service. O token é entregue ao serviço por memória do processo (`SessionMemory`), nunca
+   por extra de Intent, log, Toast, arquivo ou `SharedPreferences`.
+
+Alternativas mantidas: o campo **"Colar link do QR"** + botão **"Usar link"** (mesma
+validação) e a digitação manual de Base URL, token, `session_id`, `subject_ref`, `device_id`
+e `body_position`.
+
+### Digitação manual
+
 1. Obtenha uma sessão de demonstração no backend (`POST /v1/demo/sessions`) e copie o token de
    sessão, `session_id` e `subject_ref`.
 2. Abra o app, informe Base URL HTTPS, token (fica só em memória), `session_id`,
@@ -148,18 +219,37 @@ reivindica LIVE sem validação física).
 | `POST_NOTIFICATIONS` | notificação persistente do foreground service (Android 13+), solicitada em runtime |
 
 `BODY_SENSORS` **não** é declarada: acelerômetro, giroscópio e barômetro não a exigem (ela só
-seria necessária para frequência cardíaca). `usesCleartextTraffic="false"`.
+seria necessária para frequência cardíaca). `CAMERA` **não** é declarada: a leitura do QR usa
+o Google Code Scanner do Google Play Services (o manifesto mesclado também não contém
+`CAMERA`; a biblioteca adiciona apenas `ACCESS_NETWORK_STATE`). `usesCleartextTraffic="false"`.
 
 ## Segurança e privacidade
 
 - **Somente HTTPS**: `HttpSender` recusa URL que não comece com `https://` e não segue
   redirecionamentos; o manifesto bloqueia cleartext.
-- **Nenhuma chave no app**: o token de sessão é digitado em runtime, mantido apenas em memória
-  durante o serviço, nunca versionado, persistido ou logado. O backend emite o token
-  (`Authorization: Bearer <token>`); não há API key/segredo embutido.
+- **Nenhuma chave no app**: o token de sessão vem do QR (ou é digitado) em runtime, fica
+  apenas em memória do processo (campo mascarado → `SessionMemory` → campo do serviço) e
+  nunca vai para log, Toast, arquivo, `SharedPreferences` ou extra de Intent. O backend emite
+  o token (`Authorization: Bearer <token>`); não há API key/segredo embutido.
+- **QR validado antes de usar**: somente HTTPS, rota `/capture.html` ou `/spike.html`, sem
+  query/userinfo, e payload base64url com os mesmos regex/lista de `web/src/ui/pairing.ts`.
+  QR inválido não preenche nenhum campo.
+
 - Sem localização, sem dados pessoais, sem mídia bruta; features são escalares curtos
   (máx. 32).
 - Outbox persistida apenas no diretório privado do app (`filesDir/outbox.txt`).
+
+## Identidade visual (rc32)
+
+- Nome do app: **FallGuard** (`strings.xml`, label do launcher).
+- Ícone do launcher: ícone adaptativo Android com o logo FallGuard (escudo com linha de
+  pulso) convertido em vector drawable a partir de `web/public/logo-light.svg`
+  (`ic_launcher_foreground`), fundo `#052B2E` (verde-escuro da plataforma) e ícone
+  monocromático `ic_launcher_monochrome` para Android 13+. Sem PNG externo nem imagem de
+  terceiros.
+- Tela principal: cabeçalho verde-escuro com o logo + "FallGuard" em verde-menta e o aviso
+  fixo **"Protótipo experimental · não aciona emergência"**; corpo em `#F2F6F7`; botão
+  principal **"Ler QR do painel"** em verde-menta `#8FF7EC` com texto `#052B2E`.
 
 ## Comportamento da fila e do envio
 
@@ -193,8 +283,10 @@ Caminhos em `AppConfig.kt`, alinhados ao gateway v1.2 (`backend/app/gateway_v2.p
 
 ## Limitações conhecidas
 
-- **Compilado (debug) e testes JVM passando** em 17/12/2026, mas **não testado em aparelho**
-  nem emulador (HV-11 pendente).
+- **Compilado (debug) e testes JVM passando** em 20/12/2026 (rc32), mas **não testado em
+  aparelho** nem emulador (HV-11 pendente). A leitura do QR pelo Google Code Scanner, o
+  preenchimento automático dos campos, o ícone adaptativo e a tela do app só serão vistos em
+  aparelho/emulador real; não havia emulador nem dispositivo conectado para gerar print.
 - Android limita coleta em segundo plano: o serviço depende de foreground service ativo e de
   permissões concedidas pelo usuário; OEMs podem encerrar o serviço (bateria/otimizações).
 - Barômetro é opcional e declarado `available: false` quando ausente; escadas não são
@@ -207,7 +299,10 @@ Caminhos em `AppConfig.kt`, alinhados ao gateway v1.2 (`backend/app/gateway_v2.p
 
 ## Pendência de validação humana
 
-- **HV-11 — celular físico (Galaxy)**: instalar APK de debug, conceder permissões, coletar com
-  o app em bolso/ mão, confirmar entrega do envelope v2 e heartbeat ao gateway v1.2, idempotência
-  em reenvio após queda de rede e persistência da fila após reinício. Somente depois disso
-  considerar `-PfgLiveCapture=true` e rotular captura como `LIVE`.
+- **HV-11 — celular físico (Galaxy)**: instalar APK de debug, parear lendo o QR de `/care` →
+  Sensores → conectar celular (Google Code Scanner; conferir preenchimento automático e
+  `device_id` `android-app-<4 hex>`, além do aviso de QR inválido), conferir ícone/nome/tela
+  do app, conceder permissões, coletar com o app em bolso/mão, confirmar entrega do envelope
+  v2 e heartbeat ao gateway v1.2, idempotência em reenvio após queda de rede e persistência
+  da fila após reinício. Somente depois disso considerar `-PfgLiveCapture=true` e rotular
+  captura como `LIVE`.
