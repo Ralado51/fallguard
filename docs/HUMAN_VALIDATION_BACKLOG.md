@@ -92,3 +92,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc27 — operacional:** revisão visual do PO de /benchmark no layout da plataforma (prints 1280/390), dos rótulos dos links técnicos em “Conheça a tecnologia” (PT/EN) e do fluxo landing → /care → incidente sem links para /demo e /monitor.
 
 - **rc28 — adiados nesta rodada (auditoria, sem alteração de escopo):** identidade/escalonamento; página 404; categorias de resolução; motivo do “Estou bem”; horário por canal nos avisos; Insights vazio com CTA; cartões do hero. Revisão do PO dos prints rc28 e dos textos EN (HV-10).
+
+- **rc29 — operacional:** revisão do PO do nome “Dona Cleusa” / EN “Ms. Cleusa” em todas as telas v1.2 e da nova nota da história; conferir print `rc29-care-1280.png`.

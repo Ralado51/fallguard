@@ -20,7 +20,7 @@ test("landing: história, diferencial, como funciona, demonstração, privacidad
   await expect(story).toContainText("Tudo começou dentro de casa.");
   await expect(story).toContainText("Cleusa é mãe da Raquel. Aos 73 anos, ela mora sozinha.");
   await expect(story).toContainText("se ela cair e não conseguir alcançar o celular, como vamos saber?");
-  await expect(page.getByTestId("landing-story-note")).toContainText("História real, contada com autorização. A Cleusa não usou o protótipo; a demonstração usa a personagem fictícia Dona Lúcia.");
+  await expect(page.getByTestId("landing-story-note")).toContainText("História real, contada com autorização. A demonstração leva o nome da Cleusa; os registros exibidos vêm de testes feitos pela equipe.");
   // Diferencial (4 pontos, sem estados técnicos).
   const layers = page.getByTestId("landing-layers");
   await expect(layers).toBeVisible();
@@ -120,7 +120,7 @@ test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto 
   await expect(page).toHaveURL(/\/care$/);
   await expect(page.getByTestId("session-id")).toContainText("session-");
   if ((await page.getByTestId("platform-header").count()) > 0) {
-    await expect(page.getByRole("heading", { name: "Diário da Dona Lúcia" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Diário da Dona Cleusa" })).toBeVisible();
   } else {
     await expect(page.getByText("Pessoa monitorada (fictícia)")).toBeVisible();
   }

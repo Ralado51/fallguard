@@ -56,7 +56,7 @@ test("clareza pt-BR: frase de estado, nomes humanos, timeline simples e detalhes
   const platform = (await page.getByTestId("platform-header").count()) > 0;
   if (platform) {
     await expect(page.getByTestId("incident-status")).toHaveAttribute("data-status", "CHECK_IN");
-    await expect(page.getByTestId("active-alert")).toContainText("Possível queda com Dona Lúcia (teste)");
+    await expect(page.getByTestId("active-alert")).toContainText("Possível queda com Dona Cleusa (teste)");
     await page.getByTestId("incident-page-link").click();
     await expect(page).toHaveURL(new RegExp(`/incidents/${incidentId}`));
   } else {

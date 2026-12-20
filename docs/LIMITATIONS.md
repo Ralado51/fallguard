@@ -1003,3 +1003,14 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   limitações exibidas no /benchmark vêm do backend e permanecem em PT no modo EN (fora do escopo
   “só front”). Mensagens de status técnicas do /spike (dentro de “Ver detalhes técnicos”) ainda
   podem aparecer em PT.
+
+## rc29 — Dona Cleusa na demonstração (20/12/2026, `feat/v12-dona-cleusa`)
+
+- A personagem exibida na demonstração v1.2 passa a se chamar Dona Cleusa (EN “Ms. Cleusa”),
+  incluindo Diário, Insights, cabeçalho, incidentes e textos de alerta. A nota da história na home
+  passa a dizer: “História real, contada com autorização. A demonstração leva o nome da Cleusa; os
+  registros exibidos vêm de testes feitos pela equipe.” Nenhum dado novo sobre ela foi adicionado
+  além de nome e 73 anos já publicados; os registros da demo continuam sendo dados de teste
+  (LIVE/SYNTHETIC/REPLAY) gerados pela equipe e pela sessão. EN sem “mother-in-law”.
+- A v1.1 (flags 0) não foi alterada; textos históricos de rc anteriores em docs permanecem como
+  registro do que foi entregue naquelas rodadas.

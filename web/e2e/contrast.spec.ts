@@ -199,7 +199,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
   const platformCare = (await page.getByTestId("platform-header").count()) > 0;
-  await checkRoute(page, testInfo, "care", platformCare ? "Diário da Dona Lúcia" : "Cobertura dos sensores");
+  await checkRoute(page, testInfo, "care", platformCare ? "Diário da Dona Cleusa" : "Cobertura dos sensores");
 
   // 4) /monitor (com análise IMU e entrega)
   await page.goto("/monitor");
@@ -217,7 +217,7 @@ async function runAllRoutes(page: Page, testInfo: TestInfo) {
   if (platformCare) {
     await page.goto("/insights");
     await expect(page.getByTestId("insights-page")).toBeVisible({ timeout: 10_000 });
-    await checkRoute(page, testInfo, "insights", "Insights da Dona Lúcia");
+    await checkRoute(page, testInfo, "insights", "Insights da Dona Cleusa");
   }
 
   // 6) /benchmark
@@ -263,5 +263,5 @@ test("contraste AA em inglês na home, /demo e /care", async ({ page }, testInfo
   await page.goto("/care");
   await expect(page.getByTestId("incident-status")).toBeVisible({ timeout: 10_000 });
   const platformCareEn = (await page.getByTestId("platform-header").count()) > 0;
-  await checkRoute(page, testInfo, "care-en", platformCareEn ? "Dona Lúcia's Diary" : "Sensor coverage");
+  await checkRoute(page, testInfo, "care-en", platformCareEn ? "Ms. Cleusa's Diary" : "Sensor coverage");
 });

@@ -1,4 +1,4 @@
-/** rc23: Insights da Dona Lúcia — layout do painel de referência com dados determinísticos (sem LLM). */
+/** rc23: Insights da Dona Cleusa — layout do painel de referência com dados determinísticos (sem LLM). */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ApiError,
