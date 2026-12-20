@@ -2,11 +2,14 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ApiError,
+  getIncidentNotifications,
+  getSessionAgentTraces,
   getV2Coverage,
   getV2MobilityTrends,
   loadSession,
   requestManualHelp,
   restartDemo,
+  type AgentTrace,
   type DemoSession,
   type Incident,
   type V2Coverage,
@@ -21,6 +24,7 @@ import {
   attentionItems,
   categoryItems,
   dailySeries,
+  dayKey,
   dayNumber,
   INSIGHT_CATEGORIES,
   insightItems,
@@ -60,6 +64,8 @@ export function InsightsPage() {
   const [v2Mobility, setV2Mobility] = useState<V2MobilityTrends | null>(null);
   const [cat, setCat] = useState<InsightCategory>("mobility");
   const [error, setError] = useState<string | null>(null);
+  const [agentTraces, setAgentTraces] = useState<AgentTrace[] | null>(null);
+  const [noticesSent, setNoticesSent] = useState<number | null>(null);
 
   const refresh = useCallback(
     (s: DemoSession) => {
@@ -133,6 +139,26 @@ export function InsightsPage() {
 
   const today = todayKey();
   const days = useMemo(() => lastSevenDays(), []);
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    getSessionAgentTraces(session)
+      .then((r) => { if (!cancelled) setAgentTraces(r.traces); })
+      .catch(() => { if (!cancelled) setAgentTraces([]); });
+    return () => { cancelled = true; };
+  }, [session]);
+  useEffect(() => {
+    if (!session || !incidents) return;
+    let cancelled = false;
+    const week = incidents.filter((i) => days.includes(dayKey(i.created_at)));
+    Promise.all(week.map((i) => getIncidentNotifications(session, i.incident_id).catch(() => ({ notifications: [] }))))
+      .then((all) => {
+        if (cancelled) return;
+        setNoticesSent(all.reduce((n, r) => n + r.notifications.filter((x) => x.status === "SENT").length, 0));
+      })
+      .catch(() => { if (!cancelled) setNoticesSent(0); });
+    return () => { cancelled = true; };
+  }, [session, incidents, days]);
   const mobility = mobilityRows(v2Mobility);
   const items = useMemo(() => insightItems(incidents ?? [], mobility), [incidents, mobility]);
   const mine = categoryItems(cat, items, days);
@@ -173,6 +199,11 @@ export function InsightsPage() {
     return t(`platform.source.${it.sourceKey}`);
   };
   const kindLabel = (it: InsightItem) => t(`platform.insights.kind.${it.kind}`);
+
+  const weekTraces = (agentTraces ?? []).filter((tr) => days.includes(dayKey(tr.at)));
+  const fusedCount = weekTraces.filter((tr) => tr.agent === "fusion" && tr.decision === "fuse").length;
+  const divergedCount = weekTraces.filter((tr) => tr.agent === "fusion" && tr.decision === "diverge").length;
+  const agentsUnavailable = agentTraces === null;
 
   return (
     <div className="fg-app min-h-screen bg-white text-ink">
@@ -219,6 +250,16 @@ export function InsightsPage() {
                 <p className="text-[20px] leading-7 font-medium text-white" data-testid="insights-summary-text">{summary}</p>
                 <p className="text-[13px] leading-5 text-primary-soft" data-testid="insights-summary-modes">{modeSummary}</p>
                 <p className="text-[12px] leading-4 text-primary-soft">{t("platform.insights.summary.disclaimer")}</p>
+              </section>
+              <section className="flex flex-col gap-2 rounded-2xl border border-rule bg-white p-5" data-testid="insights-agents-line">
+                <h2 className="text-[16px] leading-[22px] font-semibold text-ink">{t("platform.insights.agents.title")}</h2>
+                <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] leading-5">
+                  <div className="flex flex-col"><dt className="text-ink-muted">{t("platform.insights.agents.fused")}</dt><dd className="font-semibold text-ink" data-testid="insights-agents-fused">{agentsUnavailable ? "—" : fusedCount}</dd></div>
+                  <div className="flex flex-col"><dt className="text-ink-muted">{t("platform.insights.agents.diverged")}</dt><dd className="font-semibold text-ink" data-testid="insights-agents-diverged">{agentsUnavailable ? "—" : divergedCount}</dd></div>
+                  <div className="flex flex-col"><dt className="text-ink-muted">{t("platform.insights.agents.nocov")}</dt><dd className="font-semibold text-ink" data-testid="insights-agents-nocov">{counts.coverage}</dd></div>
+                  <div className="flex flex-col"><dt className="text-ink-muted">{t("platform.insights.agents.notices")}</dt><dd className="font-semibold text-ink" data-testid="insights-agents-notices">{noticesSent === null ? "—" : noticesSent}</dd></div>
+                </dl>
+                <p className="text-[12px] leading-4 text-ink-muted">{t("platform.insights.agents.note")}</p>
               </section>
               <div className="flex flex-col gap-5 md:flex-row">
                 <section className="flex flex-1 flex-col gap-4 rounded-2xl border border-rule bg-white p-6">
