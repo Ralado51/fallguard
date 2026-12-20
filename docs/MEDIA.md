@@ -228,3 +228,9 @@ Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pel
 ![Landing rc26 em 2560 px.](screenshots/rc26-landing-2560.png)
 
 ![Landing rc26 no celular (390 px).](screenshots/rc26-landing-390.png)
+
+## v1.2 rc27 — /benchmark no visual da plataforma (1280 e 390)
+
+![Benchmark rc27 em 1280 px.](screenshots/rc27-benchmark-1280.png)
+
+![Benchmark rc27 no celular (390 px).](screenshots/rc27-benchmark-390.png)

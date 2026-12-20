@@ -962,3 +962,17 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   acordeão da FAQ (recolhido), com ESP32-C3 + GY-521, Cobertura v2 · ACCEL/GYRO e estados
   técnicos. Nenhuma claim clínico/preventivo; nenhum relógio como suportado. EN revisado
   tecnicamente, sem “mother-in-law”; revisão humana EN pendente (HV-10).
+
+## rc27 — /benchmark e fluxo v1.2 (20/12/2026, `feat/v12-benchmark-layout`)
+
+- **/benchmark:** mesma fonte de dados e mesmos números (nenhum detector, limiar ou resultado
+  alterado); apenas o layout mudou para o padrão da plataforma v1.2. O campo de commit mostra o
+  SHA curto retornado pelo backend (`FG_GIT_COMMIT` ou `git rev-parse --short HEAD`); quando o
+  backend responde `unknown` (build sem `.git` e sem `FG_GIT_COMMIT`), a tela mostra
+  “não registrado neste build” / EN “not recorded in this build” — nenhum valor é inventado.
+  Não foi adicionado build arg novo para gravar SHA no bundle nesta rodada.
+- **Fluxo v1.2:** /demo e /monitor continuam funcionando por URL direta (e continuam no menu
+  “Mais” do cabeçalho antigo e nos links técnicos de “Conheça a tecnologia”), mas deixam de
+  aparecer no rodapé da landing/plataforma e nos estados “sem sessão” quando `VITE_V12_UX=1`.
+  /care sem sessão passa a criar a sessão de teste automaticamente. Com flags 0 (v1.1), os
+  links e o comportamento antigos permanecem.
