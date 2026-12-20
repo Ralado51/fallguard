@@ -183,6 +183,7 @@ export interface InsightItem {
   sourceKey: "camera" | "motion" | "manual" | "sensor" | "phone" | "wear" | "esp32" | "webcam" | "other";
   device_id?: string;
   incident_id?: string;
+  noCoverage?: boolean;
   experimental: boolean;
 }
 
@@ -203,6 +204,7 @@ export function insightItems(incidents: Incident[], mobility: MobilityRow[]): In
     kind: isHelpIncident(inc) ? "help" : "fall",
     sourceKey: incidentSourceKey(inc),
     incident_id: inc.incident_id,
+    noCoverage: isNoCoverageIncident(inc),
     experimental: isHelpIncident(inc) ? false : inputModeOfIncident(inc) !== "LIVE",
   }));
   const mobItems: InsightItem[] = mobility.map((m) => ({
@@ -218,28 +220,29 @@ export function insightItems(incidents: Incident[], mobility: MobilityRow[]): In
   return [...incItems, ...mobItems].sort((a, b) => b.at.localeCompare(a.at));
 }
 
-export function categoryCounts(incidents: Incident[], mobility: MobilityRow[], coverage: V2Coverage | null, days: string[]): Record<InsightCategory, number> {
-  const incs = incidents.filter((i) => days.includes(dayKey(i.created_at)));
-  const mob = mobility.filter((m) => days.includes(m.date));
-  const devices = new Set<string>();
-  for (const m of mob) devices.add(m.device_id);
-  for (const c of coverage?.coverage ?? []) devices.add(c.device_id);
-  return {
-    mobility: mob.length,
-    alerts: incs.filter((i) => !isHelpIncident(i)).length,
-    help: incs.filter(isHelpIncident).length,
-    coverage: incs.filter(isNoCoverageIncident).length,
-    devices: devices.size,
-  };
-}
-
+/** Fonte única para totais, origem (LIVE/SYNTHETIC/REPLAY) e gráfico: a lista da categoria na janela. */
 export function categoryItems(cat: InsightCategory, items: InsightItem[], days: string[]): InsightItem[] {
   const week = items.filter((i) => days.includes(i.date));
   if (cat === "mobility") return week.filter((i) => i.kind === "mobility");
   if (cat === "alerts") return week.filter((i) => i.kind === "fall");
   if (cat === "help") return week.filter((i) => i.kind === "help");
-  if (cat === "coverage") return week.filter((i) => i.kind !== "mobility"); // série de incidentes; cobertura detalhada em atenção
-  return week;
+  if (cat === "coverage") return week.filter((i) => i.kind !== "mobility" && i.noCoverage === true);
+  // Aparelhos: um item por aparelho visto na semana (mesma janela dos demais).
+  const seen = new Set<string>();
+  const devices: InsightItem[] = [];
+  for (const it of week) {
+    if (!it.device_id || seen.has(it.device_id)) continue;
+    seen.add(it.device_id);
+    devices.push(it);
+  }
+  return devices;
+}
+
+export function categoryCounts(incidents: Incident[], mobility: MobilityRow[], _coverage: V2Coverage | null, days: string[]): Record<InsightCategory, number> {
+  const items = insightItems(incidents, mobility);
+  const out = {} as Record<InsightCategory, number>;
+  for (const cat of INSIGHT_CATEGORIES) out[cat] = categoryItems(cat, items, days).length;
+  return out;
 }
 
 export function dailySeries(items: InsightItem[], days: string[]): Array<{ date: string; LIVE: number; SYNTHETIC: number; REPLAY: number; total: number }> {

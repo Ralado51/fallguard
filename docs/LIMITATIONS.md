@@ -976,3 +976,30 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   aparecer no rodapé da landing/plataforma e nos estados “sem sessão” quando `VITE_V12_UX=1`.
   /care sem sessão passa a criar a sessão de teste automaticamente. Com flags 0 (v1.1), os
   links e o comportamento antigos permanecem.
+
+## rc28 — auditoria v1.2 (20/12/2026, `fix/v12-audit-polish`)
+
+- **/care carregando:** antes do primeiro `snapshot` da API/SSE, os contadores, o cartão da semana e o
+  diário não são renderizados; aparece “Carregando…”/“Loading…”. Em falha de conexão sem dados,
+  aparece “Não foi possível carregar…” — nunca zero.
+- **Causa da divergência nos Insights:** o total da categoria vinha de `categoryCounts` (que contava
+  cobertura por `coverage_snapshot` e aparelhos únicos somando cobertura v2 + mobilidade), enquanto o
+  resumo, a origem e o gráfico vinham de `categoryItems` (lista da categoria). Para “Cobertura”,
+  `categoryItems` devolvia todos os incidentes; para “Aparelhos”, todos os itens. Agora os dois usam
+  a mesma lista `categoryItems` na mesma janela de 7 dias (cobertura filtra incidentes sem
+  cobertura; aparelhos são um item por `device_id` visto na semana).
+- **“Preciso de ajuda”:** reproduzido com incidente em `CHECK_IN`; ao responder “preciso de ajuda” o
+  backend transita para `ALERT_SENT`, o painel confirma o recebimento técnico (`RECEIVED`) e os
+  botões “Vi o alerta” e “Resolvido” aparecem; o incidente está na linha do tempo. O rótulo do
+  incidente continua “Possível queda” porque a regra de origem do incidente não muda com a resposta
+  de check-in (comportamento correto do modelo de dados).
+- **Spike “duplicata”:** a sequência de evidências (`sequence`) recomeçava em 0 a cada recarga da
+  página; com a mesma sessão persistida, o primeiro envio reutilizava `sequence: 1` no mesmo fluxo
+  (`session_id`, `source`, `source_id`) e o backend recusava com `sequence_reused`. A sequência
+  agora é persistida por sessão em `localStorage`; a idempotência do backend (event_id e sequence)
+  não foi alterada.
+- **Textos:** erros `sequence_reused` viram “Reinicie a captura”. O /benchmark foi traduzido para EN
+  (título, banners, colunas, seções, rótulos) e usa vírgula decimal em PT. A nota do dataset e as
+  limitações exibidas no /benchmark vêm do backend e permanecem em PT no modo EN (fora do escopo
+  “só front”). Mensagens de status técnicas do /spike (dentro de “Ver detalhes técnicos”) ainda
+  podem aparecer em PT.

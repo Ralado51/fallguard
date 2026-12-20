@@ -122,6 +122,7 @@ export function PlatformCarePage() {
     if (status === 429) return t("platform.error.transient");
     const raw = String((e as Error)?.message ?? e);
     if (/transição inválida/i.test(raw)) return t("care.error.transition");
+    if (/sequence_reused/.test(raw)) return t("capture.error.sequence_reused");
     return raw;
   };
   const upsertIncidentRef = useRef(upsertIncident);
@@ -305,6 +306,8 @@ export function PlatformCarePage() {
     ? coverage!.overall === "COVERED" ? "AVAILABLE" : coverage!.overall === "PARTIAL" ? "DEGRADED" : "NO_COVERAGE"
     : (v2Coverage?.aggregate ?? "NO_COVERAGE");
   const activeInc = (incidents ?? []).find((i) => i.status !== "RESOLVED");
+  const incidentsReady = incidents !== null;
+  const incidentsError = !incidentsReady && !ended && (commError !== null || conn === "down");
   const heroState: { kind: "ok" | "warn" | "alert" | "neutral"; key: string } = ended
     ? { kind: "alert", key: "care.state.ended" }
     : commError || conn === "down"
@@ -385,6 +388,14 @@ export function PlatformCarePage() {
             ) : null}
             {coverageStale && <p className="fg-alert" role="alert" data-testid="coverage-stale">{t("platform.error.stale")}</p>}
 
+            {!incidentsReady ? (
+              incidentsError ? (
+                <p data-testid="care-load-error" role="alert" aria-live="assertive" className="fg-alert">⚠ {t("platform.load_error")}</p>
+              ) : (
+                <p data-testid="care-loading" role="status" aria-live="polite" className="fg-section-card">{t("platform.loading")}</p>
+              )
+            ) : (
+              <>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("platform.filter.all")}>
               {FILTERS.map((key) => {
                 const meta = FILTER_META[key];
@@ -554,6 +565,8 @@ export function PlatformCarePage() {
               )}
             </section>
 
+              </>
+            )}
             <div id="mobilidade" className="mt-2">
               <MobilityTrendCard
                 trends={v2Mobility}

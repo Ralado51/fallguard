@@ -45,7 +45,8 @@ const V12_UX = import.meta.env.VITE_V12_UX === "1";
 type Delivery = { state: "sending" } | { state: "accepted" | "duplicate"; incidentId: string | null } | { state: "failed"; reason: string };
 
 export function SpikePosePage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const en = lang === "en";
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
@@ -67,6 +68,26 @@ export function SpikePosePage() {
   const detectorRef = useRef(new VisualFallDetector());
   const lastDetT = useRef<number | null>(null);
   const seqRef = useRef(0);
+  // rc28: sequência persistida por sessão para a primeira simulação após recarregar não colidir (idempotência mantida).
+  const seqKeyRef = useRef<string>("fallguard.spike.seq.anon");
+  const loadSeq = useCallback((sessionId: string) => {
+    seqKeyRef.current = `fallguard.spike.seq.${sessionId}`;
+    try {
+      const stored = Number(localStorage.getItem(seqKeyRef.current) ?? "0");
+      seqRef.current = Number.isFinite(stored) && stored > 0 ? stored : 0;
+    } catch {
+      seqRef.current = 0;
+    }
+  }, []);
+  const bumpSeq = useCallback(() => {
+    seqRef.current += 1;
+    try {
+      localStorage.setItem(seqKeyRef.current, String(seqRef.current));
+    } catch {
+      /* sem localStorage: sequência só em memória */
+    }
+    return seqRef.current;
+  }, []);
   const sourceRef = useRef<{ inputMode: InputMode; sourceId: string; provenanceRef: string }>({
     inputMode: "REPLAY",
     sourceId: "",
@@ -176,6 +197,7 @@ export function SpikePosePage() {
         mode: "TEST",
       };
       sessionRef.current = pairedSession;
+      loadSeq(pair.session_id);
       setPlatformSession(pairedSession);
       setSessionId(pair.session_id);
       setPaired(true);
@@ -186,12 +208,13 @@ export function SpikePosePage() {
     ensureSession()
       .then((s) => {
         sessionRef.current = s;
+        loadSeq(s.session_id);
         setPlatformSession(s);
         setSessionId(s.session_id);
         setSessionInfo(`${s.session_id} (sujeito fictício ${s.subject_ref})`);
       })
       .catch((e) => setSessionInfo(`indisponível: ${String((e as Error).message)}. Evidências ficarão só locais.`));
-  }, []);
+  }, [loadSeq]);
 
   /** v1.2 rc17: envelope v2 VISION (WEBCAM/FULL_BODY) junto do caminho v1. */
   const sendV2 = useCallback((ev: EvidenceV1) => {
@@ -247,7 +270,9 @@ export function SpikePosePage() {
         setDelivery((d) => ({ ...d, [ev.event_id]: { state: ack.status, incidentId: ack.incident_id } })),
       )
       .catch((e) => {
-        setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason: String((e as Error).message) } }));
+        const msg = String((e as Error).message);
+        const reason = /sequence_reused/.test(msg) ? t("capture.error.sequence_reused") : msg;
+        setDelivery((d) => ({ ...d, [ev.event_id]: { state: "failed", reason } }));
         // RF28 (experimental): guarda na fila local; confirmação só após resposta do servidor.
         enqueue(s.session_id, ev as unknown as Record<string, unknown>);
       });
@@ -255,7 +280,7 @@ export function SpikePosePage() {
 
   /** Evidência SINTÉTICA explícita para testar o estado de entrega sem depender de detecção. */
   const sendSyntheticTest = useCallback(() => {
-    seqRef.current += 1;
+    const seq = bumpSeq();
     const ev = buildVisionEvidence(
       {
         kind: "POSSIBLE_POSTURE_TRANSITION",
@@ -279,12 +304,12 @@ export function SpikePosePage() {
         provenanceRef: "manifest:synthetic-test-evidence@sha256:test",
         qualityRulesVersion: QUALITY_RULES_VERSION,
         mediaOffsetS: 0,
-        sequence: seqRef.current,
+        sequence: seq,
       },
     );
     setEvidences((prev) => [ev, ...prev].slice(0, 20));
     send(ev);
-  }, [send]);
+  }, [bumpSeq, send]);
 
   useEffect(() => {
     let cancelled = false;
@@ -426,7 +451,7 @@ export function SpikePosePage() {
         lastDetT.current = t;
         const det = detectorRef.current.push({ t, landmarks: lm, quality: q, frame });
         if (det) {
-          seqRef.current += 1;
+          const seq = bumpSeq();
           const ev = buildVisionEvidence(det, {
             sessionId: sessionRef.current?.session_id ?? NO_SESSION,
             subjectRef: sessionRef.current?.subject_ref ?? NO_SUBJECT,
@@ -435,7 +460,7 @@ export function SpikePosePage() {
             provenanceRef: sourceRef.current.provenanceRef,
             qualityRulesVersion: QUALITY_RULES_VERSION,
             mediaOffsetS: isLive ? null : Math.round(det.detectedAtT * 100) / 100,
-            sequence: seqRef.current,
+            sequence: seq,
           });
           setEvidences((prev) => [ev, ...prev].slice(0, 20));
           send(ev);
@@ -681,39 +706,39 @@ export function SpikePosePage() {
               className="fg-btn fg-btn-secondary"
               data-testid="spike-test-evidence"
               onClick={sendSyntheticTest}
-              title="Evidência SINTÉTICA de teste; não vem de detecção real"
+              title={en ? "Synthetic test evidence; not from real detection" : "Evidência SINTÉTICA de teste; não vem de detecção real"}
             >
-              Simular evidência SINTÉTICA de teste (entrega, sem detecção)
+              {en ? "Send synthetic test evidence (delivery, no detection)" : "Simular evidência SINTÉTICA de teste (entrega, sem detecção)"}
             </button>
           </div>
           <p data-testid="spike-points-only" style={{ fontWeight: 600 }}>{t("spike.points_only")}</p>
           {identity && (
             <div data-testid="source-identity" role={identity.verified ? undefined : "alert"} className={identity.verified ? "fg-card" : "fg-alert"} style={{ fontSize: 13 }}>
               <InputModeBadge mode={identity.inputMode} verified={identity.verified} />{" "}
-              <strong>Entrada {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · proveniência{" "}
+              <strong>{en ? "Input" : "Entrada"} {identity.inputMode}</strong> · ID <code>{identity.sourceId}</code> · {en ? "provenance" : "proveniência"}{" "}
               <code>{identity.provenanceRef}</code>
               {identity.entry ? (
                 <>
                   <br />
-                  {identity.entry.description} Licença: {identity.entry.license}.
-                  {!identity.entry.valid_as_human_evidence && " Não serve como evidência em humanos."}
+                  {identity.entry.description} {en ? "License" : "Licença"}: {identity.entry.license}.
+                  {!identity.entry.valid_as_human_evidence && (en ? " Not valid as human evidence." : " Não serve como evidência em humanos.")}
                 </>
               ) : (
                 <>
                   <br />
-                  Arquivo fora do manifesto de amostras autorizadas: rotulado como REPLAY de fonte não verificada.
+                  {en ? "File outside the authorized sample manifest: labeled REPLAY from an unverified source." : "Arquivo fora do manifesto de amostras autorizadas: rotulado como REPLAY de fonte não verificada."}
                 </>
               )}
             </div>
           )}
-          <section className="fg-section-card" aria-label="Estado do processamento de pose" style={{ marginTop: 12 }}>
+          <section className="fg-section-card" aria-label={en ? "Pose processing state" : "Estado do processamento de pose"} style={{ marginTop: 12 }}>
             <dl className="fg-spike-status">
               <dt>
-                <strong>Modo:</strong> {mode === "none" ? "—" : mode === "replay" ? "REPLAY" : "LIVE (webcam)"} ·{" "}
-                <strong>Fonte:</strong> {sourceLabel || "nenhuma"}
+                <strong>{en ? "Mode" : "Modo"}:</strong> {mode === "none" ? "—" : mode === "replay" ? "REPLAY" : "LIVE (webcam)"} ·{" "}
+                <strong>{en ? "Source" : "Fonte"}:</strong> {sourceLabel || (en ? "none" : "nenhuma")}
               </dt>
               <dt data-testid="quality">
-                <strong>Qualidade ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
+                <strong>{en ? "Quality" : "Qualidade"} ({QUALITY_RULES_VERSION}):</strong> {qualityLabel}
                 {quality && (
                   <div data-testid="quality-plain" style={{ marginTop: 4, fontWeight: 600 }}>
                     {quality.state === "ADEQUATE"
@@ -726,50 +751,50 @@ export function SpikePosePage() {
               </dt>
               {quality && quality.reasons.length > 0 && quality.state !== "NO_PERSON" && (
                 <dt>
-                  <strong>Motivos:</strong> <code>{quality.reasons.join(", ")}</code>
+                  <strong>{en ? "Reasons" : "Motivos"}:</strong> <code>{quality.reasons.join(", ")}</code>
                 </dt>
               )}
               <dt data-testid="inference-stats">
-                <strong>Inferências:</strong> {inferences} · <strong>frames com pose:</strong> {framesWithPose} ·{" "}
+                <strong>{en ? "Inferences" : "Inferências"}:</strong> {inferences} · <strong>{en ? "frames with pose" : "frames com pose"}:</strong> {framesWithPose} ·{" "}
                 <strong>delegate:</strong> {delegate ?? "—"}
               </dt>
               <dt data-testid="heartbeat-status">
-                <strong>Cobertura (heartbeat VISÃO):</strong> {hbStatus}
+                <strong>Cobertura:</strong> {hbStatus}
               </dt>
               {V12_UX && (
                 <>
                   <dt data-testid="v2-heartbeat-status">
-                    <strong>Cobertura v2 (WEBCAM, cômodo):</strong> {v2HbStatus}
+                    <strong>{en ? "Coverage v2 (WEBCAM, room)" : "Cobertura v2 (WEBCAM, cômodo)"}:</strong> {v2HbStatus}
                   </dt>
                   <dt data-testid="v2-evidence-status">
-                    <strong>Evidência v2 (VISION):</strong> {v2EvStatus}
+                    <strong>{en ? "Evidence v2 (VISION)" : "Evidência v2 (VISION)"}:</strong> {v2EvStatus}
                   </dt>
                 </>
               )}
               <dt data-testid="status">
-                <strong>Status:</strong> {status}
+                <strong>{en ? "Status" : "Status"}:</strong> {status}
               </dt>
             </dl>
           </section>
           <section className="fg-section" aria-labelledby="evidence-title">
             <h2 id="evidence-title">
-              Evidências candidatas (<span data-testid="evidence-count">{evidences.length}</span>)
+              {en ? "Candidate evidence" : "Evidências candidatas"} (<span data-testid="evidence-count">{evidences.length}</span>)
             </h2>
             <p className="fg-muted" style={{ fontSize: 12 }}>
-              Sessão de demo: <span data-testid="session-info">{sessionInfo}</span> · <a href="/care">abrir painel do cuidador</a>
+              {en ? "Demo session" : "Sessão de demo"}: <span data-testid="session-info">{sessionInfo}</span> · <a href="/care">{en ? "open caregiver dashboard" : "abrir painel do cuidador"}</a>
               <br />
-              Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem.
+              {en ? "Candidate evidence ≠ confirmed fall. v1 contract (PRD §8.3); derived features only, no image." : "Evidência candidata ≠ queda confirmada. Contrato v1 (PRD §8.3); só features derivadas, sem imagem."}
             </p>
             <div className="fg-evidence-list">
               {evidences.map((ev) => {
                 const d = delivery[ev.event_id];
                 const label = !d
-                  ? "não enviada"
+                  ? (en ? "not sent" : "não enviada")
                   : d.state === "sending"
-                    ? "enviando…"
+                    ? (en ? "sending…" : "enviando…")
                     : d.state === "failed"
-                      ? `FALHA NA ENTREGA: ${d.reason}`
-                      : `${d.state === "accepted" ? "recebida pelo servidor" : "já recebida (duplicata)"}${d.incidentId ? ` → incidente ${d.incidentId}` : ""}`;
+                      ? `${en ? "DELIVERY FAILED" : "FALHA NA ENTREGA"}: ${d.reason}`
+                      : `${d.state === "accepted" ? (en ? "received by the server" : "recebida pelo servidor") : (en ? "already received (duplicate)" : "já recebida (duplicata)")}${d.incidentId ? ` → ${en ? "incident" : "incidente"} ${d.incidentId}` : ""}`;
                 return (
                   <div key={ev.event_id} data-testid="evidence" className="fg-card">
                     <div data-testid="delivery" className={d?.state === "failed" ? "fg-alert" : undefined} style={{ fontWeight: 600 }}>
