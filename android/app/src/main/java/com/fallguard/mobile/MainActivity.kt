@@ -18,12 +18,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.fallguard.mobile.core.PairMessage
 import com.fallguard.mobile.core.Pairing
 import com.fallguard.mobile.core.SessionMemory
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.android.gms.wearable.Wearable
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 /**
@@ -41,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var deviceIdField: EditText
     private lateinit var bodyPositionField: EditText
     private lateinit var pasteLinkField: EditText
+    private lateinit var sendToWatchButton: Button
     private lateinit var statusView: TextView
 
     private var pendingStart = false
@@ -138,6 +141,9 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         val pasteButton = secondaryButton("Usar link", primarySoft, ink)
+        sendToWatchButton = secondaryButton("Enviar ao relógio", primarySoft, ink).apply {
+            isEnabled = false
+        }
         val manualLabel = label("Ou digite os dados manualmente:", muted)
 
         baseUrlField = field("Base URL HTTPS", AppConfig.BASE_URL)
@@ -156,12 +162,14 @@ class MainActivity : Activity() {
         val stopButton = secondaryButton("Parar coleta", primarySoft, ink)
         scanButton.setOnClickListener { launchQrScanner() }
         pasteButton.setOnClickListener { applyPairingLink(pasteLinkField.text.toString()) }
+        sendToWatchButton.setOnClickListener { sendPairingToWatch() }
         startButton.setOnClickListener { requestPermissionsAndStart() }
         stopButton.setOnClickListener { stopCapture() }
 
         body.addView(scanButton)
         body.addView(pasteLinkField)
         body.addView(pasteButton)
+        body.addView(sendToWatchButton)
         body.addView(manualLabel)
         body.addView(baseUrlField)
         body.addView(tokenField)
@@ -233,7 +241,46 @@ class MainActivity : Activity() {
         deviceIdField.setText(Pairing.generateDeviceId())
         bodyPositionField.setText(link.payload.bodyPosition)
         pasteLinkField.setText("")
-        statusView.text = "Status: QR lido. Confira os dados e toque em Iniciar coleta."
+        sendToWatchButton.isEnabled = true
+        statusView.text = "Status: QR lido. Confira os dados e toque em Iniciar coleta ou Enviar ao relógio."
+    }
+
+    /**
+     * Envia a sessão ao relógio Wear OS pelo Data Layer (`/fallguard/pair`).
+     * O token vai só no payload transitório em memória; nenhum log/Toast/arquivo/preferência.
+     */
+    private fun sendPairingToWatch() {
+        val json = PairMessage.build(
+            baseUrl = baseUrlField.text.toString(),
+            sessionId = sessionIdField.text.toString().trim(),
+            subjectRef = subjectRefField.text.toString().trim(),
+            token = tokenField.text.toString().trim(),
+            bodyPosition = PairMessage.WATCH_BODY_POSITION,
+        )
+        if (json == null) {
+            statusView.text = "Status: dados incompletos ou inválidos para enviar ao relógio."
+            return
+        }
+        statusView.text = "Status: procurando relógio conectado..."
+        Wearable.getNodeClient(this).connectedNodes
+            .addOnSuccessListener { nodes ->
+                val watch = nodes.firstOrNull()
+                if (watch == null) {
+                    statusView.text = "Status: nenhum relógio conectado. Confira o Wear OS e tente novamente."
+                    return@addOnSuccessListener
+                }
+                Wearable.getMessageClient(this)
+                    .sendMessage(watch.id, PairMessage.PATH, json.toByteArray(Charsets.UTF_8))
+                    .addOnSuccessListener {
+                        statusView.text = "Status: sessão enviada ao relógio. Toque em Iniciar no relógio."
+                    }
+                    .addOnFailureListener {
+                        statusView.text = "Status: falha ao enviar ao relógio. Tente novamente."
+                    }
+            }
+            .addOnFailureListener {
+                statusView.text = "Status: não foi possível procurar o relógio conectado."
+            }
     }
 
     private fun requestPermissionsAndStart() {

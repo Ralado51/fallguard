@@ -41,6 +41,37 @@ object Pairing {
     private val B64URL_RE = Regex("^[A-Za-z0-9_-]+$")
     private const val DEVICE_ID_PREFIX = "android-app-"
 
+    fun isValidSessionId(value: String): Boolean = ID_RE.matches(value)
+    fun isValidSubjectRef(value: String): Boolean = ID_RE.matches(value)
+    fun isValidToken(value: String): Boolean = TOKEN_RE.matches(value)
+    fun isValidPosition(value: String): Boolean = value in POSITIONS
+
+    /** Normaliza a base HTTPS (esquema + host; porta só se não for 443; sem caminho/query). */
+    fun normalizeBaseUrl(raw: String): String? {
+        val text = raw.trim()
+        if (text.isEmpty()) return null
+        val uri = try {
+            URI(text)
+        } catch (e: Exception) {
+            return null
+        }
+        if (!uri.scheme.equals("https", ignoreCase = true)) return null
+        if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
+        val host = uri.host ?: return null
+        if (host.isBlank()) return null
+        val path = uri.rawPath
+        if (!path.isNullOrEmpty() && path != "/") return null
+        return buildString {
+            append("https://")
+            append(host.lowercase())
+            val port = uri.port
+            if (port != -1 && port != 443) {
+                append(':')
+                append(port)
+            }
+        }
+    }
+
     /** `device_id` do app Android: prefixo próprio + 4 dígitos hexadecimais aleatórios. */
     fun generateDeviceId(random: SecureRandom = SecureRandom()): String {
         val hex = StringBuilder(DEVICE_ID_PREFIX)
