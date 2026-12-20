@@ -1014,3 +1014,25 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   (LIVE/SYNTHETIC/REPLAY) gerados pela equipe e pela sessão. EN sem “mother-in-law”.
 - A v1.1 (flags 0) não foi alterada; textos históricos de rc anteriores em docs permanecem como
   registro do que foi entregue naquelas rodadas.
+
+## rc30 — agentes visíveis (20/12/2026, `feat/v12-agents-visible`)
+
+- O bloco “Como o FallGuard decidiu” usa somente dados persistidos: timeline do incidente
+  (`EVIDENCE`, `V2_EVIDENCE`, `FUSION`, `TRANSITION`), traces dos agentes v2
+  (`v2_agent_traces`, ligados ao incidente via `v2_evidence.incident_id`) e avisos
+  (`notifications`). Etapa sem registro mostra “Não houve sinal desta fonte.”; se a leitura falhar,
+  mostra “Não foi possível ler os registros dos agentes agora.” Nada é inferido.
+- Foram expostas duas rotas somente leitura, sem migração e sem alterar regras:
+  `GET /v1/incidents/{incident_id}/agents` (traces do incidente; escopo de sessão, papel
+  CAREGIVER) e `GET /v1/v2/agents/traces` (traces da sessão para os Insights; CAREGIVER; 404
+  com `FG_V12_AGENTS=0`). A rota de incidente existe sempre e devolve lista vazia quando não há
+  traces v2 (ex.: pedido manual ou flags desligadas).
+- A “Regra de alerta” mostra as transições da timeline com a versão de regra registrada; a fusão
+  usa `fusion-rules-v2` quando há trace v2 e cai para a entrada `FUSION` da timeline
+  (`fusion-rules-v1`) quando só há v1. A cobertura usa o trace v2 quando existe; senão o snapshot
+  do incidente, rotulado `coverage-rules-v2` apenas quando há dados de cobertura.
+- Nos Insights, “combinados” e “divergências” contam traces `fusion` com decisão `fuse`/`diverge`
+  na janela de 7 dias; “períodos sem cobertura” usa os incidentes sem cobertura da mesma janela;
+  “avisos enviados” conta avisos com status `SENT` dos incidentes da janela. Com
+  `FG_V12_AGENTS=0`, os traces ficam indisponíveis e a linha mostra “—” para combinados/divergências.
+- O aviso de notificação não exibe destinatário nem número cru; mostra canal humano e status.

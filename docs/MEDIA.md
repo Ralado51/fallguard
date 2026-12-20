@@ -244,3 +244,13 @@ Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pel
 ## v1.2 rc29 — personagem da demonstração: Dona Cleusa (1280 px)
 
 ![Diário da Dona Cleusa no /care.](screenshots/rc29-care-1280.png)
+
+## v1.2 rc30 — agentes determinísticos visíveis (1280 e 390 px)
+
+![Incidente com "Como o FallGuard decidiu" aberto em 1280 px.](screenshots/rc30-incident-agents-1280.png)
+
+![Incidente com "Como o FallGuard decidiu" aberto no celular (390 px).](screenshots/rc30-incident-agents-390.png)
+
+![Insights com "O que os agentes fizeram nesta semana" em 1280 px.](screenshots/rc30-insights-1280.png)
+
+![Insights no celular (390 px).](screenshots/rc30-insights-390.png)

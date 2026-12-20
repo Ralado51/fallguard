@@ -272,3 +272,13 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Item | Status | Arquivos | Testes | Pendente para aceite |
 |---|---|---|---|---|
 | UI v1.2 troca “Dona Lúcia” por “Dona Cleusa” (EN “Ms. Cleusa”), incluindo Diário, /care, /insights, /incidents, /spike, cabeçalho e textos da home; nota da história com o texto do PO; sem novos dados pessoais | 4 (técnico) | `web/src/i18n/messages.ts`, `web/src/platform/PlatformCarePage.tsx`, `web/src/platform/InsightsPage.tsx`, `docs/MEDIA.md` | Vitest `content.test.ts`; Playwright `landing.spec.ts`, `platform.spec.ts`, `i18n.spec.ts`, `insights.spec.ts`, `care.spec.ts`, `clarity.spec.ts`, `contrast.spec.ts`, `rc24.spec.ts`, `rc28.spec.ts` | Revisão do PO dos textos PT/EN (HV-10) e print rc29 |
+
+## v1.2 rc30 — agentes determinísticos visíveis (branch `feat/v12-agents-visible`, tag `v1.2-rc30`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Página do incidente: bloco recolhido “Como o FallGuard decidiu”/“How FallGuard decided” com resumo de 1 linha; etapas cobertura, evidência, fusão, alerta e avisos, cada uma com nome humano, o que fez, horário e versão da regra; etapa sem dado mostra “Não houve sinal desta fonte.” | 4 (técnico) | `web/src/platform/IncidentAgentsCard.tsx`, `web/src/platform/PlatformIncidentPage.tsx`, `web/src/api.ts`, `web/src/i18n/messages.ts` | Playwright `rc30.spec.ts` (incidente com traces v2, pedido manual sem traces, EN) | Revisão do PO dos textos PT/EN e prints 1280/390 |
+| Backend: leitura somente leitura dos traces persistidos — `GET /v1/incidents/{id}/agents` e `GET /v1/v2/agents/traces`, escopo de sessão, papel CAREGIVER, sem migração e sem mudar regras | 4 (técnico) | `backend/app/main.py`, `backend/app/gateway_v2.py`, `backend/app/store.py` | pytest `test_rc30_agents_read.py` (cuidador 200, sujeito 403, outra sessão 404, flag off 404/lista vazia, sem escrita) | — |
+| Home “Conheça a tecnologia”: diagrama Cobertura → Evidência → Fusão → Alerta → Aviso com uma frase por agente (PT/EN) | 4 (técnico) | `web/src/landing/sections/Faq.tsx`, `web/src/i18n/messages.ts` | Playwright `rc30.spec.ts`, `landing.spec.ts` | Revisão EN (HV-10) |
+| Insights: linha “O que os agentes fizeram nesta semana”/“What the agents did this week” com contagens reais (combinados, divergências, sem cobertura, avisos enviados) | 4 (técnico) | `web/src/platform/InsightsPage.tsx`, `web/src/api.ts` | Playwright `rc30.spec.ts`, `insights.spec.ts` | Revisão do PO |
+| Teste de ausência de “agente” atualizado: cabeçalho continua sem; blocos dos agentes permitidos | 4 (técnico) | `web/e2e/insights.spec.ts` | Playwright `insights.spec.ts` | — |
