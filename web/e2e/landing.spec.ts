@@ -44,7 +44,8 @@ test("landing: história, diferencial, como funciona, demonstração, privacidad
   const header = page.getByTestId("landing-header");
   await expect(header.getByRole("link", { name: "Monitor" })).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Benchmark" })).toHaveCount(0);
-  await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toBeVisible();
+  await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Monitor" })).toHaveCount(0);
+  await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Demonstração" })).toHaveCount(0);
   await expect(page.getByTestId("landing-tech-footer").getByRole("link", { name: "Benchmark" })).toBeVisible();
   // Como funciona: 4 passos + 4 imagens (ilustração das 4 camadas).
   await expect(page.locator("#como-funciona")).toContainText("Da rotina da Cleusa até quem cuida dela.");
@@ -105,6 +106,12 @@ test("landing: história, diferencial, como funciona, demonstração, privacidad
   await expect(faq).toContainText("ESP32-C3 + GY-521");
   await expect(faq).toContainText("Cobertura v2 · ACCEL/GYRO");
   await expect(faq).toContainText("LIVE, em teste, experimental e sintético");
+  const techBench = page.getByTestId("landing-faq-tech-benchmark");
+  await expect(techBench).toHaveText("Benchmark (dados sintéticos)");
+  await expect(techBench).toHaveAttribute("href", "/benchmark");
+  const techMon = page.getByTestId("landing-faq-tech-monitor");
+  await expect(techMon).toHaveText("Replay de sensor (ferramenta técnica)");
+  await expect(techMon).toHaveAttribute("href", "/monitor");
 });
 
 test("Entrar na plataforma cria/reaproveita sessão isolada e abre /care pronto com nomes fictícios", async ({ page }) => {

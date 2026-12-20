@@ -25,7 +25,12 @@ test("rc19: /incidents/{id} sem sessão mostra tela humana com caminhos para o c
     "Abra este alerta no aparelho do cuidador ou entre na sessão de demonstração.",
   );
   await expect(screen.getByRole("link", { name: "Abrir o painel do cuidador" })).toHaveAttribute("href", "/care");
-  await expect(screen.getByRole("link", { name: "Entrar na sessão de demonstração" })).toHaveAttribute("href", "/demo");
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(screen.getByRole("link", { name: "Entrar na sessão de demonstração" })).toHaveCount(0);
+    await expect(screen.locator('a[href="/demo"]')).toHaveCount(0);
+  } else {
+    await expect(screen.getByRole("link", { name: "Entrar na sessão de demonstração" })).toHaveAttribute("href", "/demo");
+  }
   await expect(page.getByTestId("incident-error")).toHaveCount(0);
   await expect(page.getByTestId("incident-page-timeline")).toHaveCount(0);
   const html = await page.content();
