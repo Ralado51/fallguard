@@ -1014,3 +1014,46 @@ pessoas ou provedor externo real. Auditorias: `docs/audit/2026-12-17-v1.2.md` e
   (LIVE/SYNTHETIC/REPLAY) gerados pela equipe e pela sessão. EN sem “mother-in-law”.
 - A v1.1 (flags 0) não foi alterada; textos históricos de rc anteriores em docs permanecem como
   registro do que foi entregue naquelas rodadas.
+
+## rc30 — agentes visíveis (20/12/2026, `feat/v12-agents-visible`)
+
+- O bloco “Como o FallGuard decidiu” usa somente dados persistidos: timeline do incidente
+  (`EVIDENCE`, `V2_EVIDENCE`, `FUSION`, `TRANSITION`), traces dos agentes v2
+  (`v2_agent_traces`, ligados ao incidente via `v2_evidence.incident_id`) e avisos
+  (`notifications`). Etapa sem registro mostra “Não houve sinal desta fonte.”; se a leitura falhar,
+  mostra “Não foi possível ler os registros dos agentes agora.” Nada é inferido.
+- Foram expostas duas rotas somente leitura, sem migração e sem alterar regras:
+  `GET /v1/incidents/{incident_id}/agents` (traces do incidente; escopo de sessão, papel
+  CAREGIVER) e `GET /v1/v2/agents/traces` (traces da sessão para os Insights; CAREGIVER; 404
+  com `FG_V12_AGENTS=0`). A rota de incidente existe sempre e devolve lista vazia quando não há
+  traces v2 (ex.: pedido manual ou flags desligadas).
+- A “Regra de alerta” mostra as transições da timeline com a versão de regra registrada; a fusão
+  usa `fusion-rules-v2` quando há trace v2 e cai para a entrada `FUSION` da timeline
+  (`fusion-rules-v1`) quando só há v1. A cobertura usa o trace v2 quando existe; senão o snapshot
+  do incidente, rotulado `coverage-rules-v2` apenas quando há dados de cobertura.
+- Nos Insights, “combinados” e “divergências” contam traces `fusion` com decisão `fuse`/`diverge`
+  na janela de 7 dias; “períodos sem cobertura” usa os incidentes sem cobertura da mesma janela;
+  “avisos enviados” conta avisos com status `SENT` dos incidentes da janela. Com
+  `FG_V12_AGENTS=0`, os traces ficam indisponíveis e a linha mostra “—” para combinados/divergências.
+- O aviso de notificação não exibe destinatário nem número cru; mostra canal humano e status.
+
+## rc31 — camada técnica (20/12/2026, `feat/v12-tech-layer`, tag `v1.2-rc31`)
+
+- **Base:** a `main` em `a2f5d3d` tinha rc29 (Dona Cleusa) e ainda não tinha o rc30
+  (`feat/v12-agents-visible`, tag `v1.2-rc30`). Para cumprir o item 1 sem duplicar trabalho, os
+  commits do rc30 foram trazidos por cherry-pick para esta branch. Como a tag `v1.2-rc30` já
+  existia naquela branch, esta entrega foi marcada como **`v1.2-rc31`**.
+- **Números da faixa “Construído para ser verificável”:** 351 testes de backend (a proposta dizia
+  349; os 2 testes novos de leitura dos traces do rc30 elevaram o total real); 20 → 1 é o teste de
+  concorrência real (`test_postgres.py`: 20 entregas simultâneas → 1 incidente); 0 uploads é o
+  teste de privacidade (`privacy.spec.ts`: nenhum frame/imagem sai da origem); 12 cenários é o
+  arquivo `benchmark_scenarios.v1.json`. O número de testes é estático no texto e deve ser revisto
+  se a suíte mudar.
+- **Textos dos cartões da seção “A inteligência por trás do cuidado”:** os textos curtos literais
+  do PO não vieram anexados; foram redigidos pela equipe com afirmações verificáveis e sem claim
+  clínico. O diagrama dos agentes em “Conheça a tecnologia” e o bloco do incidente vêm do rc30.
+- **/technology:** a seção “Implementado e desligado / experimental” cita apenas Android/Wear OS
+  (compilados e testados, sem aparelho físico) e geointeligência de rotas (provedor simulado);
+  não menciona camada de IA/LLM. O link “Abrir um incidente de exemplo” usa o primeiro incidente
+  da sessão quando existe; sem sessão ou sem incidentes, leva a /care para criar um de teste.
+  “Desenvolvimento com Fireworks Nexus” não exibe nome de conta nem credencial.

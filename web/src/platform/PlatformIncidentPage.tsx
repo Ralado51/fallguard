@@ -19,6 +19,7 @@ import { NotificationStatus, NotificationTechDetails } from "../ui/NotificationS
 import { fusionSources, incidentSensors, v2DeviceLabel } from "../ui/incidentTimeline";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
 import { incidentSourceKey, isHelpIncident } from "./analytics";
+import { IncidentAgentsCard } from "./IncidentAgentsCard";
 import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
 import "./platform.css";
@@ -236,6 +237,8 @@ export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
                 ))}
               </ol>
             </section>
+
+            <IncidentAgentsCard incident={incident} timeline={timeline} />
 
             <div className="mt-2">
               <TechnicalDetails testId="incident-tech">

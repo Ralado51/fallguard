@@ -272,3 +272,23 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | Item | Status | Arquivos | Testes | Pendente para aceite |
 |---|---|---|---|---|
 | UI v1.2 troca “Dona Lúcia” por “Dona Cleusa” (EN “Ms. Cleusa”), incluindo Diário, /care, /insights, /incidents, /spike, cabeçalho e textos da home; nota da história com o texto do PO; sem novos dados pessoais | 4 (técnico) | `web/src/i18n/messages.ts`, `web/src/platform/PlatformCarePage.tsx`, `web/src/platform/InsightsPage.tsx`, `docs/MEDIA.md` | Vitest `content.test.ts`; Playwright `landing.spec.ts`, `platform.spec.ts`, `i18n.spec.ts`, `insights.spec.ts`, `care.spec.ts`, `clarity.spec.ts`, `contrast.spec.ts`, `rc24.spec.ts`, `rc28.spec.ts` | Revisão do PO dos textos PT/EN (HV-10) e print rc29 |
+
+## v1.2 rc30 — agentes determinísticos visíveis (branch `feat/v12-agents-visible`, tag `v1.2-rc30`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Página do incidente: bloco recolhido “Como o FallGuard decidiu”/“How FallGuard decided” com resumo de 1 linha; etapas cobertura, evidência, fusão, alerta e avisos, cada uma com nome humano, o que fez, horário e versão da regra; etapa sem dado mostra “Não houve sinal desta fonte.” | 4 (técnico) | `web/src/platform/IncidentAgentsCard.tsx`, `web/src/platform/PlatformIncidentPage.tsx`, `web/src/api.ts`, `web/src/i18n/messages.ts` | Playwright `rc30.spec.ts` (incidente com traces v2, pedido manual sem traces, EN) | Revisão do PO dos textos PT/EN e prints 1280/390 |
+| Backend: leitura somente leitura dos traces persistidos — `GET /v1/incidents/{id}/agents` e `GET /v1/v2/agents/traces`, escopo de sessão, papel CAREGIVER, sem migração e sem mudar regras | 4 (técnico) | `backend/app/main.py`, `backend/app/gateway_v2.py`, `backend/app/store.py` | pytest `test_rc30_agents_read.py` (cuidador 200, sujeito 403, outra sessão 404, flag off 404/lista vazia, sem escrita) | — |
+| Home “Conheça a tecnologia”: diagrama Cobertura → Evidência → Fusão → Alerta → Aviso com uma frase por agente (PT/EN) | 4 (técnico) | `web/src/landing/sections/Faq.tsx`, `web/src/i18n/messages.ts` | Playwright `rc30.spec.ts`, `landing.spec.ts` | Revisão EN (HV-10) |
+| Insights: linha “O que os agentes fizeram nesta semana”/“What the agents did this week” com contagens reais (combinados, divergências, sem cobertura, avisos enviados) | 4 (técnico) | `web/src/platform/InsightsPage.tsx`, `web/src/api.ts` | Playwright `rc30.spec.ts`, `insights.spec.ts` | Revisão do PO |
+| Teste de ausência de “agente” atualizado: cabeçalho continua sem; blocos dos agentes permitidos | 4 (técnico) | `web/e2e/insights.spec.ts` | Playwright `insights.spec.ts` | — |
+
+## v1.2 rc31 — camada técnica: home + /technology (branch `feat/v12-tech-layer`, tag `v1.2-rc31`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| Incidente: bloco “Como o FallGuard decidiu” (resumo visível + etapas recolhidas; cobertura, evidência, fusão, alerta, avisos; “não houve sinal desta fonte”) | 4 (técnico) | trazido por cherry-pick de `feat/v12-agents-visible` (rc30): `IncidentAgentsCard.tsx`, `PlatformIncidentPage.tsx`, backend `GET /v1/incidents/{id}/agents` e `GET /v1/v2/agents/traces` | Playwright `rc30.spec.ts`; pytest `test_rc30_agents_read.py` | Revisão do PO (textos/prints) |
+| Home: seção “A inteligência por trás do cuidado” (5 cartões estáticos, CTA → /technology#decisao) após “Nenhum alerta. Mas está tudo bem?” | 4 (técnico) | `web/src/landing/sections/TechIntelligence.tsx`, `web/src/landing/LandingPage.tsx`, `web/src/i18n/messages.ts` | Playwright `rc31.spec.ts` | Textos curtos dos cartões redigidos pela equipe (o PO não anexou os literais); revisão EN (HV-10) |
+| Home: faixa “Construído para ser verificável” (351 testes de backend · 20 → 1 · 0 uploads · 12 cenários; nota; botões /technology e GitHub) | 4 (técnico) | `web/src/landing/sections/VerifyBand.tsx` | Playwright `rc31.spec.ts` | Número de testes atualizado de 349 para 351 (2 testes novos do rc30); revisão do PO |
+| Nova rota `/technology` (visual da plataforma, PT/EN): 5 perguntas com resposta + “como funciona” + status; #decisao com link para incidente; hardware FallGuard Edge; experimental (Android/Wear OS, geo simulada); testes/contratos/ADRs/benchmark; Fireworks Nexus; sem citar IA/LLM | 4 (técnico) | `web/src/platform/TechnologyPage.tsx`, `web/src/App.tsx`, `web/src/ui/routeMeta.ts`, `web/src/i18n/messages.ts` | Playwright `rc31.spec.ts`, `rc30.spec.ts` | Revisão do PO dos textos PT/EN |
+| Cabeçalhos: link “Tecnologia”/“Technology” → /technology na landing e na plataforma | 4 (técnico) | `web/src/landing/sections/Nav.tsx`, `web/src/platform/PlatformHeader.tsx` | Playwright `rc31.spec.ts` | Revisão visual |

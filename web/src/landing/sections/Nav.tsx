@@ -9,6 +9,7 @@ const LINKS = [
   { href: "#casos", key: "landing.menu.cases", testid: "landing-anchor-cases" },
   { href: "#familia", key: "landing.menu.care", testid: "landing-anchor-care" },
   { href: "#duvidas", key: "landing.menu.faq", testid: "landing-anchor-faq" },
+  { href: "/technology", key: "landing.menu.tech", testid: "landing-anchor-tech" },
 ];
 
 export function Nav({ onEnter, busy }: { onEnter: () => void; busy: boolean }) {

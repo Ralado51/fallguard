@@ -195,6 +195,17 @@ export interface NotificationDelivery {
   updated_at: string;
 }
 
+/** v1.2 (rc30): trace persistido de um agente determinístico v2 (somente leitura). */
+export interface AgentTrace {
+  event_id: string;
+  at: string;
+  agent: string;
+  rule_version: string;
+  decision: string;
+  reasons: string[];
+  data: Record<string, unknown>;
+}
+
 export interface EvidenceAck {
   status: "accepted" | "duplicate";
   event_id: string;
@@ -295,6 +306,21 @@ export async function getTimeline(
     {},
     session,
   )).body;
+}
+
+/** v1.2 (rc30): traces dos agentes v2 ligados ao incidente (escopo de sessão, papel CAREGIVER). */
+export async function getIncidentAgents(session: DemoSession, incidentId: string): Promise<{ incident_id: string; traces: AgentTrace[] }> {
+  return (await call<{ incident_id: string; traces: AgentTrace[] }>(
+    `/v1/incidents/${encodeURIComponent(incidentId)}/agents`,
+    {},
+    session,
+    "caregiver",
+  )).body;
+}
+
+/** v1.2 (rc30): traces dos agentes v2 da sessão para os Insights (papel CAREGIVER). */
+export async function getSessionAgentTraces(session: DemoSession): Promise<{ session_id: string; traces: AgentTrace[] }> {
+  return (await call<{ session_id: string; traces: AgentTrace[] }>("/v1/v2/agents/traces", {}, session, "caregiver")).body;
 }
 
 /** v1.2 (rc16): status dos avisos fora da tela de um incidente (destinatários mascarados). */

@@ -19,6 +19,24 @@ function Item({ q, a, refs, tech }: { q: string; a: string; refs?: boolean; tech
         <div className="overflow-hidden">
           <p className="pb-4 text-[17px] leading-[26px] text-ink-muted">{t(a)}</p>
           {tech && (
+            <div className="flex flex-col gap-2 pb-4" data-testid="landing-agents-diagram">
+              <strong className="text-[15px] leading-[22px] text-ink">{t("landing.faq.10.agents_title")}</strong>
+              <p className="flex flex-wrap items-center gap-1.5 text-[14px] leading-5 font-semibold text-primary-strong" data-testid="landing-agents-flow">
+                {(["coverage", "evidence", "fusion", "alert", "notice"] as const).map((k, i) => (
+                  <span key={k} className="inline-flex items-center gap-1.5">
+                    {i > 0 && <span aria-hidden="true" className="text-ink-muted">→</span>}
+                    <span>{t(`landing.faq.10.agent_name.${k}`)}</span>
+                  </span>
+                ))}
+              </p>
+              <ul className="flex flex-col gap-1 text-[14px] leading-5 text-ink-muted">
+                {(["coverage", "evidence", "fusion", "alert", "notice"] as const).map((k) => (
+                  <li key={k} data-testid={`landing-agent-${k}`}>{t(`landing.faq.10.agent.${k}`)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {tech && (
             <p className="flex flex-col items-start gap-1.5 pb-4 text-[15px] leading-[22px]">
               <a className="text-primary-strong underline underline-offset-4" href="/benchmark" data-testid="landing-faq-tech-benchmark">
                 {t("landing.faq.10.link")}

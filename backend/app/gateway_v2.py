@@ -638,6 +638,19 @@ def build_v2_router() -> APIRouter:
         session, _role = principal
         return mobility_trends_v2(_store(request), session)
 
+    @router.get("/agents/traces")
+    def get_agent_traces(
+        request: Request,
+        principal: tuple[Session, str] = Depends(_v2_auth),
+    ) -> dict[str, Any]:
+        """rc30: traces persistidos dos agentes v2 da sessão (somente leitura, papel CAREGIVER)."""
+        from .store import agent_traces_for_session
+
+        session, role = principal
+        if role != "CAREGIVER":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "papel SUBJECT não autorizado nesta operação")
+        return {"session_id": session.session_id, "traces": agent_traces_for_session(_store(request).pool, session.session_id)}
+
     return router
 
 

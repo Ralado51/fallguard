@@ -42,6 +42,11 @@ const PT: Record<string, { title: string; description: string }> = {
     description:
       "Replay local de série IMU com rótulo de origem (REPLAY/SYNTHETIC/LIVE), análise da janela e entrega — protótipo experimental · modo de teste · não é dispositivo médico · não previne quedas.",
   },
+  "/technology": {
+    title: "Tecnologia — FallGuard (protótipo experimental)",
+    description:
+      "Como o FallGuard funciona: cobertura, evidência, fusão, alerta e avisos determinísticos, privacidade sem upload de imagem, hardware FallGuard Edge e itens experimentais — protótipo sem validação clínica.",
+  },
   "/benchmark": {
     title: "Benchmark sintético — FallGuard (modo de teste)",
     description:
@@ -75,6 +80,11 @@ const EN: Record<string, { title: string; description: string }> = {
     description:
       "Local IMU series replay with source label (REPLAY/SYNTHETIC/LIVE), window analysis and delivery — experimental prototype · test mode · not a medical device · does not prevent falls.",
   },
+  "/technology": {
+    title: "Technology — FallGuard (experimental prototype)",
+    description:
+      "How FallGuard works: deterministic coverage, evidence, fusion, alert and notices, privacy with no image upload, FallGuard Edge hardware and experimental items — prototype with no clinical validation.",
+  },
   "/benchmark": {
     title: "Synthetic benchmark — FallGuard (test mode)",
     description:
@@ -93,6 +103,7 @@ export function routeKey(path: string): string {
   if (clean === "/demo") return "/demo";
   if (clean === "/monitor") return "/monitor";
   if (clean === "/benchmark") return "/benchmark";
+  if (clean === "/technology") return "/technology";
   if (/^\/incidents\/[^/]+$/.test(clean)) return "incident";
   if (clean === "/") return "/";
   return "/";

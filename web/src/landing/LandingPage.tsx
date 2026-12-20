@@ -18,6 +18,8 @@ import { HowScroll } from "./sections/HowScroll";
 import { LayersSection } from "./sections/LayersSection";
 import { Nav } from "./sections/Nav";
 import { UseCases } from "./sections/UseCases";
+import { TechIntelligence } from "./sections/TechIntelligence";
+import { VerifyBand } from "./sections/VerifyBand";
 import { onAnchorClick } from "./sections/scroll-to";
 
 export function LandingPage() {
@@ -56,6 +58,9 @@ export function LandingPage() {
         </section>
 
         <LayersSection />
+
+        <TechIntelligence />
+        <VerifyBand />
 
         <HowScroll />
         <UseCases onEnter={() => void enter()} busy={busy} />

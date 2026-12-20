@@ -371,6 +371,16 @@ def incident_notifications(incident_id: str, session: SessionDep, store: StoreDe
     return {"incident_id": incident_id, "notifications": items}
 
 
+@app.get("/v1/incidents/{incident_id}/agents")
+def incident_agents(incident_id: str, session: CaregiverDep, store: StoreDep) -> dict:
+    """v1.2 (rc30): traces somente leitura dos agentes v2 ligados ao incidente (sessão + CAREGIVER)."""
+    from .store import agent_traces_for_incident
+
+    if store.get_incident_data(session.session_id, incident_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "incidente não encontrado")
+    return {"incident_id": incident_id, "traces": agent_traces_for_incident(store.pool, session.session_id, incident_id)}
+
+
 @app.get("/v1/incidents/{incident_id}/timeline")
 def incident_timeline(incident_id: str, session: SessionDep, store: StoreDep) -> dict:
     s = store.get_incident(session.session_id, incident_id)
