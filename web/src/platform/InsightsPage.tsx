@@ -19,7 +19,6 @@ import { PlatformFooter } from "./PlatformFooter";
 import { PlatformHeader } from "./PlatformHeader";
 import {
   attentionItems,
-  categoryCounts,
   categoryItems,
   dailySeries,
   dayNumber,
@@ -136,8 +135,12 @@ export function InsightsPage() {
   const days = useMemo(() => lastSevenDays(), []);
   const mobility = mobilityRows(v2Mobility);
   const items = useMemo(() => insightItems(incidents ?? [], mobility), [incidents, mobility]);
-  const counts = categoryCounts(incidents ?? [], mobility, v2Coverage, days);
   const mine = categoryItems(cat, items, days);
+  const counts = useMemo(() => {
+    const out = {} as Record<InsightCategory, number>;
+    for (const c of INSIGHT_CATEGORIES) out[c] = categoryItems(c, items, days).length;
+    return out;
+  }, [items, days]);
   const series = dailySeries(mine, days);
   const max = Math.max(1, ...series.map((s) => s.total));
   const rep = repeats(mine, cat);
