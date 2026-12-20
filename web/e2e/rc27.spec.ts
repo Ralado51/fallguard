@@ -4,12 +4,20 @@
  */
 import { expect, test } from "@playwright/test";
 
+const V12 = process.env.FG_E2E_V12 !== "0";
+
 test("rc27 /benchmark: layout da plataforma, selo SYNTHETIC e tabela com 3 detectores", async ({ page }) => {
   await page.goto("/benchmark");
   await expect(page.getByTestId("platform-header")).toBeVisible();
   await expect(page.getByTestId("platform-footer")).toBeVisible();
-  await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Monitor" })).toHaveCount(0);
-  await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Demonstração" })).toHaveCount(0);
+  if (V12) {
+    await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Monitor" })).toHaveCount(0);
+    await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Demonstração" })).toHaveCount(0);
+  } else {
+    // v1.1 (flags 0): PlatformFooter mantém os links antigos.
+    await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Monitor" })).toHaveAttribute("href", "/monitor");
+    await expect(page.getByTestId("platform-footer").getByRole("link", { name: "Demonstração" })).toHaveAttribute("href", "/demo");
+  }
   await expect(page.locator(".fg-site-header")).toHaveCount(0);
   await expect(page.getByText("Trocar sessão")).toHaveCount(0);
   await expect(page.getByTestId("benchmark-synthetic-banner")).toContainText("dados SINTÉTICOS");
@@ -43,6 +51,13 @@ test("rc27 /benchmark: commit unknown vira 'não registrado neste build'", async
 
 test("rc27 home: link do benchmark dentro de 'Conheça a tecnologia' (PT e EN) e link do rodapé", async ({ page }) => {
   await page.goto("/");
+  if (!V12) {
+    // v1.1 (flags 0): home antiga intacta, com seus links para /demo e /monitor.
+    await expect(page.getByRole("link", { name: /benchmark sintético/ }).first()).toHaveAttribute("href", "/benchmark");
+    await expect(page.locator('a[href="/demo"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/monitor"]').first()).toBeVisible();
+    return;
+  }
   const faq = page.getByTestId("landing-faq");
   const btn = faq.locator("h3 button").filter({ hasText: "Conheça a tecnologia" });
   await expect(btn).toHaveAttribute("aria-expanded", "false");
