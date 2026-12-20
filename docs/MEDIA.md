@@ -234,3 +234,9 @@ Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pel
 ![Benchmark rc27 em 1280 px.](screenshots/rc27-benchmark-1280.png)
 
 ![Benchmark rc27 no celular (390 px).](screenshots/rc27-benchmark-390.png)
+
+## v1.2 rc28 — auditoria: carregamento do /care e consistência dos Insights (1280 px)
+
+![Carregando… no /care antes da primeira resposta.](screenshots/rc28-care-loading-1280.png)
+
+![Insights com 3 quedas (LIVE/SYNTHETIC/REPLAY) e 1 pedido de ajuda, totais/origem/gráfico coerentes.](screenshots/rc28-insights-1280.png)

@@ -90,3 +90,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc26 — operacional:** revisão do PO dos textos novos da landing em PT/EN (história da Cleusa, diferencial, demonstração ilustrativa, privacidade, encerramento), confirmar a redação dos 2 parágrafos de privacidade (proposta não anexada) e a tradução EN (HV-10); conferir screenshots 1280/1920/2560/390.
 
 - **rc27 — operacional:** revisão visual do PO de /benchmark no layout da plataforma (prints 1280/390), dos rótulos dos links técnicos em “Conheça a tecnologia” (PT/EN) e do fluxo landing → /care → incidente sem links para /demo e /monitor.
+
+- **rc28 — adiados nesta rodada (auditoria, sem alteração de escopo):** identidade/escalonamento; página 404; categorias de resolução; motivo do “Estou bem”; horário por canal nos avisos; Insights vazio com CTA; cartões do hero. Revisão do PO dos prints rc28 e dos textos EN (HV-10).
