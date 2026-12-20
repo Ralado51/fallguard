@@ -266,3 +266,9 @@ humana pendente em HV-07/HV-11/HV-12/HV-13/HV-14.
 | “Preciso de ajuda” no /care: reproduzido; incidente entra na linha do tempo e, após recebimento técnico, mostra “Vi o alerta” e “Resolvido” | 4 (técnico; comportamento correto) | — | Playwright `rc28.spec.ts` | — |
 | /spike: sequência de evidências persistida por sessão (`localStorage`) para a primeira simulação após recarregar não colidir; idempotência do backend intacta | 4 (técnico) | `web/src/spike/SpikePosePage.tsx` | Playwright `rc28.spec.ts` (simular, recarregar, simular de novo) | — |
 | Textos: `sequence_reused` vira orientação humana (“Reinicie a captura”); /benchmark traduzido PT/EN com decimais vírgula em PT; rótulos técnicos do /spike em EN | 4 (técnico) | `web/src/platform/PlatformCarePage.tsx`, `web/src/spike/SpikePosePage.tsx`, `web/src/benchmark/BenchmarkPage.tsx`, `web/src/i18n/messages.ts` | Playwright `rc28.spec.ts`, `rc27.spec.ts`, `clarity.spec.ts`, `contrast.spec.ts` | Textos de nota/limitações vindos do backend continuam em PT no modo EN (dado do backend, fora do escopo front); revisão EN (HV-10) |
+
+## v1.2 rc29 — personagem da demonstração: Dona Cleusa (branch `feat/v12-dona-cleusa`, tag `v1.2-rc29`)
+
+| Item | Status | Arquivos | Testes | Pendente para aceite |
+|---|---|---|---|---|
+| UI v1.2 troca “Dona Lúcia” por “Dona Cleusa” (EN “Ms. Cleusa”), incluindo Diário, /care, /insights, /incidents, /spike, cabeçalho e textos da home; nota da história com o texto do PO; sem novos dados pessoais | 4 (técnico) | `web/src/i18n/messages.ts`, `web/src/platform/PlatformCarePage.tsx`, `web/src/platform/InsightsPage.tsx`, `docs/MEDIA.md` | Vitest `content.test.ts`; Playwright `landing.spec.ts`, `platform.spec.ts`, `i18n.spec.ts`, `insights.spec.ts`, `care.spec.ts`, `clarity.spec.ts`, `contrast.spec.ts`, `rc24.spec.ts`, `rc28.spec.ts` | Revisão do PO dos textos PT/EN (HV-10) e print rc29 |
