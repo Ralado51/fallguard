@@ -8,16 +8,17 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.fallguard.wear"
+        // MESMO applicationId do app do celular: o Wear OS Data Layer exige pacote e
+        // assinatura iguais nos dois lados (ver wear/README.md, rc33).
+        applicationId = "com.fallguard.mobile"
         // Wear OS 3 (API 30) é o mínimo para Galaxy Watch 4/5/6/7.
         minSdk = 30
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0-v1.2-dev"
 
-        // Flag de produto: app desligado por padrão (docs/V12_PLAN.md). Nada é coletado nem
-        // enviado até o usuário iniciar explicitamente e a flag estar ligada.
-        buildConfigField("boolean", "WEAR_ENABLED", "false")
+        // WEAR_ENABLED é definido por buildType abaixo: debug = true (app pronto para receber
+        // a sessão do celular; coleta só após tocar "Iniciar"), release = false.
         // Transporte: HTTPS_DIRECT (padrão) ou VIA_PHONE.
         buildConfigField("String", "TRANSPORT", "\"HTTPS_DIRECT\"")
         // Endpoint configurável em tempo de build; nunca aponta para host real versionado.
@@ -35,9 +36,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Build de desenvolvimento/HV-07: app pronto, mas só coleta após receber a
+            // sessão do celular e o usuário tocar "Iniciar".
+            buildConfigField("boolean", "WEAR_ENABLED", "true")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("boolean", "WEAR_ENABLED", "false")
         }
     }
 

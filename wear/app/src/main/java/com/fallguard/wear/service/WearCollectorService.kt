@@ -24,6 +24,8 @@ import com.fallguard.wear.core.ImuFallHeuristic
 import com.fallguard.wear.core.LocalQueue
 import com.fallguard.wear.core.Quality
 import com.fallguard.wear.core.WatchFallEvent
+import com.fallguard.wear.core.WearSession
+import com.fallguard.wear.core.WearSessionMemory
 import com.fallguard.wear.health.HealthServicesFallSource
 import com.fallguard.wear.health.WatchFallEventSource
 import com.fallguard.wear.sensor.WearSensorCollector
@@ -56,6 +58,7 @@ class WearCollectorService : Service() {
     private val scheduler = Executors.newSingleThreadScheduledExecutor()
     private val bootId: String = "boot-" + UUID.randomUUID().toString().substring(0, 8)
     private var started = false
+    private var session: WearSession? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -72,24 +75,27 @@ class WearCollectorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (started) return START_NOT_STICKY
         config = WearConfig(this)
-        if (!config.active) {
-            Log.i(TAG, "Coleta desligada (flag WEAR_ENABLED=false ou usuário não iniciou); encerrando")
+        val paired = WearSessionMemory.current()
+        if (!config.active || paired == null) {
+            Log.i(TAG, "Coleta não iniciada (WEAR_ENABLED/usuário/sessão do celular ausente); encerrando")
             stopSelf()
             return START_NOT_STICKY
         }
-        setup()
+        session = paired
+        setup(paired)
+        running = true
         started = true
         return START_NOT_STICKY
     }
 
-    private fun setup() {
-        transport = TransportFactory.create(this, config)
+    private fun setup(paired: WearSession) {
+        transport = TransportFactory.create(this, config, paired)
         queue = LocalQueue(File(filesDir, "queue"), maxSize = config.queueMaxSize)
         sender = QueueSender(queue, transport)
         builder = EnvelopeBuilder(
-            deviceId = config.deviceId,
-            sessionId = config.sessionId,
-            subjectRef = config.subjectRef,
+            deviceId = paired.deviceId,
+            sessionId = paired.sessionId,
+            subjectRef = paired.subjectRef,
             inputMode = "LIVE",
         )
 
@@ -171,10 +177,11 @@ class WearCollectorService : Service() {
 
     private fun sendHeartbeat() {
         if (!::collector.isInitialized) return
+        val paired = session ?: return
         val now = System.currentTimeMillis()
         val payload = Heartbeat.payload(
-            deviceId = config.deviceId,
-            sessionId = config.sessionId,
+            deviceId = paired.deviceId,
+            sessionId = paired.sessionId,
             observedAtMs = clockTracker.observedAtMs(now),
             sequence = heartbeatSequence.incrementAndGet(),
             active = true,
@@ -186,9 +193,11 @@ class WearCollectorService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         if (::collector.isInitialized) collector.stop()
         if (::fallSource.isInitialized) fallSource.stop()
         scheduler.shutdownNow()
+        session = null
         super.onDestroy()
     }
 
@@ -226,5 +235,10 @@ class WearCollectorService : Service() {
         private const val CHANNEL_ID = "fallguard_wear_collector"
         private const val NOTIFICATION_ID = 1001
         private const val DRAIN_INTERVAL_MS = 5_000L
+
+        /** Indica se a coleta está ativa no processo (para o status da tela do relógio). */
+        @Volatile
+        var running: Boolean = false
+            private set
     }
 }

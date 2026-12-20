@@ -20,6 +20,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -37,5 +39,15 @@
             android:name=".service.WearCollectorService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Recebe a sessão do app do celular pelo Data Layer (/fallguard/pair). -->
+        <service
+            android:name=".service.WearPairListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/fallguard/pair" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

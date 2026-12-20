@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FallGuard Wear (experimental)</string>
-    <string name="not_medical_device">Protótipo experimental — não é dispositivo médico. Não previne quedas.</string>
+    <string name="app_name">FallGuard</string>
+    <string name="not_medical_device">Protótipo experimental · não aciona emergência</string>
     <string name="watch_fall_label">algoritmo do relógio, não do FallGuard</string>
     <string name="service_channel_name">Coleta FallGuard Wear</string>
     <string name="service_notification_title">FallGuard Wear em coleta</string>
