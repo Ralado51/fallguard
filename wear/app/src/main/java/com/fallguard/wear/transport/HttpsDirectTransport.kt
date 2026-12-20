@@ -11,6 +11,7 @@ import javax.net.ssl.HttpsURLConnection
 class HttpsDirectTransport(
     private val evidenceUrl: String,
     private val heartbeatUrl: String,
+    private val bearerToken: String,
     private val connectTimeoutMs: Int = 10_000,
     private val readTimeoutMs: Int = 10_000,
 ) : EventTransport {
@@ -27,6 +28,7 @@ class HttpsDirectTransport(
             conn.connectTimeout = connectTimeoutMs
             conn.readTimeout = readTimeoutMs
             conn.useCaches = false
+            if (bearerToken.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer $bearerToken")
             try {
                 conn.responseCode
                 conn.date.takeIf { it > 0L }
@@ -51,6 +53,7 @@ class HttpsDirectTransport(
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("User-Agent", "FallGuard-Wear/0.1")
+            if (bearerToken.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer $bearerToken")
             val bytes = body.toByteArray(Charsets.UTF_8)
             conn.setFixedLengthStreamingMode(bytes.size)
             conn.outputStream.use { it.write(bytes) }
