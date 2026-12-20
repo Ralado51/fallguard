@@ -264,3 +264,15 @@ Capturas da landing com os textos novos (imagens ilustrativas geradas por IA pel
 ![/technology em 1280 px.](screenshots/rc31-technology-1280.png)
 
 ![/technology no celular (390 px).](screenshots/rc31-technology-390.png)
+
+## v1.2 rc35 — chip de aparelhos no cabeçalho (1280 e 390 px)
+
+Capturas do FallGuard com dados de teste (heartbeat v2 sintético; sem pessoa real):
+
+![Cabeçalho com Placa, Celular e Relógio ativos e pontos verdes em 1280 px.](screenshots/rc35-care-active-1280.png)
+
+![Cabeçalho no celular (390 px) com os ícones e pontos dos aparelhos ativos.](screenshots/rc35-care-active-390.png)
+
+![Aparelhos parados: pontos cinza e selo âmbar "Sem cobertura" em 1280 px.](screenshots/rc35-care-no-coverage-1280.png)
+
+![Aparelhos parados no celular (390 px): ícones com pontos cinza e selo âmbar "Sem cobertura".](screenshots/rc35-care-no-coverage-390.png)
