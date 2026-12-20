@@ -32,6 +32,45 @@ sudo $COMPOSE logs --tail=100 backend
 Os logs do backend não imprimem tokens nem `Authorization`; o rate limiting é por IP e em
 memória. Não copie saídas com dados de sessão para issues públicas.
 
+## Rate limiting e IP real (v1.2)
+
+O rate limiting do backend é por IP, em memória (instância única). O override v1.2 define o
+limite geral padrão em **600/min** (`FG_RATE_LIMIT_RPM`); a v1.1 continua com **120/min** no
+compose base. Para outro valor no projeto v1.2, defina `FG_RATE_LIMIT_RPM=<valor>` no
+`/etc/fallguard-v12/deploy.env` (ex.: `6000`). A criação de sessão continua em 20/min
+(`FG_RATE_LIMIT_SESSION_RPM`, compose base).
+
+O caminho atual é **Traefik → nginx (`web`) → backend**, com **dois** proxies confiáveis à
+frente do backend. O compose base define `FG_TRUSTED_PROXY_HOPS: "2"` e o override v1.2
+mantém esse valor: o IP real do cliente é contado da direita no `X-Forwarded-For`. **Não use
+1 hop** nesse caminho: a chave do limitador passaria a ser o IP do Traefik e todos os
+clientes cairiam no mesmo limite.
+
+Conferir a configuração renderizada (sem imprimir segredos):
+
+```bash
+# v1.2 (padrão 600; com FG_RATE_LIMIT_RPM=6000 no deploy.env, 6000)
+sudo docker compose -p fallguard-v12 \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
+  -f deploy/v12/docker-compose.v12.yml \
+  --env-file /etc/fallguard-v12/deploy.env config \
+  | grep -E "FG_RATE_LIMIT_RPM|FG_TRUSTED_PROXY_HOPS"
+
+# v1.1 (continua 120 e hops 2)
+sudo docker compose -p fallguard \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.traefik.yml \
+  --env-file /etc/fallguard/deploy.env config \
+  | grep -E "FG_RATE_LIMIT_RPM|FG_TRUSTED_PROXY_HOPS"
+```
+
+Resultado esperado: v1.2 padrão `FG_RATE_LIMIT_RPM: "600"`; com
+`FG_RATE_LIMIT_RPM=6000` no `deploy.env`, `"6000"`; v1.1 `"120"`; em ambos
+`FG_TRUSTED_PROXY_HOPS: "2"`. Testes locais do backend:
+
+```bash
+cd backend && uv run pytest tests/test_ratelimit.py -q
+```
+
 ## Backup do PostgreSQL
 
 O nome do volume é `<projeto>_db_data`; com `-p fallguard` é `fallguard_db_data`. Confira com:
