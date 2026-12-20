@@ -1,11 +1,14 @@
-/** rc23: cabeçalho largo (fundo branco) no padrão do painel de referência, com dados do FallGuard. */
+/** rc23/rc35: cabeçalho largo (fundo branco) com chip de aparelhos e cobertura v2 ao vivo. */
 import { useEffect, useState } from "react";
-import { createIsolatedSession, loadSession, type DemoSession, type V2Coverage } from "../api";
+import { createIsolatedSession, getV2Coverage, loadSession, type DemoSession, type V2Coverage } from "../api";
+import { streamSessionEvents } from "../sse";
 import { useI18n } from "../i18n/useI18n";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import { SensorModal } from "../ui/SensorModal";
 import { formatValidUntil } from "../ui/sessionValidity";
-import { aggregateDot, humanDevice, humanSensor, stateLabel } from "./human";
+import { DeviceIcon } from "./DeviceIcon";
+import { humanDevice, humanSensor, stateLabel } from "./human";
+import { coverageDevices } from "./sensorsChip";
 
 export function PlatformHeader({
   session,
@@ -16,7 +19,8 @@ export function PlatformHeader({
   showSessionInfo = true,
 }: {
   session: DemoSession | null;
-  v2Coverage: V2Coverage | null;
+  /** Opcional: quando ausente, o próprio cabeçalho busca a cobertura v2 e acompanha o SSE. */
+  v2Coverage?: V2Coverage | null;
   onHelp?: () => void;
   onReset?: () => void;
   active?: "care" | "insights";
@@ -26,15 +30,57 @@ export function PlatformHeader({
   const [cur, setCur] = useState<DemoSession | null>(session ?? loadSession());
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [autoCoverage, setAutoCoverage] = useState<V2Coverage | null>(null);
   useEffect(() => {
     if (session) setCur(session);
   }, [session]);
+  useEffect(() => {
+    if (v2Coverage !== undefined || !cur) return;
+    let cancelled = false;
+    let ctrl: AbortController | null = null;
+    const refresh = () => {
+      getV2Coverage(cur)
+        .then((c) => {
+          if (!cancelled) setAutoCoverage(c);
+        })
+        .catch(() => {
+          if (!cancelled) setAutoCoverage(null);
+        });
+    };
+    refresh();
+    (async () => {
+      while (!cancelled) {
+        ctrl = new AbortController();
+        try {
+          await streamSessionEvents(
+            cur,
+            (e) => {
+              if (e.event === "v2_coverage" || e.event === "v2_evidence" || e.event === "snapshot") refresh();
+              if (e.event === "session_ended") cancelled = true;
+            },
+            ctrl.signal,
+          );
+          if (cancelled) break;
+          throw new Error("stream encerrado");
+        } catch {
+          if (cancelled) break;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    })();
+    return () => {
+      cancelled = true;
+      ctrl?.abort();
+    };
+  }, [v2Coverage, cur]);
   const shortName = cur ? (cur.subject_ref.replace(/^subject-/, "").slice(0, 16) || cur.session_id.slice(-8)) : "";
-  const devices = (v2Coverage?.coverage ?? []).map((c) => ({
+  const coverage = v2Coverage === undefined ? autoCoverage : v2Coverage;
+  const devices = (coverage?.coverage ?? []).map((c) => ({
     name: `${humanDevice(c.device_kind, t)} · ${humanSensor(c.sensor, t)}`,
     state: stateLabel(c.state, t),
   }));
-  const dot = aggregateDot(v2Coverage?.aggregate ?? "UNKNOWN");
+  const chips = coverageDevices(coverage?.coverage);
+  const hasActive = chips.some((c) => c.active);
   const createNew = async () => {
     setBusy(true);
     try {
@@ -76,9 +122,44 @@ export function PlatformHeader({
           {cur && (
             <SensorModal
               session={cur}
-              label={t("platform.sensors.button")}
-              dotColor={dot}
               devices={devices}
+              content={
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="sr-only">{t("platform.sensors.button")}</span>
+                  {chips.map((d) => (
+                    <span
+                      key={d.key}
+                      className="inline-flex items-center gap-1.5"
+                      data-testid={`sensors-chip-${d.device_kind}`}
+                      data-device-id={d.device_id}
+                      data-active={d.active ? "true" : "false"}
+                    >
+                      <DeviceIcon kind={d.iconKind} />
+                      <span className="hidden md:inline" data-testid={`sensors-chip-name-${d.device_kind}`}>
+                        {t(d.labelKey)}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`inline-block size-2 shrink-0 rounded-full ${d.active ? "bg-resolved" : "bg-ink-muted"}`}
+                        data-testid={`sensors-chip-dot-${d.device_kind}`}
+                      />
+                      <span className="sr-only">
+                        {t(d.active ? "platform.sensors.chip.active" : "platform.sensors.chip.inactive", {
+                          device: t(d.labelKey),
+                        })}
+                      </span>
+                    </span>
+                  ))}
+                  {!hasActive && (
+                    <span
+                      className="rounded-full bg-pending-soft px-2 py-0.5 text-[12px] leading-4 font-semibold text-pending"
+                      data-testid="sensors-chip-no-coverage"
+                    >
+                      {t("platform.sensors.no_coverage")}
+                    </span>
+                  )}
+                </span>
+              }
             />
           )}
           <div className="shrink-0"><LanguageSwitcher /></div>

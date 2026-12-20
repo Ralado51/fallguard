@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getV2Coverage, loadSession, type DemoSession, type V2Coverage } from "../api";
+import { streamSessionEvents } from "../sse";
 import { useI18n } from "../i18n/useI18n";
 import { SensorModal } from "../ui/SensorModal";
 import { TechnicalDetails } from "../ui/TechnicalDetails";
@@ -24,21 +25,46 @@ export function SensorsPage() {
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    getV2Coverage(session)
-      .then((c) => {
-        if (!cancelled) {
-          setCoverage(c);
-          setError(false);
+    let ctrl: AbortController | null = null;
+    const refresh = () => {
+      getV2Coverage(session)
+        .then((c) => {
+          if (!cancelled) {
+            setCoverage(c);
+            setError(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setCoverage(null);
+            setError(true);
+          }
+        });
+    };
+    refresh();
+    (async () => {
+      while (!cancelled) {
+        ctrl = new AbortController();
+        try {
+          await streamSessionEvents(
+            session,
+            (e) => {
+              if (e.event === "v2_coverage" || e.event === "v2_evidence" || e.event === "snapshot") refresh();
+              if (e.event === "session_ended") cancelled = true;
+            },
+            ctrl.signal,
+          );
+          if (cancelled) break;
+          throw new Error("stream encerrado");
+        } catch {
+          if (cancelled) break;
         }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setCoverage(null);
-          setError(true);
-        }
-      });
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    })();
     return () => {
       cancelled = true;
+      ctrl?.abort();
     };
   }, [session]);
 

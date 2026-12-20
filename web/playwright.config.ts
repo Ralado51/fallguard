@@ -5,7 +5,7 @@ const V12 = process.env.FG_E2E_V12 !== "0";
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: V12 ? [] : ["**/v12-ux.spec.ts", "**/capture.spec.ts", "**/eval-mode.spec.ts", "**/landing.spec.ts", "**/platform.spec.ts", "**/notify.spec.ts", "**/ambient-camera.spec.ts", "**/rc21.spec.ts", "**/insights.spec.ts", "**/rc24.spec.ts", "**/rc28.spec.ts", "**/rc30.spec.ts", "**/rc31.spec.ts"],
+  testIgnore: V12 ? [] : ["**/v12-ux.spec.ts", "**/capture.spec.ts", "**/eval-mode.spec.ts", "**/landing.spec.ts", "**/platform.spec.ts", "**/notify.spec.ts", "**/ambient-camera.spec.ts", "**/rc21.spec.ts", "**/insights.spec.ts", "**/rc24.spec.ts", "**/rc28.spec.ts", "**/rc30.spec.ts", "**/rc31.spec.ts", "**/rc35.spec.ts"],
   timeout: 180_000,
   // Serial: inferência em CPU é pesada; em paralelo a carga do modelo estoura o tempo.
   workers: 1,
