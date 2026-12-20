@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FallGuard Mobile (experimental)</string>
+    <string name="app_name">FallGuard</string>
     <string name="notif_channel">Coleta IMU FallGuard</string>
     <string name="notif_title">FallGuard Mobile coletando (experimental)</string>
 </resources>

@@ -52,5 +52,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     // Wear OS Data Layer (transporte VIA_PHONE do relógio, M12). Sem uso de nuvem própria.
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
+    // Google Code Scanner: leitura do QR do painel sem permissão CAMERA (rc32).
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")
 }

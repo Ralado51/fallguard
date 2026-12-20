@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores da plataforma (web/src/platform/platform.css) -->
+    <color name="fg_ink">#052B2E</color>
+    <color name="fg_mint">#8FF7EC</color>
+    <color name="fg_paper">#F2F6F7</color>
+    <color name="fg_primary_strong">#0D5C61</color>
+    <color name="fg_primary_soft">#E2F1F1</color>
+    <color name="fg_rule">#C2D3D6</color>
+    <color name="ic_launcher_background">#052B2E</color>
+</resources>
