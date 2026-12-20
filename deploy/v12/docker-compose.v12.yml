@@ -36,6 +36,11 @@ services:
       FG_NOTIFY_PUBLIC_BASE_URL: "${FG_NOTIFY_PUBLIC_BASE_URL:-}"
       # Fuso dos horários nos avisos (assunto/corpo de qualquer canal; padrão America/Sao_Paulo).
       FG_NOTIFY_TZ: "${FG_NOTIFY_TZ:-America/Sao_Paulo}"
+      # v1.2 rc38: limite geral por IP em 600/min (v1.1 continua 120/min no compose base).
+      # FG_TRUSTED_PROXY_HOPS permanece 2 (compose base): o caminho atual é
+      # Traefik -> nginx (web) -> backend, dois proxies confiáveis; com 1 hop todos os
+      # clientes cairiam no IP do Traefik na chave do limitador.
+      FG_RATE_LIMIT_RPM: "${FG_RATE_LIMIT_RPM:-600}"
 
 networks:
   egress:
