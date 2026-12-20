@@ -54,10 +54,21 @@ function trackOffOrigin(page: Page) {
   return off;
 }
 
-test("sem sessão no navegador: orienta a abrir a captura", async ({ page }) => {
+test("sem sessão no navegador: /care cria sessão na v1.2; na v1.1 orienta a abrir a captura", async ({ page }) => {
   await page.goto("/care");
-  await expect(page.getByTestId("no-session")).toBeVisible();
-  await expect(page.getByText("MODO TESTE")).toBeVisible();
+  if ((await page.getByTestId("platform-header").count()) > 0) {
+    await expect(page.getByTestId("no-session")).toHaveCount(0);
+    await expect
+      .poll(async () => page.evaluate(() => {
+        const raw = localStorage.getItem("fallguard.demoSession");
+        return raw ? (JSON.parse(raw) as { session_id?: string }).session_id ?? null : null;
+      }))
+      .toContain("session-");
+    await expect(page.getByTestId("platform-test-banner")).toContainText("MODO TESTE");
+  } else {
+    await expect(page.getByTestId("no-session")).toBeVisible();
+    await expect(page.getByText("MODO TESTE")).toBeVisible();
+  }
 });
 
 test("sessão sem incidentes: não afirma que a pessoa está segura", async ({ page }) => {

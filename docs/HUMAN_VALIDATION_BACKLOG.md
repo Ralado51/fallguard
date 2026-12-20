@@ -88,3 +88,5 @@ Status: `pendente` · `em execução` · `executado (aguardando PO)` · `aceito 
 - **rc25 — operacional:** validar no deploy v1.2 que `FG_NOTIFY_WHATSAPP_D360=1` e `FG_D360_RECIPIENTS` chegam só ao backend v1.2 (v1.1 sem elas); o envio real pelo sandbox 360dialog tem evidência do PO para o número do próprio PO; produção exige número próprio e conta empresarial (sem garantia de entrega/SLA no sandbox).
 
 - **rc26 — operacional:** revisão do PO dos textos novos da landing em PT/EN (história da Cleusa, diferencial, demonstração ilustrativa, privacidade, encerramento), confirmar a redação dos 2 parágrafos de privacidade (proposta não anexada) e a tradução EN (HV-10); conferir screenshots 1280/1920/2560/390.
+
+- **rc27 — operacional:** revisão visual do PO de /benchmark no layout da plataforma (prints 1280/390), dos rótulos dos links técnicos em “Conheça a tecnologia” (PT/EN) e do fluxo landing → /care → incidente sem links para /demo e /monitor.

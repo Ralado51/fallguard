@@ -145,7 +145,6 @@ export function PlatformIncidentPage({ incidentId }: { incidentId: string }) {
             <p className="fg-muted">{t("incident.no_session.hint")}</p>
             <p className="fg-demo-actions">
               <a className="fg-btn fg-btn-primary" href="/care">{t("incident.no_session.care")}</a>
-              <a className="fg-btn fg-btn-secondary" href="/demo">{t("incident.no_session.demo")}</a>
             </p>
           </section>
         ) : error ? (

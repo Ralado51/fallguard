@@ -81,10 +81,8 @@ export function LandingPage() {
             <section aria-label={t("landing.footer.tech")} data-testid="landing-tech-footer" className="flex flex-col gap-2">
               <strong className="text-[13px] text-ink">{t("landing.footer.tech")}</strong>
               <p className="flex flex-wrap gap-x-3 gap-y-1">
-                <a className="underline underline-offset-4" href="/monitor">{t("nav.monitor")}</a>
                 <a className="underline underline-offset-4" href="/benchmark">{t("nav.benchmark")}</a>
                 <a className="underline underline-offset-4" href="/spike.html">{t("home.links.spike")}</a>
-                <a className="underline underline-offset-4" href="/demo">{t("nav.demo")}</a>
               </p>
             </section>
             <p>{t("landing.footer.images")}</p>

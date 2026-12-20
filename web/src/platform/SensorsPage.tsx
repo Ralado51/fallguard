@@ -56,7 +56,11 @@ export function SensorsPage() {
         <h1>{t("platform.sensors.title")}</h1>
         <p className="fg-muted">{t("platform.sensors.subtitle")}</p>
         {error && <p className="fg-alert" role="alert" data-testid="sensors-error">{t("platform.error.stale")}</p>}
-        {!session && <p className="fg-section-card">{t("care.no_session.before")}<a href="/demo">{t("nav.demo")}</a>{t("care.no_session.after")}</p>}
+        {!session && (
+          <p className="fg-section-card" data-testid="sensors-no-session">
+            <a className="underline underline-offset-4" href="/care">{t("platform.no_session.open_care")}</a>
+          </p>
+        )}
         {session && coverage && byDevice.size === 0 && (
           <p className="fg-section-card" data-testid="sensors-empty">{t("platform.sensors.none")}</p>
         )}

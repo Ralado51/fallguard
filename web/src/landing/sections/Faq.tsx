@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useI18n } from "../../i18n/useI18n";
 import { LANDING_FAQ } from "../content";
 
-function Item({ q, a, refs }: { q: string; a: string; refs?: boolean }) {
+function Item({ q, a, refs, tech }: { q: string; a: string; refs?: boolean; tech?: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const panel = useId();
@@ -18,6 +18,16 @@ function Item({ q, a, refs }: { q: string; a: string; refs?: boolean }) {
       <div id={panel} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} inert={!open}>
         <div className="overflow-hidden">
           <p className="pb-4 text-[17px] leading-[26px] text-ink-muted">{t(a)}</p>
+          {tech && (
+            <p className="flex flex-col items-start gap-1.5 pb-4 text-[15px] leading-[22px]">
+              <a className="text-primary-strong underline underline-offset-4" href="/benchmark" data-testid="landing-faq-tech-benchmark">
+                {t("landing.faq.10.link")}
+              </a>
+              <a className="text-primary-strong underline underline-offset-4" href="/monitor" data-testid="landing-faq-tech-monitor">
+                {t("landing.faq.10.monitor")}
+              </a>
+            </p>
+          )}
           {refs && (
             <ul className="mb-6 flex flex-col gap-1 text-[15px] leading-6" data-testid="landing-faq-refs">
               <li><a className="text-primary-strong underline underline-offset-4" href="https://doi.org/10.1136/bmj.a2227" target="_blank" rel="noopener noreferrer">{t("landing.faq.9.ref1")}</a></li>
@@ -41,8 +51,8 @@ export function Faq() {
           {t("landing.faq.heading")}
         </h2>
         <div className="grid w-full grid-cols-1 gap-x-6 md:grid-cols-2">
-          <div>{LANDING_FAQ.slice(0, half).map((x) => <Item key={x.q} {...x} refs={x.q === "landing.faq.9.q"} />)}</div>
-          <div>{LANDING_FAQ.slice(half).map((x) => <Item key={x.q} {...x} refs={x.q === "landing.faq.9.q"} />)}</div>
+          <div>{LANDING_FAQ.slice(0, half).map((x) => <Item key={x.q} {...x} refs={x.q === "landing.faq.9.q"} tech={x.q === "landing.faq.10.q"} />)}</div>
+          <div>{LANDING_FAQ.slice(half).map((x) => <Item key={x.q} {...x} refs={x.q === "landing.faq.9.q"} tech={x.q === "landing.faq.10.q"} />)}</div>
         </div>
       </div>
     </section>

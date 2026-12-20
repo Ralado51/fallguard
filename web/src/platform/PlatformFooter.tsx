@@ -1,5 +1,7 @@
 import { useI18n } from "../i18n/useI18n";
 
+const V12_UX = import.meta.env.VITE_V12_UX === "1";
+
 export function PlatformFooter() {
   const { t } = useI18n();
   return (
@@ -8,9 +10,9 @@ export function PlatformFooter() {
         <p className="font-semibold text-ink" data-testid="platform-footer-notice">{t("platform.footer.test")}</p>
         <p className="flex flex-wrap gap-x-3 gap-y-1">
           <span>{t("platform.footer.tech")}:</span>
-          <a className="underline underline-offset-4" href="/monitor">{t("nav.monitor")}</a>
+          {!V12_UX && <a className="underline underline-offset-4" href="/monitor">{t("nav.monitor")}</a>}
           <a className="underline underline-offset-4" href="/benchmark">{t("nav.benchmark")}</a>
-          <a className="underline underline-offset-4" href="/demo">{t("nav.demo")}</a>
+          {!V12_UX && <a className="underline underline-offset-4" href="/demo">{t("nav.demo")}</a>}
         </p>
       </div>
     </footer>
